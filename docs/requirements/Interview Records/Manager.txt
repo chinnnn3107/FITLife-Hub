@@ -1,0 +1,19 @@
+Gym Manager Interview Notes
+Interviewee: Gym Manager
+Background: Has managed two branches for four years, overseeing revenue collection, members, staff, and equipment.
+Method: Q&A
+
+Key Findings
+
+  - Daily Workflow: The manager reviews handovers, handles exceptions, and inspects the branches. Full data reconciliation is only completed at the end of the week.
+  - Performance & Revenue Tracking: Monitors net revenue, new customers, renewals, gym visits, and PT sessions. Compiling these files takes about half a day every week. Monthly revenue is considered as the money collected from membership packages and PT sessions, minus any refunds issued during the month, finalized daily; this is net revenue and is not yet allocated based on actual services used.
+  - Refunds & Cancellations: Receptionists receive the requests, and the manager approves them based on the contract terms. It requires recording the reason, the refund amount, and adjusting reward points; points already used must be considered separately.
+  - Staff Scheduling: PTs work across two locations, and receptionists sometimes swap shifts. Schedules and timesheets are kept in separate tables, making it difficult to check for overlapping or conflicting shifts.
+  - Equipment Maintenance: Staff report equipment breakdowns via Zalo. There was an instance where messages got pushed up in the chat, leaving a machine waiting two days for repairs because it was unclear who was responsible for handling it.
+  - Multi-Branch Data Aggregation: Data is compiled by combining files sent from the different branches. Sometimes, member data is duplicated or refund amounts fail to update in the master spreadsheet.
+
+Main Pain Points
+
+  - Data Discrepancies & Time-Consuming Reconciliation: Reconciling data takes up the most time. For instance, last week, the PT's spreadsheet recorded 42 sessions while the front desk recorded 40, costing the manager three hours to cross-check schedules just to find the two missing sessions.
+  - Lack of Standardized Processes: The manager wants all branches to unify how they record and define data metrics from the start. The top priority for a new system is having a verifiable basis for cross-checking revenue transactions, refunds, and PT sessions before generating reports.
+  - Decentralized Communication & Permissions: There is a need for clearer role permissions, especially regarding refund approvals. Additionally, the manager suggests consulting an accountant to determine the most accurate method for calculating revenue.
