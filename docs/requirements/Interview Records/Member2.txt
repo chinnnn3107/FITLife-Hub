@@ -1,0 +1,17 @@
+Gym Member Interview Notes
+Interviewee: Member 2 (Office Worker, PT Client)
+Background: Has been training for 1.5 years, typically 2 sessions per week with a Personal Trainer (PT). Work schedule frequently fluctuates due to overtime.
+Workplace: Gym (uses 2 different branches)
+Method: Q&A
+
+Key Findings
+
+  - Gym Routine: A typical visit involves checking PT appointment messages, checking in, and training for an hour. The member has to manually ask the front desk to find out how many PT sessions they have left.
+  - Purchasing & Tracking: Buys memberships (e.g., 6 months) and PT packages (12 sessions) at the counter, with invoices sent via Zalo. Information is highly fragmented; the member checks their phone calendar for schedules, searches Zalo for invoices, and asks the front desk about remaining sessions. Reward points exist, but the member is unaware of their balance or expiration dates.
+  - Scheduling & Cancellations: Booking PT sessions is done via Zalo, which can result in long wait times (e.g., waiting 2 hours just to be told a slot is full). The cancellation policy was not clearly communicated upfront; the member only learned they might lose a session when trying to reschedule 3 hours beforehand.
+  - Branch Access: Accessing a secondary branch caused friction. Staff at the second branch had to call the original registration branch to verify the membership, resulting in a 10-minute wait.
+  - Dispute Resolution: Faced an administrative error where a rescheduled session was wrongly marked as attended. The member had to provide Zalo chat screenshots as proof and wait two days for the session count to be corrected.
+  - Communication Preferences: Directs schedule inquiries to the PT and package/invoice inquiries to the receptionist. The member explicitly prefers not to receive excessive promotional messages.
+
+Main Pain Point
+The lack of a transparent, centralized system to track PT schedules and remaining session quotas. The member struggles with scattered information across different apps, delayed communication via Zalo, and a lack of clarity regarding cancellation policies, which makes verifying their membership rights frustrating.
