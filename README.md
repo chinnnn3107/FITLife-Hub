@@ -37,6 +37,7 @@ FITLife-Hub/
 │   ├── requirements/                           # Vision, use cases, and interview evidence
 │   │   ├── FITLife_Vision_Document_v1.0.pdf    # Vision document v1.0
 │   │   └── Interview Records/                  # Stakeholder interview audio & transcripts
+│   ├── templates/                              # Course RUP documentation and test templates
 │   └── test/                                   # Test strategy, cases, and reports
 ├── pa/
 │   ├── PA0/                                    # Group registration and tools setup
