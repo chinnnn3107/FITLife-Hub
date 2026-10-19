@@ -25,10 +25,19 @@ FITLife-Hub/
 ├── .gitignore                                  # Local configuration and generated files
 ├── README.md                                   # Provisional project documentation
 ├── docs/
-│   ├── analysis and design/                    # Architecture, ERD, and API design
-│   ├── management/                             # Master Plan and management documents
-│   │   └── FITLife_Master_Plan.html            # Interactive Master Plan & Playbook v2.0
+│   ├── analysis and design/                    # Architecture, UI/UX prototypes, and feasibility
+│   │   ├── FITLife_UI_UX_Initial_Prototype/    # Initial wireframe mockups (PNGs)
+│   │   ├── FITLife_UI_UX_Prototype.html        # Interactive UI prototype
+│   │   └── FITLife_Technical_Feasibility_Study.pdf
+│   ├── management/                             # Master Plan, SDP, tools, and status reports
+│   │   ├── FITLife_Master_Plan.html            # Interactive Master Plan & Playbook v2.0
+│   │   ├── FITLife_Software_Development_Plan_v1.0.pdf
+│   │   ├── FITLife_Tools_Setup_Documentation.pdf
+│   │   └── weekly_reports/                     # Weekly progress reports (Week 1, Week 2)
 │   ├── requirements/                           # Vision, use cases, and interview evidence
+│   │   ├── FITLife_Vision_Document_v1.0.pdf    # Vision document v1.0
+│   │   └── Interview Records/                  # Stakeholder interview audio & transcripts
+│   ├── templates/                              # Course RUP documentation and test templates
 │   └── test/                                   # Test strategy, cases, and reports
 ├── pa/
 │   ├── PA0/                                    # Group registration and tools setup
@@ -129,6 +138,14 @@ Shared responsive frontend (HTML / CSS / JavaScript)
 | CompanyAdmin | Management Portal | Company-wide administration |
 
 The proposed UI has **14 screens**: 5 Member, 3 Staff, and 6 Management. Login/Register is shared and counted once; the AI FAQ is a shared widget. Details and CRUD actions use modals, tabs, or panels. Backend authorization is required on every protected API.
+
+Initial UI/UX prototypes and wireframe sketches are available in [`docs/analysis and design/FITLife_UI_UX_Initial_Prototype/`](docs/analysis%20and%20design/FITLife_UI_UX_Initial_Prototype/):
+- **Authentication:** [`FITLife_Login.png`](docs/analysis%20and%20design/FITLife_UI_UX_Initial_Prototype/FITLife_Login.png)
+- **Member Portal:** [`FITLife_User_Dashboard.png`](docs/analysis%20and%20design/FITLife_UI_UX_Initial_Prototype/FITLife_User_Dashboard.png)
+- **Staff (Personal Trainer):** [`FITLife_PT_Dashboard.png`](docs/analysis%20and%20design/FITLife_UI_UX_Initial_Prototype/FITLife_PT_Dashboard.png)
+- **Staff (Receptionist):** [`FITLife_Reception_Dashboard.png`](docs/analysis%20and%20design/FITLife_UI_UX_Initial_Prototype/FITLife_Reception_Dashboard.png)
+- **Management (Admin/Manager):** [`FITLife_Admin_Dashboard.png`](docs/analysis%20and%20design/FITLife_UI_UX_Initial_Prototype/FITLife_Admin_Dashboard.png)
+- **AI Assistant:** [`FITLife_AI_FAQ.png`](docs/analysis%20and%20design/FITLife_UI_UX_Initial_Prototype/FITLife_AI_FAQ.png)
 
 ## 🔧 Configuration & Open Decisions
 
