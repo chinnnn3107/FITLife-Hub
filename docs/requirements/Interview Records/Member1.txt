@@ -1,0 +1,20 @@
+Member Interview Notes
+Interviewee: Member 1 - Student, Self-training
+Background: Student, has been working out for 4 months with a frequency of 3 sessions/week to gain weight. Prioritizes budget-friendly packages.
+Method: Q&A
+
+Key Findings
+
+  - Daily Workflow: The member hands over their card at the front desk and works out for about an hour. During peak hours, they often have to wait in line for the staff to check their card.
+  - Package Renewal & Payment: The member renews at the counter via bank transfer. They have to explicitly ask the receptionist to find out their exact expiration date.
+  - PT Services: Has not purchased personal training sessions due to the high cost. They inquired about a trial session but have not been able to arrange a schedule, and thus are unaware of PT booking or cancellation policies.
+  - Access & Branches: Access is granted via a physical card; if forgotten, they provide their phone number for lookup. Their current membership package is restricted to a single branch.
+  - Customer Support: Inquiries are directed to the receptionist or sent to the gym's fanpage. On one occasion, they had to wait until the following day to get a response regarding the holiday schedule.
+  - Rewards Program: There is a referral promotion, but the conditions are unclear to the member. They prefer direct renewal discounts rather than receiving gifts.
+
+Main Pain Points
+
+  - Lack of Self-Service Information: The member relies entirely on the front desk to check their package expiration date and must manually search their phone gallery for bank transfer receipts. They highly prioritize having a self-service system to check package limits and confirm payments without needing to ask the staff.
+  - Check-in Delays: The manual check-in process creates a bottleneck, causing the member to stand and wait during crowded peak hours. They strongly desire a faster entry process.
+  - Payment Verification Issues: There was an instance where the front desk could not locate their bank transfer, requiring the member to submit a transaction screenshot and follow up twice to resolve the issue.
+  - Unclear Freeze Policies: The member lacks information on membership freeze regulations, specifically wanting to know how many people are at the gym before she goes there.

@@ -1,0 +1,16 @@
+Receptionist Interview Notes
+Interviewee: Receptionist (Anonymous)
+Background: 10 months of experience, primarily working afternoon shifts with peak hours between 6:00 PM and 8:00 PM
+Workplace: Gym (handling multiple branch access rights)
+Method: Q&A
+
+Key Findings
+
+  - Daily Workflow: The shift consists of receiving the handover, managing check-ins, selling packages, collecting payments, and compiling an end-of-shift file for the manager.
+  - Time-Consuming Tasks: Looking up member records and verifying bank transfers take up the most time.
+  - Data Entry Errors: When the front desk is crowded, it is easy to mistakenly enter the incorrect start date for a membership package.
+  - Check-in Process: Staff scan member cards and then manually check a file to verify package expiration, account freezes, and branch access rights. Any mismatched data requires asking the member for clarification.
+  - Exception Handling: If a member forgets their card, their profile is looked up using their phone number. Expired memberships prompt a renewal notice. Duplicate scans require checking the system log, as finalized entry counts cannot be manually edited.
+
+Main Pain Point
+The reliance on manual file checking for member eligibility (expiration, freezes, branch access) and the manual verification of bank transfers cause significant delays and data entry errors during peak crowded hours.

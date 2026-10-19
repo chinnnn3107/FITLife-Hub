@@ -1,0 +1,27 @@
+Personal Trainer Interview Notes (English)
+Interviewee: Personal Trainer (Anonymous)
+Background: 2 years of PT experience, conducting 4-6 sessions daily
+Workplace: Gym (working across 2 branches)
+Method: Q&A
+
+Key Findings
+
+  - Daily Workflow: Starts by checking the schedule, guiding workouts, logging sessions, and double-checking changes at the end of the day.
+  - Schedule Management: Schedules are scattered across Zalo, Google Calendar, and spreadsheets, making it easy to forget updates when busy training.
+  - Booking Process: Members often book by messaging directly or asking the reception. When time slots conflict, the PT has to go back to the front desk to check the member's package expiration.
+  - Session Tracking: The PT manually logs sessions on a whiteboard and reports to the reception. Due to the lack of individual confirmation from members, data sometimes mismatches. End-of-month reconciliation is tedious as it requires searching through old messages and spreadsheets.
+  - Multi-branch Management: The PT works at two branches, but schedules are often placed back-to-back without accounting for travel time, causing them to be late.
+
+Main Pain Point
+Scattered schedule management and a completely manual session tracking process lead to double bookings, inaccurate session counts, and excessive time spent on data reconciliation at the end of the month.
+
+User's Priority
+A synchronized, confirmed scheduling system between the PT and reception to avoid double booking, along with a feature prioritizing completed session confirmations to reduce end-of-month reconciliation workload.
+
+Suggested FITLife Features
+
+  - Synchronized Scheduling System (between PT and Reception)
+  - Direct Session Completion Confirmation by Members
+  - Smart Booking System accounting for travel time between branches
+  - PT Access to Member Notes
+  - Automated End-of-Month Session Reconciliation
