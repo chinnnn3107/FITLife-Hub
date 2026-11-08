@@ -21,7 +21,7 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-md);
-  line-height: 1.5;
+  line-height: var(--leading-normal);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -30,7 +30,7 @@ h1, h2, h3, h4, p, ul, ol, dl, dd, figure {
 }
 
 h1, h2, h3 {
-  line-height: 1.15;
+  line-height: var(--leading-tight);
   font-weight: var(--weight-bold);
 }
 

@@ -72,6 +72,11 @@
   --weight-bold: 700;
   --weight-black: 800;
 
+  /* Line height for headings / big numbers. Must stay >= 1.2 so stacked
+     Vietnamese diacritics (ễ, ổ, Ữ) never touch the line above. */
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+
   --tracking-display: -0.03em;
   --tracking-label: 0.08em;
 

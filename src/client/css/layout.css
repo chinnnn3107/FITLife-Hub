@@ -470,7 +470,7 @@
 .page__title {
   font-size: var(--text-3xl);
   letter-spacing: var(--tracking-display);
-  line-height: 1;
+  line-height: var(--leading-tight);
 }
 
 .page__actions {

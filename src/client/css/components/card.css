@@ -72,7 +72,7 @@
 .stat__value {
   font-size: clamp(1.25rem, 11cqi, var(--text-stat));
   font-weight: var(--weight-black);
-  line-height: 1.05;
+  line-height: var(--leading-tight);
   letter-spacing: var(--tracking-display);
   overflow-wrap: anywhere;
 }
