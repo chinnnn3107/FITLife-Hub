@@ -1,7 +1,7 @@
 /**
  * App shell: header / sidebar / bottom nav around a page's <main>.
  *
- * Every portal page has this skeleton (copy pages/_page-template.html):
+ * Every portal page has this skeleton (copy pages/_template/page-template.html):
  *
  *   <body>
  *     <main id="main" class="shell__main">
@@ -122,9 +122,15 @@ function previewBanner(session) {
 
 /* ---------- portal layouts ---------- */
 
-function buildManagement(items, active, user, session) {
-  const sidebar = el('nav', { class: 'sidebar', id: 'app-sidebar', 'aria-label': 'Management menu' });
-  sidebar.append(el('div', { class: 'sidebar__brand' }, brand(PORTALS.management.label)));
+/** Management + Staff: sidebar on desktop, drawer behind a menu button below 64rem. */
+function buildSidebar(portal, items, active, user, session) {
+  const sidebar = el('nav', { class: 'sidebar', id: 'app-sidebar', 'aria-label': `${PORTALS[portal].label} menu` });
+  sidebar.append(el('div', { class: 'sidebar__brand' }, brand(PORTALS[portal].label)));
+  if (portal === 'staff') {
+    sidebar.append(
+      el('div', { class: 'sidebar__context' }, el('span', { class: 'u-label' }, 'Branch'), el('strong', {}, user.branchName || '—')),
+    );
+  }
 
   let currentGroup = null;
   items.forEach((item) => {
@@ -153,24 +159,6 @@ function buildManagement(items, active, user, session) {
   return { parts: [previewBanner(session), topbar, sidebar, backdrop], menuBtn, backdrop };
 }
 
-function buildStaff(items, active, user, session) {
-  const nav = el('nav', { class: 'pill-nav', 'aria-label': 'Staff menu' }, items.map((i) => navLink(i, active, 'pill-nav__link')));
-  const topbar = el(
-    'header',
-    { class: 'topbar' },
-    brand(),
-    el('span', { class: 'topbar__portal u-label' }, PORTALS.staff.label),
-    nav,
-    el(
-      'div',
-      { class: 'topbar__end' },
-      el('span', { class: 'topbar__context' }, 'Branch ', el('strong', {}, user.branchName || '—')),
-      userMenu(user, session),
-    ),
-  );
-  return { parts: [previewBanner(session), topbar] };
-}
-
 function buildMember(items, active, user, session) {
   const topNav = el('nav', { class: 'pill-nav', 'aria-label': 'Member menu' }, items.map((i) => navLink(i, active, 'pill-nav__link')));
   const topbar = el(
@@ -193,7 +181,12 @@ function buildMember(items, active, user, session) {
   return { parts: [previewBanner(session), topbar], after: bottomNav };
 }
 
-const BUILDERS = { management: buildManagement, staff: buildStaff, member: buildMember };
+const BUILDERS = {
+  management: (...args) => buildSidebar('management', ...args),
+  staff: (...args) => buildSidebar('staff', ...args),
+  member: buildMember,
+};
+const SIDEBAR_PORTALS = ['management', 'staff'];
 
 /**
  * @param {object} opts
@@ -214,7 +207,7 @@ export function mountShell({ portal, active } = {}) {
   const items = navFor(portal, user.role);
   const built = BUILDERS[portal](items, active, user, session);
 
-  const shell = el('div', { class: `shell shell--${portal}` });
+  const shell = el('div', { class: `shell shell--${portal}${SIDEBAR_PORTALS.includes(portal) ? ' shell--sidebar' : ''}` });
   const skip = el('a', { class: 'skip-link', href: '#main' }, 'Skip to content');
   main.replaceWith(shell);
   shell.append(skip, ...built.parts.filter(Boolean), main);

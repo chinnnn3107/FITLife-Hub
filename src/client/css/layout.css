@@ -1,8 +1,8 @@
 /* ==========================================================================
    App shell and page layout (rendered by js/layout/shell.js)
 
-   .shell--management  sidebar on the left, collapses to a drawer < 64rem
-   .shell--staff       top bar with pill navigation
+   .shell--sidebar     management + staff: sidebar on the left,
+                       collapses to a drawer behind a menu button < 64rem
    .shell--member      top bar + floating bottom nav on phones
    ========================================================================== */
 
@@ -54,7 +54,7 @@
   color: var(--color-primary);
 }
 
-/* ---- Top bar (staff + member + management on small screens) ---- */
+/* ---- Top bar (member; sidebar portals on small screens) ---- */
 
 .topbar {
   position: sticky;
@@ -66,7 +66,7 @@
   gap: var(--space-3) var(--space-6);
   padding: var(--space-4) var(--space-7);
   border-bottom: 1px solid var(--color-border);
-  background: rgba(243, 246, 247, 0.92);
+  background: var(--color-topbar);
   backdrop-filter: blur(8px);
 }
 
@@ -94,15 +94,7 @@
   display: none;
 }
 
-/* Staff has many menu items: nav always gets its own row under the brand */
-.shell--staff .pill-nav {
-  order: 10;
-  max-width: 100%;
-  overflow-x: auto;
-  flex-wrap: nowrap;
-}
-
-/* ---- Pill navigation (staff top bar, member desktop) ---- */
+/* ---- Pill navigation (member desktop) ---- */
 
 .pill-nav {
   display: flex;
@@ -239,14 +231,14 @@
   color: var(--color-text-muted);
 }
 
-/* ---- Sidebar (management) ---- */
+/* ---- Sidebar (management + staff) ---- */
 
-.shell--management {
+.shell--sidebar {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
 }
 
-.shell--management .topbar {
+.shell--sidebar .topbar {
   display: none;
 }
 
@@ -265,6 +257,18 @@
 
 .sidebar__brand {
   padding: 0 var(--space-3) var(--space-6);
+}
+
+/* Branch the staff member works at, under the brand */
+.sidebar__context {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-size: var(--text-sm);
 }
 
 .sidebar__group {
@@ -321,20 +325,20 @@
 }
 
 @media (max-width: 64rem) {
-  .shell--management {
+  .shell--sidebar {
     display: block;
   }
 
-  .shell--management .topbar {
+  .shell--sidebar .topbar {
     display: flex;
     padding: var(--space-3) var(--space-4);
   }
 
-  .shell--management .topbar__menu-btn {
+  .shell--sidebar .topbar__menu-btn {
     display: inline-flex;
   }
 
-  .shell--management .sidebar {
+  .shell--sidebar .sidebar {
     position: fixed;
     z-index: calc(var(--z-nav) + 2);
     inset: 0 auto 0 0;
@@ -344,23 +348,17 @@
     box-shadow: var(--shadow-pop);
   }
 
-  .shell--management.is-nav-open .sidebar {
+  .shell--sidebar.is-nav-open .sidebar {
     transform: none;
   }
 
-  .shell--management.is-nav-open .sidebar-backdrop {
+  .shell--sidebar.is-nav-open .sidebar-backdrop {
     display: block;
     position: fixed;
     z-index: calc(var(--z-nav) + 1);
     inset: 0;
-    background: rgba(14, 27, 34, 0.45);
+    background: var(--color-backdrop);
   }
-}
-
-/* ---- Member bottom nav ---- */
-
-.bottom-nav {
-  display: none;
 }
 
 @media (max-width: 48rem) {
@@ -371,14 +369,20 @@
 
   .topbar__portal,
   .topbar__context,
-  .user-menu__role {
+  .topbar .user-menu__role {
     display: none;
   }
+}
 
-  .shell--staff .pill-nav {
-    width: 100%;
-  }
+/* ---- Member bottom nav ----
+   Below 64rem the 5-item top nav no longer fits next to the avatar,
+   so it moves to a floating bottom bar (same breakpoint as the sidebar). */
 
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 64rem) {
   .shell--member .topbar .pill-nav {
     display: none;
   }
@@ -515,6 +519,6 @@
   text-align: center;
 }
 
-.shell--management .preview-banner {
+.shell--sidebar .preview-banner {
   grid-column: 1 / -1;
 }
