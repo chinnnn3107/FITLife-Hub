@@ -45,6 +45,7 @@ src/client/
 │   └── pages/                  # page-only styles: <portal>-<page>.css
 ├── js/
 │   ├── config.js               # API_BASE_URL, ROLES, PORTALS, DEV_MODE
+│   ├── i18n/                   # index.js (t, applyTranslations, setLang) + vi.js / en.js dictionaries
 │   ├── api/apiClient.js        # the only place that calls fetch()
 │   ├── core/                   # session.js (JWT + user), paths.js (URLs), devSession.js (mock users)
 │   ├── layout/                 # shell.js (mountShell), navConfig.js (menus per portal/role)
@@ -75,6 +76,8 @@ src/client/
 4. Every user-facing error goes through `showError(err, { form })`.
 5. Touch targets ≥ 44px (already built into `.btn`, `.field__input`, nav links). Every input has a `<label>`; icon-only buttons have `aria-label`.
 6. Format at render time: `formatCurrency`, `formatDate`, `formatDateTime` (VN formats: `1.250.000 ₫`, `08/11/2026`).
+7. **No hard-coded UI text** in HTML or JS – every visible string (and `aria-label`, `placeholder`, `<title>`) comes from `js/i18n/vi.js` + `en.js`. See §7.
+8. Headings and big numbers use `line-height: var(--leading-tight)` (1.2) or more, never lower: stacked Vietnamese diacritics (ễ, ổ, Ữ) touch the line above otherwise.
 
 **Branches & commits** (same as the rest of the repo): `feat/SCRUM-<id>-short-name`, Conventional Commits (`feat(client): …`, `fix(client): …`).
 
@@ -87,6 +90,7 @@ src/client/
 3. In the JS, set `mountShell({ portal: '<portal>', active: '<nav-id>' })`.
 4. Add / check the menu item in `js/layout/navConfig.js` (`roles` limits who sees it).
 5. Need page-only styles? Create `css/pages/<portal>-<page>.css` and link it after `main.css`.
+6. Add your texts to **both** `js/i18n/vi.js` and `js/i18n/en.js` (§7), then check the screen in both languages at 390px and desktop.
 
 `mountShell()` wraps your `<main id="main">` with the right header/sidebar/bottom-nav and guards access:
 no session → login; wrong role → that role's own portal; on localhost with no session → mock user of that portal.
@@ -183,6 +187,48 @@ form.addEventListener('submit', async (e) => {
 
 ---
 
-## 7. Screenshots
+## 7. Languages (Vietnamese / English)
+
+Default language is **Vietnamese**. Users switch with the globe button (user menu, or top of the login page); the choice is saved in `localStorage` (`fitlife.lang`), the page reloads, and `<html lang>` is updated. Every request also sends `Accept-Language: vi|en` so the backend can return messages in the same language.
+
+**Add a text – 3 steps**
+
+1. Add the key to **both** dictionaries, in the section of your screen:
+   ```js
+   // js/i18n/vi.js                              // js/i18n/en.js
+   staff: {                                       staff: {
+     checkin: {                                     checkin: {
+       title: 'Check-in hội viên',                    title: 'Member check-in',
+       searchPlaceholder: 'Tên, SĐT hoặc mã HV',      searchPlaceholder: 'Name, phone or member ID',
+       checkedInAt: 'Đã check-in lúc {time}',         checkedInAt: 'Checked in at {time}',
+     },                                             },
+   },                                             },
+   ```
+2. Static text in HTML → `data-i18n` (text) or `data-i18n-attr` (attributes). Keep the Vietnamese text inside as a fallback:
+   ```html
+   <h1 class="page__title" data-i18n="staff.checkin.title">Check-in hội viên</h1>
+   <input class="search__input" data-i18n-attr="placeholder:staff.checkin.searchPlaceholder">
+   <title data-i18n="staff.checkin.pageTitle">Check-in · FITLife</title>
+   ```
+   `mountShell()` translates these automatically (pages without the shell call `applyTranslations()`).
+3. Text built in JS → `t()`, with `{placeholders}` for values:
+   ```js
+   import { t } from '../../i18n/index.js';
+   toast.success(t('staff.checkin.checkedInAt', { time: formatTime(now) }));
+   const columns = [{ key: 'name', label: t('staff.checkin.cols.name') }];
+   ```
+
+**Key naming**: `<portal>.<page>.<thing>` for screen texts; shared ones live in `common`, `roles`, `status`, `errors`, `nav`.
+- Menu items: `nav.<portal>.<id in camelCase>` (e.g. id `pt-absence` → `nav.staff.ptAbsence`).
+- Badges: `statusBadge('EXPIRED')` reads `status.EXPIRED`; add new statuses to `status` + `STATUS_VARIANTS` in `js/components/badge.js`.
+- Errors: `errors.<CODE>` / `errors.titles.<CODE>` – add your module's error codes (e.g. `SLOT_TAKEN`) there.
+
+**Rules**
+- A key missing in Vietnamese falls back to English, then to the key itself, with a `[i18n] missing …` warning in the console on localhost – check the console before opening a PR.
+- Don't concatenate translated pieces (`t('a') + name + t('b')`) – word order differs between languages; use one key with `{name}`.
+- Vietnamese is usually 20–40% longer. Buttons, menus, badges and table headers don't wrap (`nowrap`), so keep those labels short and test both languages at **390px** and **desktop** (Component gallery has a language switch for this).
+- Data from the API (member names, branch names, package names) is not translated.
+
+## 8. Screenshots
 
 See `docs/analysis and design/FITLife_UI_UX_Initial_Prototype/` – files `desktop-*.png`, `mobile-*.png`, `interact-*.png` (desktop 1440px, mobile 390px).
