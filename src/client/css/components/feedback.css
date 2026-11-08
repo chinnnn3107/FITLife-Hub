@@ -93,8 +93,8 @@
 }
 
 .alert--success {
-  border-color: #A3D94A;
-  background: #F4FCE3;
+  border-color: var(--color-success-border);
+  background: var(--color-success-soft);
 }
 
 /* ---- Toast ---- */

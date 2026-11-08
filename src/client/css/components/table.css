@@ -51,7 +51,7 @@
 }
 
 .table tbody tr:hover td {
-  background: #FAFCFC;
+  background: var(--color-row-hover);
 }
 
 .table__cell--num {

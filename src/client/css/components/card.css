@@ -55,6 +55,8 @@
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
+  min-width: 0;
+  container-type: inline-size; /* lets .stat__value scale to the tile width */
 }
 
 .stat__label {
@@ -65,11 +67,14 @@
   color: var(--color-text-muted);
 }
 
+/* Shrinks with the tile so long values ("186.500.000 ₫") never get cut off;
+   wraps as a last resort instead of overflowing. */
 .stat__value {
-  font-size: var(--text-stat);
+  font-size: clamp(1.25rem, 11cqi, var(--text-stat));
   font-weight: var(--weight-black);
-  line-height: 1;
+  line-height: 1.05;
   letter-spacing: var(--tracking-display);
+  overflow-wrap: anywhere;
 }
 
 .stat__meta {
@@ -80,15 +85,15 @@
 .stat--highlight {
   border-color: transparent;
   background: var(--gradient-primary);
-  color: #FFFFFF;
+  color: var(--color-on-gradient);
 }
 
 .stat--highlight .stat__label {
-  color: #E0F7FA;
+  color: var(--color-on-gradient-muted);
 }
 
 .stat--highlight .stat__meta {
-  color: #FFFFFF;
+  color: var(--color-on-gradient);
   font-weight: var(--weight-semibold);
 }
 

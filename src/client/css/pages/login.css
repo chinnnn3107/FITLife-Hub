@@ -67,7 +67,7 @@
   width: 70%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 3.5rem solid rgba(255, 255, 255, 0.10);
+  border: 3.5rem solid var(--color-on-gradient-ring);
 }
 
 .login__art-card {
@@ -75,11 +75,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  color: #FFFFFF;
+  color: var(--color-on-gradient);
 }
 
 .login__art-card .u-label {
-  color: #E0F7FA;
+  color: var(--color-on-gradient-muted);
 }
 
 .login__art-card strong {

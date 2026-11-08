@@ -19,6 +19,10 @@
   --color-text-muted: #66757D;    /* labels, captions (4.6:1 on bg) */
   --color-text-subtle: #7A8890;   /* disabled, footnotes */
   --color-text-inverse: #F3F6F7;
+  --color-dark-hover: #22343D;    /* hover of dark buttons */
+  --color-row-hover: #FAFCFC;     /* table row hover */
+  --color-backdrop: rgba(14, 27, 34, 0.45); /* modal / drawer overlay */
+  --color-topbar: rgba(243, 246, 247, 0.92);
 
   /* ---- Colour: brand ---- */
   --color-primary: #0E7490;
@@ -28,13 +32,21 @@
   --color-primary-tint: #CDEFF5;
   --color-on-primary: #FFFFFF;
   --gradient-primary: linear-gradient(135deg, #22C3D6 0%, #0E7490 60%, #0E6A85 100%);
+  --color-on-gradient: #FFFFFF;          /* text on --gradient-primary */
+  --color-on-gradient-muted: #E0F7FA;    /* labels on --gradient-primary */
+  --color-on-gradient-ring: rgba(255, 255, 255, 0.10);
 
   /* ---- Colour: status ---- */
   --color-success: #BEF264;       /* lime: active / IN */
   --color-on-success: #1A2E05;
+  --color-success-border: #A3D94A;
+  --color-success-soft: #F4FCE3;
   --color-danger: #C9302C;
+  --color-danger-hover: #A72824;
+  --color-on-danger: #FFFFFF;
   --color-danger-border: #E5484D;
   --color-danger-soft: #FFF5F5;
+  --color-danger-ring: rgba(229, 72, 77, 0.2);
   --color-warning: #92400E;
   --color-warning-border: #F59E0B;
   --color-warning-soft: #FFF8EB;

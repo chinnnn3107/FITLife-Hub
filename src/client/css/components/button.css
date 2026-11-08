@@ -50,7 +50,7 @@
 }
 
 .btn--dark:hover:not(:disabled) {
-  background: #22343D;
+  background: var(--color-dark-hover);
   color: var(--color-text-inverse);
 }
 
@@ -71,13 +71,13 @@
 
 .btn--danger {
   background: var(--color-danger);
-  color: #FFFFFF;
+  color: var(--color-on-danger);
   font-weight: var(--weight-bold);
 }
 
 .btn--danger:hover:not(:disabled) {
-  background: #A72824;
-  color: #FFFFFF;
+  background: var(--color-danger-hover);
+  color: var(--color-on-danger);
 }
 
 .btn--sm {

@@ -121,7 +121,7 @@
 .field.is-invalid .field__input:focus,
 .field.is-invalid .field__select:focus,
 .field.is-invalid .field__textarea:focus {
-  box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.2);
+  box-shadow: 0 0 0 3px var(--color-danger-ring);
 }
 
 /* Checkbox / radio */

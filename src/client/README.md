@@ -69,7 +69,7 @@ src/client/
 - CSS: **BEM** – `.block`, `.block__element`, `.block--modifier`. State classes start with `is-` (`.is-invalid`, `.is-loading`). Utilities start with `u-`.
 
 **Rules**
-1. No hex colours or px font sizes in components/pages – use tokens (`var(--color-primary)`, `var(--space-4)`). Need a new value? Add a token.
+1. No hex / `rgba()` colours or px font sizes outside `css/tokens.css` – use tokens (`var(--color-primary)`, `var(--space-4)`). Need a new value? Add a token. (Only exception: colours inside an SVG `data:` URI, e.g. the select arrow in `form.css`, since CSS variables don't work there.)
 2. No `fetch()` outside `js/api/apiClient.js`.
 3. No `innerHTML` with API data – build DOM with `el()` (`js/utils/dom.js`). It escapes text, so names like `<script>` render as text (XSS-safe).
 4. Every user-facing error goes through `showError(err, { form })`.
