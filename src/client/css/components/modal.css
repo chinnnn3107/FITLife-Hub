@@ -1,0 +1,106 @@
+/* ==========================================================================
+   Modal - built on the native <dialog> element (focus trap + Esc for free).
+   Open/close with js/components/modal.js: openModal(), confirmDialog().
+   <dialog class="modal" id="edit-member">
+     <form method="dialog" class="modal__panel">
+       <header class="modal__header">
+         <h2 class="modal__title">Edit member</h2>
+         <button class="btn btn--ghost btn--icon modal__close" value="cancel" aria-label="Close">x</button>
+       </header>
+       <div class="modal__body">...</div>
+       <footer class="modal__footer">...</footer>
+     </form>
+   </dialog>
+   On phones the modal becomes a bottom sheet (prototype: PT confirm sheet).
+   ========================================================================== */
+
+.modal {
+  width: min(100% - 2rem, 32rem);
+  max-height: calc(100vh - 4rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-pop);
+}
+
+.modal--wide {
+  width: min(100% - 2rem, 48rem);
+}
+
+.modal::backdrop {
+  background: rgba(14, 27, 34, 0.45);
+}
+
+.modal[open] {
+  animation: modal-in var(--duration) var(--ease);
+}
+
+.modal__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.modal__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6) var(--space-3);
+}
+
+.modal__title {
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-display);
+}
+
+.modal__close {
+  margin-left: auto;
+}
+
+.modal__body {
+  padding: var(--space-2) var(--space-6) var(--space-5);
+  overflow-y: auto;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (max-width: 40rem) {
+  .modal,
+  .modal--wide {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+
+  .modal__header::before {
+    content: "";
+    position: absolute;
+    top: 0.625rem;
+    left: 50%;
+    width: 2.75rem;
+    height: 0.25rem;
+    margin-left: -1.375rem;
+    border-radius: 2px;
+    background: var(--color-line);
+  }
+
+  .modal__footer .btn {
+    flex: 1;
+  }
+}

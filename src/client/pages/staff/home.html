@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Today · FITLife Staff</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="today-label">Today</span>
+          <h1 class="page__title u-display" id="greeting">Hello</h1>
+        </div>
+        <div class="page__actions" id="quick-actions"></div>
+      </header>
+
+      <div class="page__split">
+        <section class="card" aria-labelledby="sched-title">
+          <header class="card__header">
+            <h2 class="card__title" id="sched-title">My shifts &amp; sessions today</h2>
+            <a href="schedule.html">Full schedule →</a>
+          </header>
+          <div class="table-wrap">
+            <table class="table" id="schedule-table"></table>
+          </div>
+        </section>
+
+        <aside class="u-stack" aria-label="Branch today">
+          <div class="stat stat--highlight">
+            <span class="stat__label">Inside now</span>
+            <strong class="stat__value" id="kpi-inside">—</strong>
+            <span class="stat__meta" id="kpi-branch"></span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Check-ins today</span>
+            <strong class="stat__value" id="kpi-checkins">—</strong>
+          </div>
+          <div class="alert alert--info">
+            <strong class="alert__title">Layout template</strong>
+            <p class="alert__text">Staff portal shell. Check-in (UC 2.26), sessions (UC 2.16) and schedules (UC 2.17) plug in here.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/staff/home.js"></script>
+</body>
+</html>

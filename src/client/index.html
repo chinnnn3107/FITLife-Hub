@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · FITLife</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/pages/login.css">
+</head>
+<body>
+  <main id="main" class="login">
+    <section class="login__panel" aria-labelledby="login-title">
+      <a class="brand" href="index.html"><span class="brand__name">FIT<span>LIFE</span></span></a>
+
+      <div class="login__heading">
+        <h1 id="login-title" class="u-display login__title">Welcome back</h1>
+        <p class="u-muted">Log in to your member or staff portal.</p>
+      </div>
+
+      <div id="login-notice"></div>
+
+      <form id="login-form" class="form" novalidate>
+        <div class="field">
+          <label class="field__label" for="username">Email or phone number</label>
+          <input class="field__input" id="username" name="username" type="text" autocomplete="username" required>
+          <p class="field__error"></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="password">Password</label>
+          <input class="field__input" id="password" name="password" type="password" autocomplete="current-password" required>
+          <p class="field__error"></p>
+        </div>
+        <div class="u-row">
+          <label class="check"><input type="checkbox" name="remember"> Keep me logged in</label>
+          <a class="u-push" href="pages/account/forgot-password.html">Forgot password?</a>
+        </div>
+        <button class="btn btn--dark btn--lg btn--block" type="submit">Log in</button>
+      </form>
+
+      <p class="login__foot u-muted">Accounts are created by FITLife staff. Ask at the front desk if you don't have one.</p>
+
+      <section id="dev-preview" class="login__dev" hidden aria-labelledby="dev-title">
+        <h2 id="dev-title" class="u-label">Developer preview · localhost only</h2>
+        <p class="u-muted">Open a portal as a mock user (no backend needed).</p>
+        <div id="dev-roles" class="login__dev-roles"></div>
+        <a href="pages/dev/components.html">Component gallery →</a>
+      </section>
+    </section>
+
+    <aside class="login__art" aria-hidden="true">
+      <div class="login__art-card">
+        <span class="u-label">12 branches · one membership</span>
+        <strong class="u-display">Train anywhere.<br>Check in in seconds.</strong>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="js/pages/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page page--narrow">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="greeting-time">Hello</span>
+          <h1 class="page__title u-display" id="greeting-name">Member</h1>
+        </div>
+      </header>
+
+      <section class="stat stat--highlight" aria-label="Package status">
+        <span class="stat__label" id="pkg-label">Package</span>
+        <strong class="stat__value" id="pkg-pt">—</strong>
+        <span class="stat__meta">PT sessions left · valid until <span id="pkg-until">—</span></span>
+      </section>
+
+      <section class="u-grid u-grid--2" aria-label="Loyalty">
+        <div class="stat">
+          <span class="stat__label">Loyalty points</span>
+          <strong class="stat__value" id="pts">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Tier</span>
+          <strong class="stat__value" id="tier">—</strong>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="up-title">
+        <header class="card__header">
+          <h2 class="card__title" id="up-title">Upcoming sessions</h2>
+          <a href="bookings.html">All bookings →</a>
+        </header>
+        <div id="upcoming"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/member/home.js"></script>
+</body>
+</html>

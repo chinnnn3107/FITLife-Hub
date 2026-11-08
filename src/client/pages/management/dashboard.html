@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · FITLife Management</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label">Overview</span>
+          <h1 class="page__title u-display">Dashboard</h1>
+        </div>
+        <form class="page__actions" id="filters">
+          <div class="field">
+            <label class="field__label" for="f-branch">Branch</label>
+            <select class="field__select" id="f-branch" name="branch">
+              <option value="">All branches</option>
+              <option value="B01">District 1</option>
+              <option value="B05">District 5</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="f-range">Date range</label>
+            <select class="field__select" id="f-range" name="range">
+              <option value="30d">Last 30 days</option>
+              <option value="7d">Last 7 days</option>
+              <option value="month">This month</option>
+            </select>
+          </div>
+        </form>
+      </header>
+
+      <section class="u-grid" aria-label="Key metrics" id="kpis">
+        <div class="stat stat--highlight">
+          <span class="stat__label">Paid revenue</span>
+          <strong class="stat__value" data-kpi="revenue">—</strong>
+          <span class="stat__meta" data-kpi-meta="revenue"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Active members</span>
+          <strong class="stat__value" data-kpi="members">—</strong>
+          <span class="stat__meta" data-kpi-meta="members"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">PT bookings</span>
+          <strong class="stat__value" data-kpi="bookings">—</strong>
+          <span class="stat__meta" data-kpi-meta="bookings"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Check-ins</span>
+          <strong class="stat__value" data-kpi="checkins">—</strong>
+          <span class="stat__meta" data-kpi-meta="checkins"></span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="inv-title">
+        <header class="card__header">
+          <h2 class="card__title" id="inv-title">Latest invoices</h2>
+          <a href="invoices.html">View all →</a>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="invoice-table"></table>
+        </div>
+      </section>
+
+      <p class="u-muted u-small">Layout template for the Management portal. Charts and real figures come with UC 2.43–2.46.</p>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/dashboard.js"></script>
+</body>
+</html>

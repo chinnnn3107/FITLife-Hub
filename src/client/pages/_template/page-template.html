@@ -1,0 +1,46 @@
+<!doctype html>
+<!--
+  COPY THIS FILE to start a new screen:
+    1. Copy to pages/<portal>/<your-page>.html   (portal = member | staff | management)
+       (this template sits two folders deep too, so it opens as-is)
+    2. Change <title>, the heading, and the script path at the bottom
+    3. Create js/pages/<portal>/<your-page>.js  (copy js/pages/_template/page-template.js)
+    4. Add a menu item in js/layout/navConfig.js (same id as `active`)
+  Paths below assume the page sits exactly two folders deep (pages/<portal>/).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page title · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <!-- Only if you need page-specific styles: -->
+  <!-- <link rel="stylesheet" href="../../css/pages/<portal>-<page>.css"> -->
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label">Section</span>
+          <h1 class="page__title u-display">Page title</h1>
+        </div>
+        <div class="page__actions">
+          <button class="btn btn--primary" type="button" id="create-btn">Add new</button>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="list-title">
+        <header class="card__header">
+          <h2 class="card__title" id="list-title">List</h2>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="list-table"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/_template/page-template.js"></script>
+</body>
+</html>

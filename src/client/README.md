@@ -1,0 +1,188 @@
+# FITLife Frontend (`src/client`)
+
+Vanilla **HTML + CSS + JavaScript (ES modules)**. No framework, no build step, no npm install.
+Visual direction follows the approved UI prototype (FITLife PA1 Wireframes): grey-white ground, white cards, one teal accent, lime for positive status, *Plus Jakarta Sans* + *IBM Plex Mono*.
+
+> Task: **SCRUM-69 / S3-07 – Set Up Frontend & Shared UI Components**
+
+---
+
+## 1. Run it locally
+
+ES modules do **not** work from `file://`, so serve the folder over HTTP. Pick one:
+
+| Tool | Command |
+|---|---|
+| VS Code **Live Server** extension | Right-click `src/client/index.html` → *Open with Live Server* |
+| Python | `cd src/client` → `python -m http.server 5500` → open http://localhost:5500 |
+| Node | `npx serve src/client` |
+
+On `localhost` the login page shows a **Developer preview** panel: click a role to open its portal with a mock user (no backend needed). The component gallery is at `pages/dev/components.html`.
+
+When the backend is running on another port, point the frontend at it (no code change):
+
+```js
+// in the browser console
+localStorage.setItem('fitlife.apiBaseUrl', 'http://localhost:3000/api/v1');
+```
+
+---
+
+## 2. Folder structure
+
+Follows Master Plan §13.2.
+
+```text
+src/client/
+├── index.html                  # Login (UC 2.2) + dev preview panel
+├── assets/                     # images, logos (icons are inline SVG in js/components/icons.js)
+├── css/
+│   ├── main.css                # ← the ONLY stylesheet a page links (imports everything below)
+│   ├── tokens.css              # colours, type, spacing, radii, shadows (CSS variables)
+│   ├── base.css                # reset, element defaults, .u-* utilities
+│   ├── layout.css              # app shell (sidebar / top bar / bottom nav) + .page layout
+│   ├── components/             # button, form, table, modal, card, feedback (badge/alert/toast)
+│   └── pages/                  # page-only styles: <portal>-<page>.css
+├── js/
+│   ├── config.js               # API_BASE_URL, ROLES, PORTALS, DEV_MODE
+│   ├── api/apiClient.js        # the only place that calls fetch()
+│   ├── core/                   # session.js (JWT + user), paths.js (URLs), devSession.js (mock users)
+│   ├── layout/                 # shell.js (mountShell), navConfig.js (menus per portal/role)
+│   ├── components/             # toast, modal, table, badge, icons
+│   ├── utils/                  # dom (el), format (VND, dates), form, errorDisplay (showError)
+│   └── pages/<portal>/<page>.js
+└── pages/
+    ├── member/                 # Member portal       (role MEMBER)
+    ├── staff/                  # Staff portal        (RECEPTIONIST, PT, YOGA_COACH, SALES, SPA_STAFF)
+    ├── management/             # Management portal   (MANAGER, ADMIN)
+    ├── dev/components.html     # component gallery (living documentation)
+    └── _template/              # copy this to start a new screen
+```
+
+---
+
+## 3. Conventions
+
+**Files & names**
+- Files and folders: `kebab-case` (`book-pt.html`, `book-pt.js`). Page script mirrors the page path: `pages/member/book-pt.html` → `js/pages/member/book-pt.js`.
+- JS: `camelCase` functions/variables, `PascalCase` classes, `UPPER_SNAKE` constants. ES modules only (`import`/`export`), no globals on `window`.
+- CSS: **BEM** – `.block`, `.block__element`, `.block--modifier`. State classes start with `is-` (`.is-invalid`, `.is-loading`). Utilities start with `u-`.
+
+**Rules**
+1. No hex colours or px font sizes in components/pages – use tokens (`var(--color-primary)`, `var(--space-4)`). Need a new value? Add a token.
+2. No `fetch()` outside `js/api/apiClient.js`.
+3. No `innerHTML` with API data – build DOM with `el()` (`js/utils/dom.js`). It escapes text, so names like `<script>` render as text (XSS-safe).
+4. Every user-facing error goes through `showError(err, { form })`.
+5. Touch targets ≥ 44px (already built into `.btn`, `.field__input`, nav links). Every input has a `<label>`; icon-only buttons have `aria-label`.
+6. Format at render time: `formatCurrency`, `formatDate`, `formatDateTime` (VN formats: `1.250.000 ₫`, `08/11/2026`).
+
+**Branches & commits** (same as the rest of the repo): `feat/SCRUM-<id>-short-name`, Conventional Commits (`feat(client): …`, `fix(client): …`).
+
+---
+
+## 4. Add a new screen (module owners)
+
+1. Copy `pages/_template/page-template.html` → `pages/<portal>/<page>.html`.
+2. Copy `js/pages/_template/page-template.js` → `js/pages/<portal>/<page>.js`, fix the `<script src>` in the HTML.
+3. In the JS, set `mountShell({ portal: '<portal>', active: '<nav-id>' })`.
+4. Add / check the menu item in `js/layout/navConfig.js` (`roles` limits who sees it).
+5. Need page-only styles? Create `css/pages/<portal>-<page>.css` and link it after `main.css`.
+
+`mountShell()` wraps your `<main id="main">` with the right header/sidebar/bottom-nav and guards access:
+no session → login; wrong role → that role's own portal; on localhost with no session → mock user of that portal.
+
+---
+
+## 5. Components cheat-sheet
+
+Full live examples: **`pages/dev/components.html`**. Markup for each block is also in the comment at the top of its CSS file.
+
+| Need | Use |
+|---|---|
+| Button | `<button class="btn btn--primary">` · variants `--dark --outline --ghost --danger` · sizes `--sm --lg` · `--block --icon` · `setLoading(btn, true)` |
+| Form field | `.field` > `.field__label` + `.field__input / __select / __textarea` + `.field__hint` + `.field__error` |
+| Search bar | `.search` > `.search__icon` + `.search__input` + button |
+| Table | `<div class="table-wrap"><table class="table">` + `renderTable(table, columns, rows)` / `renderTableLoading(table, columns)` |
+| Modal | native `<dialog class="modal">` + `openModal(id)`; quick yes/no → `await confirmDialog({ title, message, danger })` |
+| Toast | `toast.success(msg)` · `toast.error(msg, { title })` · `.warning` · `.info` |
+| Badge | `statusBadge('ACTIVE')` (map in `js/components/badge.js`) or `badge(text, 'success')` |
+| Alert | `.alert.alert--danger|warning|info|success` > `.alert__title` + `.alert__text` |
+| Card / KPI | `.card` > `.card__header` > `.card__title` · `.stat` (`.stat--highlight` for the teal one) · `.empty-state` |
+| Layout | `.page` > `.page__header` (`.page__heading`, `.page__title`, `.page__actions`) · `.page__split` (main + aside) · `.u-grid` · `.u-stack` · `.u-row` |
+| Icon | `icon('calendar')` – names in `js/components/icons.js` |
+
+---
+
+## 6. API integration conventions (proposal – to confirm with backend, S3-06)
+
+> SCRUM-68 (S3-06 backend setup) is still open, so these are the frontend's **proposed** contract. `apiClient` is tolerant: if the backend returns plain JSON without the envelope, it still works.
+
+**Base URL**: `/api/v1` (`API_BASE_URL` in `js/config.js`).
+**Auth**: `Authorization: Bearer <JWT>` on every request (Master Plan: JWT + RBAC). Token from `POST /auth/login`, kept in `sessionStorage`.
+
+**Success**
+```json
+{ "success": true, "data": { ... }, "meta": { "page": 1, "pageSize": 20, "total": 134 } }
+```
+`api.get()` returns `data`. Use `{ raw: true }` to also read `meta` (paging).
+
+**Error**
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Some fields need your attention.",
+    "details": [{ "field": "phone", "message": "Phone number must have 10 digits." }],
+    "requestId": "req_7f3a"
+  }
+}
+```
+`details[].field` must equal the input's `name` – then `showError(err, { form })` marks that field red automatically.
+
+| HTTP | `code` | Frontend behaviour |
+|---|---|---|
+| 400 | `BAD_REQUEST` | toast with server message |
+| 401 | `UNAUTHORIZED` | clear session → login page ("session expired") |
+| 403 | `FORBIDDEN` | toast "no permission" |
+| 404 | `NOT_FOUND` | toast |
+| 409 | `CONFLICT` | toast (e.g. PT slot just taken, duplicate check-in) |
+| 422 | `VALIDATION_ERROR` | inline field errors + toast |
+| 5xx | `SERVER_ERROR` | generic toast + `requestId`; server text is **never** shown |
+| – | `NETWORK_ERROR` / `TIMEOUT` | "cannot reach server" / "took too long" (timeout 15 s) |
+
+Module-specific codes (e.g. `PACKAGE_EXPIRED`, `SLOT_TAKEN`) go in `error.code`; handle them in your page with `if (err.code === 'SLOT_TAKEN') …` before falling back to `showError(err)`.
+
+**Usage**
+```js
+import { api } from '../../api/apiClient.js';
+import { showError } from '../../utils/errorDisplay.js';
+import { setLoading, serializeForm, clearFieldErrors } from '../../utils/form.js';
+import { toast } from '../../components/toast.js';
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearFieldErrors(form);
+  setLoading(submitBtn, true);
+  try {
+    const member = await api.post('/members', { body: serializeForm(form) });
+    toast.success(`Created ${member.fullName}`);
+  } catch (err) {
+    showError(err, { form });
+  } finally {
+    setLoading(submitBtn, false);
+  }
+});
+```
+
+**Open points for S3-06 review** (marked `TODO(S3-06)` in code)
+- Exact role strings in the JWT (frontend uses the Use-Case actors: `MEMBER, PT, YOGA_COACH, SALES, SPA_STAFF, RECEPTIONIST, MANAGER, ADMIN`).
+- Login request/response shape (`POST /auth/login` → `{ token, user: { id, fullName, role, branchId, branchName } }`).
+- JWT in header vs httpOnly cookie; whether logout needs an API call.
+- Date format in JSON: ISO 8601 with offset (`2026-11-08T19:00:00+07:00`); money as integer VND.
+
+---
+
+## 7. Screenshots
+
+See `docs/analysis and design/FITLife_UI_UX_Initial_Prototype/` – files `desktop-*.png`, `mobile-*.png`, `interact-*.png` (desktop 1440px, mobile 390px).
