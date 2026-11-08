@@ -9,6 +9,7 @@ import { icon } from '../../components/icons.js';
 import { el } from '../../utils/dom.js';
 import { formatDate, formatNumber } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
+import { t } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'staff', active: 'home' });
 
@@ -22,24 +23,25 @@ const MOCK = {
   ],
 };
 
-const TYPE_BADGE = { SHIFT: ['Shift', 'neutral'], PT: ['PT', 'info'], YOGA: ['Yoga', 'success'] };
+const TYPE_VARIANT = { SHIFT: 'neutral', PT: 'info', YOGA: 'success' };
+const col = (k) => t(`staff.home.cols.${k}`);
 
 const columns = [
-  { key: 'time', label: 'Time', render: (r) => el('span', { class: 'u-mono' }, r.time) },
-  { key: 'title', label: 'What' },
-  { key: 'place', label: 'Where' },
-  { key: 'type', label: 'Type', render: (r) => badge(...(TYPE_BADGE[r.type] || [r.type, 'neutral'])) },
+  { key: 'time', label: col('time'), render: (r) => el('span', { class: 'u-mono' }, r.time) },
+  { key: 'title', label: col('what') },
+  { key: 'place', label: col('where') },
+  { key: 'type', label: col('type'), render: (r) => badge(t(`staff.home.types.${r.type}`), TYPE_VARIANT[r.type] || 'neutral') },
 ];
 
 if (ctx) {
   const { user } = ctx;
-  document.getElementById('greeting').textContent = `Hello, ${user.fullName.split(' ').pop()}`;
-  document.getElementById('today-label').textContent = `Today · ${formatDate(new Date())}`;
+  document.getElementById('greeting').textContent = t('staff.home.greeting', { name: user.fullName.split(' ').pop() });
+  document.getElementById('today-label').textContent = t('staff.home.today', { date: formatDate(new Date()) });
   document.getElementById('kpi-branch').textContent = user.branchName || '';
 
   if (user.role === ROLES.RECEPTIONIST) {
     document.getElementById('quick-actions').append(
-      el('a', { class: 'btn btn--primary', href: appUrl('pages/staff/checkin.html') }, icon('checkin'), 'Open check-in'),
+      el('a', { class: 'btn btn--primary', href: appUrl('pages/staff/checkin.html') }, icon('checkin'), t('staff.home.openCheckin')),
     );
   }
 
@@ -51,10 +53,10 @@ if (ctx) {
       const data = ctx.session.mock ? MOCK : await api.get('/staff/me/today');
       document.getElementById('kpi-inside').textContent = formatNumber(data.inside);
       document.getElementById('kpi-checkins').textContent = formatNumber(data.checkins);
-      renderTable(table, columns, data.schedule, { emptyText: 'Nothing scheduled today.' });
+      renderTable(table, columns, data.schedule, { emptyText: t('staff.home.empty') });
     } catch (err) {
       showError(err);
-      renderTable(table, columns, [], { emptyText: 'Could not load your schedule.' });
+      renderTable(table, columns, [], { emptyText: t('staff.home.loadError') });
     }
   })();
 }

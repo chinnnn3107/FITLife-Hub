@@ -5,6 +5,7 @@ import { appUrl } from '../../core/paths.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { formatDate, formatNumber } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
+import { t } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'member', active: 'home' });
 
@@ -16,9 +17,9 @@ const MOCK = {
 
 function greeting() {
   const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (h < 12) return t('member.home.morning');
+  if (h < 18) return t('member.home.afternoon');
+  return t('member.home.evening');
 }
 
 function renderUpcoming(list) {
@@ -29,9 +30,9 @@ function renderUpcoming(list) {
       el(
         'div',
         { class: 'empty-state' },
-        el('strong', { class: 'empty-state__title' }, 'No sessions booked'),
-        el('p', {}, 'Book a PT session or join a yoga class.'),
-        el('a', { class: 'btn btn--primary', href: appUrl('pages/member/book-pt.html') }, 'Book PT session'),
+        el('strong', { class: 'empty-state__title' }, t('member.home.emptyTitle')),
+        el('p', {}, t('member.home.emptyText')),
+        el('a', { class: 'btn btn--primary', href: appUrl('pages/member/book-pt.html') }, t('member.home.bookPt')),
       ),
     );
     return;
@@ -49,7 +50,7 @@ if (ctx) {
   (async () => {
     try {
       const data = ctx.session.mock ? MOCK : await api.get('/members/me/overview');
-      document.getElementById('pkg-label').textContent = `${data.package.name} package · ${data.package.status.toLowerCase()}`;
+      document.getElementById('pkg-label').textContent = t('member.home.package', { name: data.package.name, status: t(`status.${data.package.status}`) });
       document.getElementById('pkg-pt').textContent = formatNumber(data.package.ptLeft);
       document.getElementById('pkg-until').textContent = formatDate(data.package.validUntil);
       document.getElementById('pts').textContent = formatNumber(data.loyalty.points);

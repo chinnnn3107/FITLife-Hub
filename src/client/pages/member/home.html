@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Home · FITLife</title>
+  <title data-i18n="member.home.pageTitle">Trang chủ · FITLife</title>
   <link rel="stylesheet" href="../../css/main.css">
 </head>
 <body>
@@ -11,32 +11,32 @@
     <div class="page page--narrow">
       <header class="page__header">
         <div class="page__heading">
-          <span class="u-label" id="greeting-time">Hello</span>
-          <h1 class="page__title u-display" id="greeting-name">Member</h1>
+          <span class="u-label" id="greeting-time"></span>
+          <h1 class="page__title u-display" id="greeting-name"></h1>
         </div>
       </header>
 
-      <section class="stat stat--highlight" aria-label="Package status">
-        <span class="stat__label" id="pkg-label">Package</span>
+      <section class="stat stat--highlight" data-i18n-attr="aria-label:member.home.packageStatus">
+        <span class="stat__label" id="pkg-label"></span>
         <strong class="stat__value" id="pkg-pt">—</strong>
-        <span class="stat__meta">PT sessions left · valid until <span id="pkg-until">—</span></span>
+        <span class="stat__meta"><span data-i18n="member.home.ptLeft">buổi PT còn lại · hạn đến</span> <span id="pkg-until">—</span></span>
       </section>
 
-      <section class="u-grid u-grid--2" aria-label="Loyalty">
+      <section class="u-grid u-grid--2" data-i18n-attr="aria-label:member.home.loyalty">
         <div class="stat">
-          <span class="stat__label">Loyalty points</span>
+          <span class="stat__label" data-i18n="member.home.points">Điểm tích lũy</span>
           <strong class="stat__value" id="pts">—</strong>
         </div>
         <div class="stat">
-          <span class="stat__label">Tier</span>
+          <span class="stat__label" data-i18n="member.home.tier">Hạng</span>
           <strong class="stat__value" id="tier">—</strong>
         </div>
       </section>
 
       <section class="card" aria-labelledby="up-title">
         <header class="card__header">
-          <h2 class="card__title" id="up-title">Upcoming sessions</h2>
-          <a href="bookings.html">All bookings →</a>
+          <h2 class="card__title" id="up-title" data-i18n="member.home.upcoming">Buổi tập sắp tới</h2>
+          <a href="bookings.html" data-i18n="member.home.allBookings">Tất cả lịch hẹn →</a>
         </header>
         <div id="upcoming"></div>
       </section>

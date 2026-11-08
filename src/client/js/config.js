@@ -5,6 +5,7 @@
  * Override the API URL without editing code (e.g. backend on another port):
  *   localStorage.setItem('fitlife.apiBaseUrl', 'http://localhost:3000/api/v1')
  */
+import { t } from './i18n/index.js';
 
 const isLocalHost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
 
@@ -49,32 +50,27 @@ export const ROLES = Object.freeze({
   ADMIN: 'ADMIN',
 });
 
-/** Human-readable role names shown in the UI. */
-export const ROLE_LABELS = Object.freeze({
-  MEMBER: 'Member',
-  PT: 'Personal Trainer',
-  YOGA_COACH: 'Yoga Coach',
-  SALES: 'Sales',
-  SPA_STAFF: 'Spa Staff',
-  RECEPTIONIST: 'Receptionist',
-  MANAGER: 'Branch Manager',
-  ADMIN: 'Admin',
-});
+/** Human-readable role name in the current language (dictionary key roles.<ROLE>). */
+export function roleLabel(role) {
+  return t(`roles.${role}`);
+}
+
+/** Portal name in the current language (dictionary key portals.<portal>). */
+export function portalLabel(portal) {
+  return t(`portals.${portal}`);
+}
 
 /** Which roles may enter which portal, and the portal's landing page. */
 export const PORTALS = Object.freeze({
   member: {
-    label: 'Member',
     roles: [ROLES.MEMBER],
     home: 'pages/member/home.html',
   },
   staff: {
-    label: 'Staff portal',
     roles: [ROLES.RECEPTIONIST, ROLES.PT, ROLES.YOGA_COACH, ROLES.SALES, ROLES.SPA_STAFF],
     home: 'pages/staff/home.html',
   },
   management: {
-    label: 'Management',
     roles: [ROLES.MANAGER, ROLES.ADMIN],
     home: 'pages/management/dashboard.html',
   },

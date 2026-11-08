@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard · FITLife Management</title>
+  <title data-i18n="management.dashboard.pageTitle">Bảng điều khiển · FITLife Quản lý</title>
   <link rel="stylesheet" href="../../css/main.css">
 </head>
 <body>
@@ -11,47 +11,47 @@
     <div class="page">
       <header class="page__header">
         <div class="page__heading">
-          <span class="u-label">Overview</span>
-          <h1 class="page__title u-display">Dashboard</h1>
+          <span class="u-label" data-i18n="management.dashboard.section">Tổng quan</span>
+          <h1 class="page__title u-display" data-i18n="management.dashboard.title">Bảng điều khiển</h1>
         </div>
         <form class="page__actions" id="filters">
           <div class="field">
-            <label class="field__label" for="f-branch">Branch</label>
+            <label class="field__label" for="f-branch" data-i18n="management.dashboard.branch">Chi nhánh</label>
             <select class="field__select" id="f-branch" name="branch">
-              <option value="">All branches</option>
+              <option value="" data-i18n="management.dashboard.allBranches">Tất cả chi nhánh</option>
               <option value="B01">District 1</option>
               <option value="B05">District 5</option>
             </select>
           </div>
           <div class="field">
-            <label class="field__label" for="f-range">Date range</label>
+            <label class="field__label" for="f-range" data-i18n="management.dashboard.dateRange">Khoảng thời gian</label>
             <select class="field__select" id="f-range" name="range">
-              <option value="30d">Last 30 days</option>
-              <option value="7d">Last 7 days</option>
-              <option value="month">This month</option>
+              <option value="30d" data-i18n="management.dashboard.last30">30 ngày qua</option>
+              <option value="7d" data-i18n="management.dashboard.last7">7 ngày qua</option>
+              <option value="month" data-i18n="management.dashboard.thisMonth">Tháng này</option>
             </select>
           </div>
         </form>
       </header>
 
-      <section class="u-grid" aria-label="Key metrics" id="kpis">
+      <section class="u-grid" data-i18n-attr="aria-label:management.dashboard.kpis" id="kpis">
         <div class="stat stat--highlight">
-          <span class="stat__label">Paid revenue</span>
+          <span class="stat__label" data-i18n="management.dashboard.revenue">Doanh thu đã thu</span>
           <strong class="stat__value" data-kpi="revenue">—</strong>
           <span class="stat__meta" data-kpi-meta="revenue"></span>
         </div>
         <div class="stat">
-          <span class="stat__label">Active members</span>
+          <span class="stat__label" data-i18n="management.dashboard.members">Hội viên đang hoạt động</span>
           <strong class="stat__value" data-kpi="members">—</strong>
           <span class="stat__meta" data-kpi-meta="members"></span>
         </div>
         <div class="stat">
-          <span class="stat__label">PT bookings</span>
+          <span class="stat__label" data-i18n="management.dashboard.bookings">Lượt đặt PT</span>
           <strong class="stat__value" data-kpi="bookings">—</strong>
           <span class="stat__meta" data-kpi-meta="bookings"></span>
         </div>
         <div class="stat">
-          <span class="stat__label">Check-ins</span>
+          <span class="stat__label" data-i18n="management.dashboard.checkins">Lượt check-in</span>
           <strong class="stat__value" data-kpi="checkins">—</strong>
           <span class="stat__meta" data-kpi-meta="checkins"></span>
         </div>
@@ -59,15 +59,15 @@
 
       <section class="card" aria-labelledby="inv-title">
         <header class="card__header">
-          <h2 class="card__title" id="inv-title">Latest invoices</h2>
-          <a href="invoices.html">View all →</a>
+          <h2 class="card__title" id="inv-title" data-i18n="management.dashboard.latestInvoices">Hóa đơn mới nhất</h2>
+          <a href="invoices.html" data-i18n="common.viewAll">Xem tất cả →</a>
         </header>
         <div class="table-wrap">
           <table class="table" id="invoice-table"></table>
         </div>
       </section>
 
-      <p class="u-muted u-small">Layout template for the Management portal. Charts and real figures come with UC 2.43–2.46.</p>
+      <p class="u-muted u-small" data-i18n="management.dashboard.note"></p>
     </div>
   </main>
 

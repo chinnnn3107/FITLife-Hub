@@ -16,14 +16,18 @@
  * mountShell() also guards access: no session -> login page; wrong role for
  * this portal -> that role's own portal. In DEV_MODE a mock user is created
  * when nobody is logged in, so pages can be opened directly.
+ *
+ * It also translates the page: every [data-i18n] / [data-i18n-attr] inside
+ * the page is filled from js/i18n/<lang>.js (see README "Languages").
  */
-import { DEV_MODE, PORTALS, ROLE_LABELS, portalForRole } from '../config.js';
+import { DEV_MODE, PORTALS, portalForRole, roleLabel, portalLabel } from '../config.js';
 import { getSession, clearSession } from '../core/session.js';
 import { appUrl, goTo, isCurrentPage } from '../core/paths.js';
 import { startMockSession, defaultRoleFor } from '../core/devSession.js';
 import { navFor } from './navConfig.js';
 import { el, initials } from '../utils/dom.js';
 import { icon } from '../components/icons.js';
+import { t, applyTranslations, setLang, otherLang, LANGUAGES } from '../i18n/index.js';
 
 function resolveSession(portal) {
   let session = getSession();
@@ -61,7 +65,7 @@ function navLink(item, active, className, { showIcon = true } = {}) {
 function brand(portalLabel) {
   return el(
     'a',
-    { class: 'brand', href: appUrl('index.html'), 'aria-label': 'FITLife home' },
+    { class: 'brand', href: appUrl('index.html'), 'aria-label': t('common.home') },
     el('span', { class: 'brand__name' }, 'FIT', el('span', {}, 'LIFE')),
     portalLabel ? el('span', { class: 'u-label' }, portalLabel) : null,
   );
@@ -73,15 +77,29 @@ function logout() {
   goTo('index.html');
 }
 
+/**
+ * Button that switches to the other language (vi <-> en) and reloads.
+ * Exported so pages without the shell (login, gallery) can show the same toggle.
+ */
+export function languageItem(className = 'btn btn--ghost btn--sm') {
+  const next = otherLang();
+  return el(
+    'button',
+    { class: className, type: 'button', lang: next, 'aria-label': `${t('common.switchLanguage')}: ${LANGUAGES[next].label}`, onClick: () => setLang(next) },
+    icon('globe'),
+    LANGUAGES[next].label,
+  );
+}
+
 function userMenu(user, session) {
   return el(
     'details',
     { class: 'user-menu' },
     el(
       'summary',
-      { 'aria-label': `Account menu for ${user.fullName}` },
+      { 'aria-label': t('userMenu.accountOf', { name: user.fullName }) },
       el('span', { class: 'user-menu__avatar', 'aria-hidden': 'true' }, initials(user.fullName)),
-      el('span', { class: 'user-menu__role' }, ROLE_LABELS[user.role] || user.role),
+      el('span', { class: 'user-menu__role' }, roleLabel(user.role)),
       el('span', { class: 'user-menu__chevron' }, icon('chevronDown')),
     ),
     el(
@@ -91,14 +109,15 @@ function userMenu(user, session) {
         'div',
         { class: 'user-menu__header' },
         el('strong', {}, user.fullName),
-        el('span', { class: 'u-muted' }, `${ROLE_LABELS[user.role] || user.role} · ${user.branchName || '—'}`),
+        el('span', { class: 'u-muted' }, `${roleLabel(user.role)} · ${user.branchName || '—'}`),
       ),
-      el('a', { class: 'user-menu__item', href: appUrl('pages/account/profile.html') }, icon('user'), 'My profile'),
-      el('a', { class: 'user-menu__item', href: appUrl('pages/account/change-password.html') }, icon('key'), 'Change password'),
+      el('a', { class: 'user-menu__item', href: appUrl('pages/account/profile.html') }, icon('user'), t('userMenu.profile')),
+      el('a', { class: 'user-menu__item', href: appUrl('pages/account/change-password.html') }, icon('key'), t('userMenu.changePassword')),
+      languageItem('user-menu__item'),
       DEV_MODE
-        ? el('a', { class: 'user-menu__item', href: appUrl('index.html#dev-preview') }, icon('settings'), 'Switch role (dev)')
+        ? el('a', { class: 'user-menu__item', href: appUrl('index.html#dev-preview') }, icon('settings'), t('userMenu.switchRole'))
         : null,
-      el('button', { class: 'user-menu__item', type: 'button', onClick: logout }, icon('logout'), session.mock ? 'End preview' : 'Log out'),
+      el('button', { class: 'user-menu__item', type: 'button', onClick: logout }, icon('logout'), session.mock ? t('userMenu.endPreview') : t('userMenu.logout')),
     ),
   );
 }
@@ -116,7 +135,7 @@ function closeMenusOnOutsideClick() {
 
 function previewBanner(session) {
   return session.mock
-    ? el('div', { class: 'preview-banner', role: 'note' }, `Developer preview as ${ROLE_LABELS[session.user.role]} — mock data, no backend.`)
+    ? el('div', { class: 'preview-banner', role: 'note' }, t('dev.previewBanner', { role: roleLabel(session.user.role) }))
     : null;
 }
 
@@ -124,11 +143,11 @@ function previewBanner(session) {
 
 /** Management + Staff: sidebar on desktop, drawer behind a menu button below 64rem. */
 function buildSidebar(portal, items, active, user, session) {
-  const sidebar = el('nav', { class: 'sidebar', id: 'app-sidebar', 'aria-label': `${PORTALS[portal].label} menu` });
-  sidebar.append(el('div', { class: 'sidebar__brand' }, brand(PORTALS[portal].label)));
+  const sidebar = el('nav', { class: 'sidebar', id: 'app-sidebar', 'aria-label': t('nav.menuOf', { portal: portalLabel(portal) }) });
+  sidebar.append(el('div', { class: 'sidebar__brand' }, brand(portalLabel(portal))));
   if (portal === 'staff') {
     sidebar.append(
-      el('div', { class: 'sidebar__context' }, el('span', { class: 'u-label' }, 'Branch'), el('strong', {}, user.branchName || '—')),
+      el('div', { class: 'sidebar__context' }, el('span', { class: 'u-label' }, t('common.branch')), el('strong', {}, user.branchName || '—')),
     );
   }
 
@@ -136,7 +155,7 @@ function buildSidebar(portal, items, active, user, session) {
   items.forEach((item) => {
     if (item.group && item.group !== currentGroup) {
       currentGroup = item.group;
-      sidebar.append(el('span', { class: 'sidebar__group u-label' }, currentGroup));
+      sidebar.append(el('span', { class: 'sidebar__group u-label' }, item.groupLabel));
     }
     sidebar.append(navLink(item, active, 'sidebar__link'));
   });
@@ -147,7 +166,7 @@ function buildSidebar(portal, items, active, user, session) {
     {
       class: 'btn btn--outline btn--icon topbar__menu-btn',
       type: 'button',
-      'aria-label': 'Open menu',
+      'aria-label': t('common.openMenu'),
       'aria-controls': 'app-sidebar',
       'aria-expanded': 'false',
     },
@@ -160,7 +179,7 @@ function buildSidebar(portal, items, active, user, session) {
 }
 
 function buildMember(items, active, user, session) {
-  const topNav = el('nav', { class: 'pill-nav', 'aria-label': 'Member menu' }, items.map((i) => navLink(i, active, 'pill-nav__link')));
+  const topNav = el('nav', { class: 'pill-nav', 'aria-label': t('nav.menuOf', { portal: portalLabel('member') }) }, items.map((i) => navLink(i, active, 'pill-nav__link')));
   const topbar = el(
     'header',
     { class: 'topbar' },
@@ -169,13 +188,13 @@ function buildMember(items, active, user, session) {
     el(
       'div',
       { class: 'topbar__end' },
-      el('a', { class: 'btn btn--outline btn--icon', href: appUrl('pages/member/notifications.html'), 'aria-label': 'Notifications' }, icon('bell')),
+      el('a', { class: 'btn btn--outline btn--icon', href: appUrl('pages/member/notifications.html'), 'aria-label': t('common.notifications') }, icon('bell')),
       userMenu(user, session),
     ),
   );
   const bottomNav = el(
     'nav',
-    { class: 'bottom-nav', 'aria-label': 'Member menu (mobile)' },
+    { class: 'bottom-nav', 'aria-label': t('nav.mobileMenu') },
     items.map((i) => navLink(i, active, 'bottom-nav__link')),
   );
   return { parts: [previewBanner(session), topbar], after: bottomNav };
@@ -197,6 +216,8 @@ const SIDEBAR_PORTALS = ['management', 'staff'];
 export function mountShell({ portal, active } = {}) {
   if (!BUILDERS[portal]) throw new Error(`mountShell: unknown portal "${portal}"`);
 
+  applyTranslations(); // page's own [data-i18n] texts + <html lang>
+
   const session = resolveSession(portal);
   if (!session) return null;
   const { user } = session;
@@ -208,7 +229,7 @@ export function mountShell({ portal, active } = {}) {
   const built = BUILDERS[portal](items, active, user, session);
 
   const shell = el('div', { class: `shell shell--${portal}${SIDEBAR_PORTALS.includes(portal) ? ' shell--sidebar' : ''}` });
-  const skip = el('a', { class: 'skip-link', href: '#main' }, 'Skip to content');
+  const skip = el('a', { class: 'skip-link', href: '#main' }, t('common.skipToContent'));
   main.replaceWith(shell);
   shell.append(skip, ...built.parts.filter(Boolean), main);
   if (built.after) shell.append(built.after);

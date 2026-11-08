@@ -11,6 +11,7 @@ import { formatCurrency, formatDateTime, formatNumber } from '../../utils/format
 import { el } from '../../utils/dom.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { toast } from '../../components/toast.js';
+import { t } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'management', active: 'dashboard' });
 
@@ -29,13 +30,14 @@ const MOCK = {
   ],
 };
 
+const col = (k) => t(`management.dashboard.cols.${k}`);
 const columns = [
-  { key: 'id', label: 'Invoice', render: (r) => el('span', { class: 'u-mono' }, r.id) },
-  { key: 'member', label: 'Member' },
-  { key: 'branch', label: 'Branch' },
-  { key: 'createdAt', label: 'Created', render: (r) => formatDateTime(r.createdAt) },
-  { key: 'status', label: 'Status', render: (r) => statusBadge(r.status) },
-  { key: 'total', label: 'Total', align: 'num', render: (r) => formatCurrency(r.total) },
+  { key: 'id', label: col('invoice'), render: (r) => el('span', { class: 'u-mono' }, r.id) },
+  { key: 'member', label: col('member') },
+  { key: 'branch', label: col('branch') },
+  { key: 'createdAt', label: col('created'), render: (r) => formatDateTime(r.createdAt) },
+  { key: 'status', label: col('status'), render: (r) => statusBadge(r.status) },
+  { key: 'total', label: col('total'), align: 'num', render: (r) => formatCurrency(r.total) },
 ];
 
 function renderKpis(kpis) {
@@ -43,7 +45,7 @@ function renderKpis(kpis) {
     const valueEl = document.querySelector(`[data-kpi="${key}"]`);
     const metaEl = document.querySelector(`[data-kpi-meta="${key}"]`);
     if (valueEl) valueEl.textContent = key === 'revenue' ? formatCurrency(value) : formatNumber(value);
-    if (metaEl) metaEl.textContent = `vs prev. period ${change > 0 ? '+' : ''}${change}%`;
+    if (metaEl) metaEl.textContent = t('management.dashboard.vsPrev', { change: `${change > 0 ? '+' : ''}${change}%` });
   });
 }
 
@@ -56,10 +58,10 @@ async function load(filters) {
       ? MOCK
       : await api.get('/dashboard/summary', { query: filters });
     renderKpis(data.kpis);
-    renderTable(table, columns, data.invoices, { emptyText: 'No invoices in this period.' });
+    renderTable(table, columns, data.invoices, { emptyText: t('management.dashboard.empty') });
   } catch (err) {
-    showError(err, { title: 'Could not load dashboard' });
-    renderTable(table, columns, [], { emptyText: 'Could not load invoices.' });
+    showError(err, { title: t('management.dashboard.loadErrorTitle') });
+    renderTable(table, columns, [], { emptyText: t('management.dashboard.loadError') });
   }
 }
 
@@ -75,7 +77,7 @@ if (ctx) {
 
   filters.addEventListener('change', () => {
     load({ branch: branchSelect.value, range: filters.elements.range.value });
-    if (ctx.session.mock) toast.info('Filters changed — mock data does not change.');
+    if (ctx.session.mock) toast.info(t('dev.mockFilters'));
   });
 
   load({ branch: branchSelect.value, range: filters.elements.range.value });

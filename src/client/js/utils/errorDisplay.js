@@ -6,48 +6,34 @@
  * - VALIDATION_ERROR with details + a form -> inline field errors
  * - everything else -> a toast with a user-friendly message
  * - non-ApiError (a bug in our JS) -> generic toast + console.error
+ *
+ * Texts come from the `errors` section of js/i18n/<lang>.js. The server's own
+ * message (sent in the user's language thanks to the Accept-Language header)
+ * wins for 4xx errors because it is more specific; 5xx always uses ours.
  */
 import { ApiError } from '../api/apiClient.js';
 import { toast } from '../components/toast.js';
+import { t, hasKey } from '../i18n/index.js';
 import { showFieldErrors } from './form.js';
 
-/** Fallback text per error code, used when the server sends no message. */
-const MESSAGES = {
-  NETWORK_ERROR: 'Cannot reach the server. Check your connection and try again.',
-  TIMEOUT: 'The server took too long to respond. Please try again.',
-  BAD_REQUEST: 'The request was not valid.',
-  VALIDATION_ERROR: 'Some fields need your attention.',
-  UNAUTHORIZED: 'Your session has expired. Please log in again.',
-  FORBIDDEN: 'You do not have permission to do this.',
-  NOT_FOUND: 'We could not find what you were looking for.',
-  CONFLICT: 'This was changed by someone else. Refresh and try again.',
-  TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment.',
-  SERVER_ERROR: 'Something went wrong on our side. Please try again later.',
-};
-
-const TITLES = {
-  NETWORK_ERROR: 'Offline',
-  TIMEOUT: 'Timed out',
-  FORBIDDEN: 'Access denied',
-  SERVER_ERROR: 'Server error',
-  VALIDATION_ERROR: 'Check the form',
-};
+const errorText = (code) => (hasKey(`errors.${code}`) ? t(`errors.${code}`) : t('errors.BAD_REQUEST'));
+const errorTitle = (code) => (hasKey(`errors.titles.${code}`) ? t(`errors.titles.${code}`) : t('errors.titles.default'));
 
 /** The text to show the user for any error. */
 export function getErrorMessage(err) {
   if (err instanceof ApiError) {
     // 5xx messages may leak internals: always use our own text.
-    if (err.status >= 500) return MESSAGES.SERVER_ERROR;
-    return err.message || MESSAGES[err.code] || MESSAGES.BAD_REQUEST;
+    if (err.status >= 500) return t('errors.SERVER_ERROR');
+    return err.message || errorText(err.code);
   }
-  return 'Unexpected error. Please reload the page.';
+  return t('errors.unexpected');
 }
 
 export function showError(err, { form = null, title } = {}) {
   if (err?.name === 'AbortError') return; // request cancelled on purpose
   if (!(err instanceof ApiError)) {
     console.error(err); // eslint-disable-line no-console
-    toast.error(getErrorMessage(err), { title: title || 'Error' });
+    toast.error(getErrorMessage(err), { title: title || t('errors.titles.default') });
     return;
   }
 
@@ -56,11 +42,11 @@ export function showError(err, { form = null, title } = {}) {
   if (form && err.details.length) {
     const unmatched = showFieldErrors(form, err.details);
     if (unmatched.length === 0) {
-      toast.error(getErrorMessage(err), { title: title || TITLES.VALIDATION_ERROR });
+      toast.error(getErrorMessage(err), { title: title || errorTitle('VALIDATION_ERROR') });
       return;
     }
   }
 
-  const ref = err.requestId ? ` (ref ${err.requestId})` : '';
-  toast.error(getErrorMessage(err) + ref, { title: title || TITLES[err.code] || 'Error' });
+  const ref = err.requestId ? ` ${t('errors.reference', { id: err.requestId })}` : '';
+  toast.error(getErrorMessage(err) + ref, { title: title || errorTitle(err.code) });
 }

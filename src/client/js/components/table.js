@@ -2,7 +2,7 @@
  * Render rows into a .table without writing <tr> strings by hand.
  *
  *   const columns = [
- *     { key: 'fullName', label: 'Name' },
+ *     { key: 'name', label: t('template.cols.name') },   // labels come from the dictionary
  *     { key: 'status', label: 'Status', render: (row) => statusBadge(row.status) },
  *     { key: 'total', label: 'Total', align: 'num', render: (row) => formatCurrency(row.total) },
  *     { key: 'actions', label: '', align: 'actions', render: (row) => el('button', {...}, 'Edit') },
@@ -14,6 +14,7 @@
  * text, never HTML.
  */
 import { el, replaceChildren } from '../utils/dom.js';
+import { t } from '../i18n/index.js';
 
 const ALIGN_CLASS = { num: 'table__cell--num', actions: 'table__cell--actions' };
 
@@ -40,7 +41,7 @@ function renderHead(table, columns) {
   );
 }
 
-export function renderTable(table, columns, rows, { emptyText = 'No data to show.' } = {}) {
+export function renderTable(table, columns, rows, { emptyText = t('common.noData') } = {}) {
   renderHead(table, columns);
   const tbody = ensureSection(table, 'tbody');
   table.removeAttribute('aria-busy');

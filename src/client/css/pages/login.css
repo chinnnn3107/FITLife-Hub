@@ -17,6 +17,13 @@
   justify-content: center;
 }
 
+.login__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .login__heading {
   display: flex;
   flex-direction: column;
@@ -85,7 +92,7 @@
 .login__art-card strong {
   font-size: clamp(2rem, 4vw, 3.25rem);
   font-weight: var(--weight-black);
-  line-height: 1.02;
+  line-height: var(--leading-tight);
 }
 
 @media (max-width: 56rem) {

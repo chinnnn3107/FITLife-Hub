@@ -9,6 +9,10 @@ import { badge, statusBadge, STATUS_VARIANTS } from '../../components/badge.js';
 import { serializeForm, clearFieldErrors, clearErrorOnInput, setLoading } from '../../utils/form.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { formatCurrency, formatDate } from '../../utils/format.js';
+import { languageItem } from '../../layout/shell.js';
+import { t } from '../../i18n/index.js';
+
+document.getElementById('lang-switch').append(languageItem());
 
 // ---- Tokens ----
 const TOKENS = [
@@ -56,8 +60,8 @@ form.addEventListener('submit', async (event) => {
     new ApiError({
       status: 422,
       code: 'VALIDATION_ERROR',
-      message: 'Some fields need your attention.',
-      details: [{ field: 'phone', message: 'Phone number must have 10 digits.' }],
+      message: '', // empty -> translated errors.VALIDATION_ERROR is used
+      details: [{ field: 'phone', message: 'Phone number must have 10 digits.' }], // field messages come from the server
     }),
     { form },
   );
@@ -106,7 +110,7 @@ TABLE_STATES.data();
 // ---- Badges ----
 document.getElementById('badges').append(
   ...Object.keys(STATUS_VARIANTS).map((s) => statusBadge(s)),
-  badge('Custom', 'info'),
+  badge(t('status.BOOKED'), 'info'),
 );
 
 // ---- Toasts ----

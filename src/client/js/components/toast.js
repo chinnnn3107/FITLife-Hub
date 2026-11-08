@@ -7,6 +7,7 @@
  *   toast({ type: 'warning', title: 'Heads up', message: '...', duration: 0 }); // 0 = sticky
  */
 import { el } from '../utils/dom.js';
+import { t } from '../i18n/index.js';
 
 let region;
 
@@ -34,7 +35,7 @@ export function toast({ type = 'info', title = '', message = '', duration = 4500
       title ? el('strong', { class: 'toast__title' }, title) : null,
       message ? el('span', {}, message) : null,
     ),
-    el('button', { class: 'toast__close', type: 'button', 'aria-label': 'Dismiss', onClick: () => dismiss(node) }, '×'),
+    el('button', { class: 'toast__close', type: 'button', 'aria-label': t('common.dismiss'), onClick: () => dismiss(node) }, '×'),
   );
   getRegion().append(node);
   if (duration > 0) setTimeout(() => dismiss(node), duration);

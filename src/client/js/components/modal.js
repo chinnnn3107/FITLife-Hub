@@ -10,6 +10,7 @@
  */
 import { el } from '../utils/dom.js';
 import { icon } from './icons.js';
+import { t } from '../i18n/index.js';
 
 function resolve(target) {
   return typeof target === 'string' ? document.getElementById(target) : target;
@@ -37,10 +38,10 @@ export function closeModal(target, returnValue = 'cancel') {
  * @returns {Promise<boolean>} true if the user confirmed
  */
 export function confirmDialog({
-  title = 'Are you sure?',
+  title = t('common.areYouSure'),
   message = '',
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText = t('common.confirm'),
+  cancelText = t('common.cancel'),
   danger = false,
 } = {}) {
   return new Promise((done) => {
@@ -55,7 +56,7 @@ export function confirmDialog({
           'header',
           { class: 'modal__header' },
           el('h2', { class: 'modal__title', id: titleId }, title),
-          el('button', { class: 'btn btn--ghost btn--icon modal__close', value: 'cancel', 'aria-label': 'Close' }, icon('close')),
+          el('button', { class: 'btn btn--ghost btn--icon modal__close', value: 'cancel', 'aria-label': t('common.close') }, icon('close')),
         ),
         message ? el('div', { class: 'modal__body' }, el('p', {}, message)) : null,
         el(

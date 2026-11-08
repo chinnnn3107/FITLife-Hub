@@ -4,13 +4,18 @@
  *   POST /auth/login  { username, password }  ->  data: { token, user: { id, fullName, role, branchId, branchName } }
  */
 import { api } from '../api/apiClient.js';
-import { DEV_MODE, PORTALS, ROLE_LABELS, ROLES, portalForRole } from '../config.js';
+import { DEV_MODE, PORTALS, ROLES, portalForRole, roleLabel } from '../config.js';
+import { t, applyTranslations } from '../i18n/index.js';
+import { languageItem } from '../layout/shell.js';
 import { setSession, getSession } from '../core/session.js';
 import { goTo } from '../core/paths.js';
 import { startMockSession } from '../core/devSession.js';
 import { el } from '../utils/dom.js';
 import { serializeForm, clearFieldErrors, clearErrorOnInput, setLoading, showFieldErrors } from '../utils/form.js';
 import { showError } from '../utils/errorDisplay.js';
+
+applyTranslations();
+document.getElementById('lang-switch').append(languageItem());
 
 const form = document.getElementById('login-form');
 const notice = document.getElementById('login-notice');
@@ -29,7 +34,7 @@ function showNotice(variant, title, text) {
 
 // Coming back from an expired session
 if (new URLSearchParams(window.location.search).get('reason') === 'session-expired') {
-  showNotice('warning', 'Session expired', 'Please log in again to continue.');
+  showNotice('warning', t('login.sessionExpiredTitle'), t('login.sessionExpiredText'));
 }
 
 // Already logged in with a real session -> skip the form
@@ -44,8 +49,8 @@ form.addEventListener('submit', async (event) => {
 
   const { username, password } = serializeForm(form);
   const missing = [];
-  if (!username) missing.push({ field: 'username', message: 'Enter your email or phone number.' });
-  if (!password) missing.push({ field: 'password', message: 'Enter your password.' });
+  if (!username) missing.push({ field: 'username', message: t('login.usernameRequired') });
+  if (!password) missing.push({ field: 'password', message: t('login.passwordRequired') });
   if (missing.length) {
     showFieldErrors(form, missing);
     return;
@@ -62,7 +67,7 @@ form.addEventListener('submit', async (event) => {
     goHome(data.user.role);
   } catch (err) {
     if (err.status === 401) {
-      showNotice('danger', 'Wrong credentials', 'The email/phone or password is incorrect.');
+      showNotice('danger', t('login.wrongTitle'), t('login.wrongText'));
     } else {
       showError(err, { form });
     }
@@ -88,7 +93,7 @@ if (DEV_MODE) {
             goHome(role);
           },
         },
-        ROLE_LABELS[role],
+        roleLabel(role),
       ),
     );
   });

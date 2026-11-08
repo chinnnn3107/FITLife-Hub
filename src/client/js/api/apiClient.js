@@ -16,6 +16,7 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from '../config.js';
 import { getToken, clearSession } from '../core/session.js';
 import { goTo } from '../core/paths.js';
+import { getLang } from '../i18n/index.js';
 
 export class ApiError extends Error {
   /**
@@ -109,7 +110,8 @@ export async function request(method, path, opts = {}) {
     timeout = REQUEST_TIMEOUT_MS,
   } = opts;
 
-  const finalHeaders = { Accept: 'application/json', ...headers };
+  // Accept-Language lets the backend localise its error messages (vi | en).
+  const finalHeaders = { Accept: 'application/json', 'Accept-Language': getLang(), ...headers };
   let payload;
   if (body instanceof FormData) {
     payload = body; // browser sets multipart boundary
