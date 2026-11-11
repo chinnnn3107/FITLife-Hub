@@ -88,6 +88,16 @@ export default {
     },
   },
 
+  chat: {
+    open: 'Open FITLife assistant',
+    title: 'FITLife assistant',
+    intro: 'Ask about packages, schedules or opening hours. The assistant only answers questions; it cannot book or pay for you.',
+    inputLabel: 'Your question',
+    placeholder: 'Type a question…',
+    send: 'Send',
+    mockAnswer: 'Sample answer (developer preview, no backend).',
+  },
+
   userMenu: {
     accountOf: 'Account menu for {name}',
     profile: 'My profile',

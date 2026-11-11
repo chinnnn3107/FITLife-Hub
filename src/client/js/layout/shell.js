@@ -29,6 +29,7 @@ import { startMockSession, defaultRoleFor } from '../core/devSession.js';
 import { navFor } from './navConfig.js';
 import { el, initials } from '../utils/dom.js';
 import { icon } from '../components/icons.js';
+import { mountChatWidget } from '../components/chatWidget.js';
 import { t, applyTranslations, setLang, otherLang, LANGUAGES } from '../i18n/index.js';
 
 function resolveSession(portal) {
@@ -266,6 +267,9 @@ export function mountShell({ portal, active } = {}) {
     built.backdrop.addEventListener('click', () => setOpen(false));
     document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
   }
+
+  // SAD 4.7: the AI chat widget belongs to the Member portal only.
+  if (portal === 'member') mountChatWidget({ mock: Boolean(session.mock) });
 
   closeMenusOnOutsideClick();
   document.body.dataset.portal = portal;

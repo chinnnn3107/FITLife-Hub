@@ -49,7 +49,7 @@ src/client/
 │   ├── api/apiClient.js        # the only place that calls fetch()
 │   ├── core/                   # session.js (JWT + user), paths.js (URLs), devSession.js (mock users)
 │   ├── layout/                 # shell.js (mountShell), navConfig.js (menus per portal/role)
-│   ├── components/             # toast, modal, table, badge, icons
+│   ├── components/             # toast, modal, table, badge, icons, chatWidget (Member AI assistant)
 │   ├── utils/                  # dom (el), format (VND, dates), form, errorDisplay (showError)
 │   └── pages/<portal>/<page>.js
 └── pages/
@@ -117,6 +117,7 @@ Full live examples: **`pages/dev/components.html`**. Markup for each block is al
 | Card / KPI | `.card` > `.card__header` > `.card__title` · `.stat` (`.stat--highlight` for the teal one) · `.empty-state` |
 | Layout | `.page` > `.page__header` (`.page__heading`, `.page__title`, `.page__actions`) · `.page__split` (main + aside) · `.u-grid` · `.u-stack` · `.u-row` |
 | Icon | `icon('calendar')` – names in `js/components/icons.js` |
+| Chat widget | `mountChatWidget()` (`js/components/chatWidget.js`) – mounted by `mountShell()` on the **Member portal only**; `history` + `send(text)` → `POST /ai/chat`. Stub, full UI in EP-06 |
 
 ---
 

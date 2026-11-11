@@ -87,6 +87,16 @@ export default {
     },
   },
 
+  chat: {
+    open: 'Mở trợ lý FITLife',
+    title: 'Trợ lý FITLife',
+    intro: 'Hỏi về gói tập, lịch tập hoặc giờ mở cửa. Trợ lý chỉ trả lời câu hỏi, không đặt lịch hay thanh toán giúp bạn.',
+    inputLabel: 'Câu hỏi của bạn',
+    placeholder: 'Nhập câu hỏi…',
+    send: 'Gửi',
+    mockAnswer: 'Câu trả lời mẫu (chế độ xem thử, chưa có backend).',
+  },
+
   userMenu: {
     accountOf: 'Menu tài khoản của {name}',
     profile: 'Hồ sơ của tôi',
