@@ -1,7 +1,8 @@
 /**
- * index.html - log in (UC 2.2) and route to the role's portal.
- * TODO(S3-06): confirm endpoint + response with backend:
- *   POST /auth/login  { username, password }  ->  data: { token, user: { id, fullName, role, branchId, branchName } }
+ * index.html - log in with email + password (UC 2.2) and route to the role's portal.
+ * SAD 4.7 / Figure 6: AuthService.login(email, password), TAIKHOAN.Email is the login name.
+ *   POST /auth/login  { email, password }  ->  data: { token, user: { id, fullName, role, branchId, branchName } }
+ * The JWT is kept in sessionStorage, so the session ends when the tab closes (no "remember me").
  */
 import { api } from '../api/apiClient.js';
 import { DEV_MODE, PORTALS, ROLES, portalForRole, roleLabel } from '../config.js';
@@ -47,9 +48,11 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearFieldErrors(form);
 
-  const { username, password } = serializeForm(form);
+  const { email, password } = serializeForm(form);
+  const emailInput = form.elements.email;
   const missing = [];
-  if (!username) missing.push({ field: 'username', message: t('login.usernameRequired') });
+  if (!email) missing.push({ field: 'email', message: t('login.emailRequired') });
+  else if (emailInput.validity.typeMismatch) missing.push({ field: 'email', message: t('login.emailInvalid') });
   if (!password) missing.push({ field: 'password', message: t('login.passwordRequired') });
   if (missing.length) {
     showFieldErrors(form, missing);
@@ -59,7 +62,7 @@ form.addEventListener('submit', async (event) => {
   setLoading(submitBtn, true);
   try {
     const data = await api.post('/auth/login', {
-      body: { username, password },
+      body: { email, password },
       auth: false,
       redirectOn401: false,
     });

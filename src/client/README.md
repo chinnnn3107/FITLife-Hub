@@ -122,7 +122,7 @@ Full live examples: **`pages/dev/components.html`**. Markup for each block is al
 > SCRUM-68 (S3-06 backend setup) is still open, so these are the frontend's **proposed** contract. `apiClient` is tolerant: if the backend returns plain JSON without the envelope, it still works.
 
 **Base URL**: `/api/v1` (`API_BASE_URL` in `js/config.js`).
-**Auth**: `Authorization: Bearer <JWT>` on every request (Master Plan: JWT + RBAC). Token from `POST /auth/login`, kept in `sessionStorage`.
+**Auth**: `Authorization: Bearer <JWT>` on every request (Master Plan: JWT + RBAC). Token from `POST /auth/login` with body `{ "email": "…", "password": "…" }`, kept in `sessionStorage` – the session ends when the tab closes, so there is no "remember me" option (SAD 4.7).
 
 **Success**
 ```json
@@ -181,7 +181,7 @@ form.addEventListener('submit', async (e) => {
 
 **Open points for S3-06 review** (marked `TODO(S3-06)` in code)
 - Exact role strings in the JWT (frontend uses the Use-Case actors: `MEMBER, PT, YOGA_COACH, SALES, SPA_STAFF, RECEPTIONIST, MANAGER, ADMIN`).
-- Login request/response shape (`POST /auth/login` → `{ token, user: { id, fullName, role, branchId, branchName } }`).
+- Login response shape (`POST /auth/login` with body `{ email, password }` → `{ token, user: { id, fullName, role, branchId, branchName } }`). Login is by **email only** (SAD 4.7, Figure 6).
 - JWT in header vs httpOnly cookie; whether logout needs an API call.
 - Date format in JSON: ISO 8601 with offset (`2026-11-08T19:00:00+07:00`); money as integer VND.
 

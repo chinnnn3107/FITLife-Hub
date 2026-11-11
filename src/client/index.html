@@ -24,8 +24,8 @@
 
       <form id="login-form" class="form" novalidate>
         <div class="field">
-          <label class="field__label" for="username" data-i18n="login.username">Email hoặc số điện thoại</label>
-          <input class="field__input" id="username" name="username" type="text" autocomplete="username" required>
+          <label class="field__label" for="email" data-i18n="login.email">Email</label>
+          <input class="field__input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
           <p class="field__error"></p>
         </div>
         <div class="field">
@@ -34,7 +34,6 @@
           <p class="field__error"></p>
         </div>
         <div class="u-row">
-          <label class="check"><input type="checkbox" name="remember"> <span data-i18n="login.remember">Duy trì đăng nhập</span></label>
           <a class="u-push" href="pages/account/forgot-password.html" data-i18n="login.forgot">Quên mật khẩu?</a>
         </div>
         <button class="btn btn--dark btn--lg btn--block" type="submit" data-i18n="login.submit">Đăng nhập</button>
