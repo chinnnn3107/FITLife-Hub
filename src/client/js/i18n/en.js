@@ -33,6 +33,7 @@ export default {
   },
 
   portals: {
+    public: 'Public pages',
     member: 'Member',
     staff: 'Staff portal',
     management: 'Management',
@@ -46,6 +47,13 @@ export default {
       people: 'People',
       services: 'Services',
       operations: 'Operations',
+    },
+    public: {
+      branches: 'Branches',
+      packages: 'Packages',
+      products: 'Products',
+      login: 'Log in',
+      enterPortal: 'Go to portal',
     },
     member: {
       home: 'Home',
@@ -150,9 +158,25 @@ export default {
     devTitle: 'Developer preview · localhost only',
     devText: 'Open a portal as a mock user (no backend needed).',
     gallery: 'Component gallery →',
+    viewPackages: 'See our packages →',
     artLabel: '12 branches · one membership',
     artLine1: 'Train anywhere.',
     artLine2: 'Check in in seconds.',
+  },
+
+  public: {
+    packages: {
+      pageTitle: 'Packages · FITLife',
+      section: 'For visitors',
+      title: 'Packages',
+      subtitle: 'Packages currently on sale. Sign up and pay at the front desk.',
+      duration: '{n} months',
+      sessions: '{n} sessions',
+      noSessions: 'No sessions included',
+      empty: 'No packages on sale right now.',
+      loadError: 'Could not load packages.',
+      types: { GYM: 'Gym', YOGA: 'Yoga', PT: 'Personal training', SPA: 'Spa' },
+    },
   },
 
   management: {

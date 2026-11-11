@@ -4,6 +4,7 @@
    .shell--sidebar     management + staff: sidebar on the left,
                        collapses to a drawer behind a menu button < 64rem
    .shell--member      top bar + floating bottom nav on phones
+   .shell--public      same as member (pages/public/, no login needed)
    ========================================================================== */
 
 .skip-link {
@@ -383,11 +384,13 @@
 }
 
 @media (max-width: 64rem) {
-  .shell--member .topbar .pill-nav {
+  .shell--member .topbar .pill-nav,
+  .shell--public .topbar .pill-nav {
     display: none;
   }
 
-  .shell--member .shell__main {
+  .shell--member .shell__main,
+  .shell--public .shell__main {
     padding-bottom: 6rem;
   }
 

@@ -36,6 +36,12 @@ export const STORAGE_KEYS = Object.freeze({
 });
 
 /**
+ * Public pages have no (mock) session, so they decide on mock data with this flag:
+ * true on localhost until a real backend is set with localStorage 'fitlife.apiBaseUrl'.
+ */
+export const PUBLIC_MOCK_DATA = DEV_MODE && !readOverride(STORAGE_KEYS.API_BASE_URL);
+
+/**
  * Role codes - exactly the Role enumeration of SAD v0.3 Figure 6 (Identity & Access).
  * The backend puts the same string in the JWT `role` claim: a different spelling
  * here means the user is sent out of their portal.
@@ -61,8 +67,17 @@ export function portalLabel(portal) {
   return t(`portals.${portal}`);
 }
 
-/** Which roles may enter which portal, and the portal's landing page. */
+/**
+ * Which roles may enter which portal, and the portal's landing page.
+ * The label is the dictionary key portals.<portal> (see portalLabel()).
+ * `public` (SAD 4.7: branches, packages, products for visitors, UC 2.6) needs no
+ * login, so it has no roles and portalForRole() never returns it.
+ */
 export const PORTALS = Object.freeze({
+  public: {
+    roles: [],
+    home: 'pages/public/packages.html',
+  },
   member: {
     roles: [ROLES.MEMBER],
     home: 'pages/member/home.html',
@@ -77,7 +92,7 @@ export const PORTALS = Object.freeze({
   },
 });
 
-/** Return the portal key ('member' | 'staff' | 'management') for a role. */
+/** Return the portal key ('member' | 'staff' | 'management') for a role. Never 'public'. */
 export function portalForRole(role) {
   return Object.keys(PORTALS).find((key) => PORTALS[key].roles.includes(role)) || null;
 }

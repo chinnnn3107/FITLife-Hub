@@ -32,6 +32,7 @@ export default {
   },
 
   portals: {
+    public: 'Trang công khai',
     member: 'Hội viên',
     staff: 'Cổng nhân viên',
     management: 'Quản lý',
@@ -45,6 +46,13 @@ export default {
       people: 'Nhân sự',
       services: 'Dịch vụ',
       operations: 'Vận hành',
+    },
+    public: {
+      branches: 'Chi nhánh',
+      packages: 'Gói tập',
+      products: 'Sản phẩm',
+      login: 'Đăng nhập',
+      enterPortal: 'Vào portal',
     },
     member: {
       home: 'Trang chủ',
@@ -149,9 +157,25 @@ export default {
     devTitle: 'Xem thử cho dev · chỉ trên localhost',
     devText: 'Mở một cổng bằng tài khoản giả (không cần backend).',
     gallery: 'Thư viện component →',
+    viewPackages: 'Xem gói tập →',
     artLabel: '12 chi nhánh · một thẻ hội viên',
     artLine1: 'Tập ở bất kỳ đâu.',
     artLine2: 'Check-in trong vài giây.',
+  },
+
+  public: {
+    packages: {
+      pageTitle: 'Gói tập · FITLife',
+      section: 'Dành cho khách',
+      title: 'Gói tập',
+      subtitle: 'Các gói tập đang mở bán. Đăng ký và thanh toán tại quầy lễ tân.',
+      duration: '{n} tháng',
+      sessions: '{n} buổi',
+      noSessions: 'Không kèm buổi tập',
+      empty: 'Hiện chưa có gói tập nào.',
+      loadError: 'Không tải được danh sách gói tập.',
+      types: { GYM: 'Gym', YOGA: 'Yoga', PT: 'Huấn luyện PT', SPA: 'Spa' },
+    },
   },
 
   management: {

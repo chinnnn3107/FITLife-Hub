@@ -53,6 +53,7 @@ src/client/
 │   ├── utils/                  # dom (el), format (VND, dates), form, errorDisplay (showError)
 │   └── pages/<portal>/<page>.js
 └── pages/
+    ├── public/                 # Public pages, NO login (visitors): packages, branches, products – UC 2.6
     ├── member/                 # Member portal       (role MEMBER)
     ├── staff/                  # Staff portal        (RECEPTIONIST, PERSONAL_TRAINER, YOGA_COACH, SALES, SPA_STAFF)
     ├── management/             # Management portal   (BRANCH_MANAGER, ADMIN)
@@ -94,6 +95,8 @@ src/client/
 
 `mountShell()` wraps your `<main id="main">` with the right header/sidebar/bottom-nav and guards access:
 no session → login; wrong role → that role's own portal; on localhost with no session → mock user of that portal.
+
+**Public portal** (`pages/public/`, `mountShell({ portal: 'public' })`): pages for visitors (branches, packages, products – UC 2.6, SAD 4.7). The shell skips the session/role check, shows the Member-style top menu and a **Log in** button (or **Go to portal** when already logged in). Call public endpoints with `api.get('/packages', { auth: false })`. On localhost these pages use mock data (`PUBLIC_MOCK_DATA` in `config.js`) until you set `fitlife.apiBaseUrl`. Copy `pages/public/packages.html` + `js/pages/public/packages.js` as the template.
 
 ---
 

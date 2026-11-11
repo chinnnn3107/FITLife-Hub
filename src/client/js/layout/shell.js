@@ -16,6 +16,8 @@
  * mountShell() also guards access: no session -> login page; wrong role for
  * this portal -> that role's own portal. In DEV_MODE a mock user is created
  * when nobody is logged in, so pages can be opened directly.
+ * Exception: portal 'public' (pages/public/) skips the guard entirely - anyone
+ * can open it, logged in or not.
  *
  * It also translates the page: every [data-i18n] / [data-i18n-attr] inside
  * the page is filled from js/i18n/<lang>.js (see README "Languages").
@@ -200,32 +202,53 @@ function buildMember(items, active, user, session) {
   return { parts: [previewBanner(session), topbar], after: bottomNav };
 }
 
+/** Public pages: same top menu as Member, plus "Log in" (or "Go to portal" when logged in). */
+function buildPublic(items, active, user, session) {
+  const own = user ? portalForRole(user.role) : null;
+  const action = own
+    ? el('a', { class: 'btn btn--dark', href: appUrl(PORTALS[own].home) }, t('nav.public.enterPortal'))
+    : el('a', { class: 'btn btn--dark', href: appUrl('index.html') }, icon('user'), t('nav.public.login'));
+  const menuLabel = t('nav.menuOf', { portal: portalLabel('public') });
+  const topbar = el(
+    'header',
+    { class: 'topbar' },
+    brand(),
+    el('nav', { class: 'pill-nav', 'aria-label': menuLabel }, items.map((i) => navLink(i, active, 'pill-nav__link'))),
+    el('div', { class: 'topbar__end' }, languageItem(), action),
+  );
+  const bottomNav = el('nav', { class: 'bottom-nav', 'aria-label': menuLabel }, items.map((i) => navLink(i, active, 'bottom-nav__link')));
+  return { parts: [session ? previewBanner(session) : null, topbar], after: bottomNav };
+}
+
 const BUILDERS = {
   management: (...args) => buildSidebar('management', ...args),
   staff: (...args) => buildSidebar('staff', ...args),
   member: buildMember,
+  public: buildPublic,
 };
 const SIDEBAR_PORTALS = ['management', 'staff'];
 
 /**
  * @param {object} opts
- * @param {'member'|'staff'|'management'} opts.portal
+ * @param {'public'|'member'|'staff'|'management'} opts.portal
  * @param {string} [opts.active]  nav item id to highlight (default: match by URL)
- * @returns {{ user: object, session: object } | null}  null while redirecting
+ * @returns {{ user: object|null, session: object|null } | null}  null while redirecting.
+ *          On 'public' it never redirects; user/session are null for visitors.
  */
 export function mountShell({ portal, active } = {}) {
   if (!BUILDERS[portal]) throw new Error(`mountShell: unknown portal "${portal}"`);
 
   applyTranslations(); // page's own [data-i18n] texts + <html lang>
 
-  const session = resolveSession(portal);
-  if (!session) return null;
-  const { user } = session;
+  const isPublic = portal === 'public';
+  const session = isPublic ? getSession() : resolveSession(portal);
+  if (!session && !isPublic) return null;
+  const user = session?.user || null;
 
   const main = document.getElementById('main');
   if (!main) throw new Error('mountShell: page needs <main id="main" class="shell__main">');
 
-  const items = navFor(portal, user.role);
+  const items = navFor(portal, user?.role);
   const built = BUILDERS[portal](items, active, user, session);
 
   const shell = el('div', { class: `shell shell--${portal}${SIDEBAR_PORTALS.includes(portal) ? ' shell--sidebar' : ''}` });

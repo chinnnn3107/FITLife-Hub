@@ -23,6 +23,13 @@ import { t } from '../i18n/index.js';
 const { RECEPTIONIST, PERSONAL_TRAINER, YOGA_COACH, SALES, SPA_STAFF } = ROLES;
 
 export const NAV = {
+  // Public pages for visitors, no login (UC 2.6). branches + products: module Catalogue.
+  public: [
+    { id: 'branches', href: 'pages/public/branches.html', icon: 'building' },   // UC 2.6
+    { id: 'packages', href: 'pages/public/packages.html', icon: 'card' },       // UC 2.6
+    { id: 'products', href: 'pages/public/products.html', icon: 'box' },        // UC 2.6
+  ],
+
   member: [
     { id: 'home', href: 'pages/member/home.html', icon: 'home' },                    // UC 2.8
     { id: 'book-pt', href: 'pages/member/book-pt.html', icon: 'dumbbell' },       // UC 2.12
