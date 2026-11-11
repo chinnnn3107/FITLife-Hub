@@ -54,8 +54,8 @@ src/client/
 │   └── pages/<portal>/<page>.js
 └── pages/
     ├── member/                 # Member portal       (role MEMBER)
-    ├── staff/                  # Staff portal        (RECEPTIONIST, PT, YOGA_COACH, SALES, SPA_STAFF)
-    ├── management/             # Management portal   (MANAGER, ADMIN)
+    ├── staff/                  # Staff portal        (RECEPTIONIST, PERSONAL_TRAINER, YOGA_COACH, SALES, SPA_STAFF)
+    ├── management/             # Management portal   (BRANCH_MANAGER, ADMIN)
     ├── dev/components.html     # component gallery (living documentation)
     └── _template/              # copy this to start a new screen
 ```
@@ -180,7 +180,6 @@ form.addEventListener('submit', async (e) => {
 ```
 
 **Open points for S3-06 review** (marked `TODO(S3-06)` in code)
-- Exact role strings in the JWT (frontend uses the Use-Case actors: `MEMBER, PT, YOGA_COACH, SALES, SPA_STAFF, RECEPTIONIST, MANAGER, ADMIN`).
 - Login response shape (`POST /auth/login` with body `{ email, password }` → `{ token, user: { id, fullName, role, branchId, branchName } }`). Login is by **email only** (SAD 4.7, Figure 6).
 - JWT in header vs httpOnly cookie; whether logout needs an API call.
 - Date format in JSON: ISO 8601 with offset (`2026-11-08T19:00:00+07:00`); money as integer VND.

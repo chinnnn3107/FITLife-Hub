@@ -23,12 +23,12 @@ export default {
 
   roles: {
     MEMBER: 'Member',
-    PT: 'Personal Trainer',
+    PERSONAL_TRAINER: 'Personal Trainer',
     YOGA_COACH: 'Yoga Coach',
     SALES: 'Sales',
     SPA_STAFF: 'Spa Staff',
     RECEPTIONIST: 'Receptionist',
-    MANAGER: 'Branch Manager',
+    BRANCH_MANAGER: 'Branch Manager',
     ADMIN: 'Admin',
   },
 
@@ -63,7 +63,6 @@ export default {
       sessions: 'My sessions',
       schedule: 'My schedule',
       earnings: 'Earnings',
-      issues: 'Report issue',
     },
     management: {
       dashboard: 'Dashboard',
@@ -72,14 +71,12 @@ export default {
       staff: 'Staff',
       payroll: 'Payroll',
       packages: 'Packages',
-      loyalty: 'Loyalty',
       pt: 'PT & feedback',
       yoga: 'Yoga classes',
       branches: 'Branches & facilities',
-      shifts: 'Time slots & shifts',
+      timeSlots: 'Time slots',
       products: 'Products & inventory',
       invoices: 'Invoices & revenue',
-      incidents: 'Incidents',
     },
   },
 
@@ -198,7 +195,7 @@ export default {
       templateText: 'Staff portal shell. Check-in (UC 2.26), sessions (UC 2.16) and schedules (UC 2.17) plug in here.',
       openCheckin: 'Open check-in',
       cols: { time: 'Time', what: 'What', where: 'Where', type: 'Type' },
-      types: { SHIFT: 'Shift', PT: 'PT', YOGA: 'Yoga' },
+      types: { SHIFT: 'Shift', PT_SESSION: 'PT session', YOGA: 'Yoga' },
       empty: 'Nothing scheduled today.',
       loadError: 'Could not load your schedule.',
     },

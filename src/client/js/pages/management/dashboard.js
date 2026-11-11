@@ -70,7 +70,7 @@ if (ctx) {
   const branchSelect = filters.elements.branch;
 
   // BranchManager is locked to their own branch (prototype note).
-  if (ctx.user.role === ROLES.MANAGER) {
+  if (ctx.user.role === ROLES.BRANCH_MANAGER) {
     branchSelect.value = ctx.user.branchId || '';
     branchSelect.disabled = true;
   }

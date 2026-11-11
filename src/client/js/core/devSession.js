@@ -10,11 +10,11 @@ import { setSession } from './session.js';
 export const MOCK_USERS = {
   [ROLES.MEMBER]: { id: 'M-0001', fullName: 'Nguyễn An', role: ROLES.MEMBER, branchId: 'B05', branchName: 'District 5' },
   [ROLES.RECEPTIONIST]: { id: 'S-0101', fullName: 'Trần Bình', role: ROLES.RECEPTIONIST, branchId: 'B05', branchName: 'District 5' },
-  [ROLES.PT]: { id: 'S-0201', fullName: 'Lê Minh', role: ROLES.PT, branchId: 'B05', branchName: 'District 5' },
+  [ROLES.PERSONAL_TRAINER]: { id: 'S-0201', fullName: 'Lê Minh', role: ROLES.PERSONAL_TRAINER, branchId: 'B05', branchName: 'District 5' },
   [ROLES.YOGA_COACH]: { id: 'S-0301', fullName: 'Phạm Lan', role: ROLES.YOGA_COACH, branchId: 'B01', branchName: 'District 1' },
   [ROLES.SALES]: { id: 'S-0401', fullName: 'Võ Hà', role: ROLES.SALES, branchId: 'B05', branchName: 'District 5' },
   [ROLES.SPA_STAFF]: { id: 'S-0501', fullName: 'Đỗ Mai', role: ROLES.SPA_STAFF, branchId: 'B05', branchName: 'District 5' },
-  [ROLES.MANAGER]: { id: 'S-0901', fullName: 'Hoàng Quân', role: ROLES.MANAGER, branchId: 'B05', branchName: 'District 5' },
+  [ROLES.BRANCH_MANAGER]: { id: 'S-0901', fullName: 'Hoàng Quân', role: ROLES.BRANCH_MANAGER, branchId: 'B05', branchName: 'District 5' },
   [ROLES.ADMIN]: { id: 'S-0001', fullName: 'Admin FITLife', role: ROLES.ADMIN, branchId: null, branchName: 'All branches' },
 };
 

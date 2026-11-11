@@ -18,12 +18,12 @@ const MOCK = {
   checkins: 213,
   schedule: [
     { time: '06:00 – 14:00', title: 'Morning shift', place: 'Front desk', type: 'SHIFT' },
-    { time: '09:00 – 10:00', title: 'PT · Nguyễn An', place: 'Zone B', type: 'PT' },
+    { time: '09:00 – 10:00', title: 'PT · Nguyễn An', place: 'Zone B', type: 'PT_SESSION' },
     { time: '17:30 – 18:30', title: 'Yoga Flow (12/20)', place: 'Studio 2', type: 'YOGA' },
   ],
 };
 
-const TYPE_VARIANT = { SHIFT: 'neutral', PT: 'info', YOGA: 'success' };
+const TYPE_VARIANT = { SHIFT: 'neutral', PT_SESSION: 'info', YOGA: 'success' };
 const col = (k) => t(`staff.home.cols.${k}`);
 
 const columns = [

@@ -36,17 +36,18 @@ export const STORAGE_KEYS = Object.freeze({
 });
 
 /**
- * Role codes - names follow the approved Use-Case Specification actors.
- * TODO(S3-06): confirm the exact strings the backend puts in the JWT.
+ * Role codes - exactly the Role enumeration of SAD v0.3 Figure 6 (Identity & Access).
+ * The backend puts the same string in the JWT `role` claim: a different spelling
+ * here means the user is sent out of their portal.
  */
 export const ROLES = Object.freeze({
   MEMBER: 'MEMBER',
-  PT: 'PT',
+  PERSONAL_TRAINER: 'PERSONAL_TRAINER',
   YOGA_COACH: 'YOGA_COACH',
   SALES: 'SALES',
   SPA_STAFF: 'SPA_STAFF',
   RECEPTIONIST: 'RECEPTIONIST',
-  MANAGER: 'MANAGER',
+  BRANCH_MANAGER: 'BRANCH_MANAGER',
   ADMIN: 'ADMIN',
 });
 
@@ -67,11 +68,11 @@ export const PORTALS = Object.freeze({
     home: 'pages/member/home.html',
   },
   staff: {
-    roles: [ROLES.RECEPTIONIST, ROLES.PT, ROLES.YOGA_COACH, ROLES.SALES, ROLES.SPA_STAFF],
+    roles: [ROLES.RECEPTIONIST, ROLES.PERSONAL_TRAINER, ROLES.YOGA_COACH, ROLES.SALES, ROLES.SPA_STAFF],
     home: 'pages/staff/home.html',
   },
   management: {
-    roles: [ROLES.MANAGER, ROLES.ADMIN],
+    roles: [ROLES.BRANCH_MANAGER, ROLES.ADMIN],
     home: 'pages/management/dashboard.html',
   },
 });

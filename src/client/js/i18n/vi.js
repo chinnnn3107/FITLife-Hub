@@ -22,12 +22,12 @@ export default {
 
   roles: {
     MEMBER: 'Hội viên',
-    PT: 'Huấn luyện viên PT',
+    PERSONAL_TRAINER: 'Huấn luyện viên PT',
     YOGA_COACH: 'HLV Yoga',
     SALES: 'Kinh doanh',
     SPA_STAFF: 'Nhân viên Spa',
     RECEPTIONIST: 'Lễ tân',
-    MANAGER: 'Quản lý chi nhánh',
+    BRANCH_MANAGER: 'Quản lý chi nhánh',
     ADMIN: 'Quản trị viên',
   },
 
@@ -62,7 +62,6 @@ export default {
       sessions: 'Buổi tập của tôi',
       schedule: 'Lịch làm việc',
       earnings: 'Thu nhập',
-      issues: 'Báo cáo sự cố',
     },
     management: {
       dashboard: 'Bảng điều khiển',
@@ -71,14 +70,12 @@ export default {
       staff: 'Nhân viên',
       payroll: 'Bảng lương',
       packages: 'Gói tập',
-      loyalty: 'Tích điểm',
       pt: 'PT & đánh giá',
       yoga: 'Lớp Yoga',
       branches: 'Chi nhánh & tiện ích',
-      shifts: 'Khung giờ & ca làm',
+      timeSlots: 'Khung giờ',
       products: 'Sản phẩm & kho',
       invoices: 'Hóa đơn & doanh thu',
-      incidents: 'Sự cố',
     },
   },
 
@@ -197,7 +194,7 @@ export default {
       templateText: 'Khung cổng nhân viên. Check-in (UC 2.26), buổi tập (UC 2.16) và lịch làm việc (UC 2.17) sẽ gắn vào đây.',
       openCheckin: 'Mở check-in',
       cols: { time: 'Giờ', what: 'Nội dung', where: 'Địa điểm', type: 'Loại' },
-      types: { SHIFT: 'Ca làm', PT: 'PT', YOGA: 'Yoga' },
+      types: { SHIFT: 'Ca làm', PT_SESSION: 'Buổi PT', YOGA: 'Yoga' },
       empty: 'Hôm nay không có lịch.',
       loadError: 'Không tải được lịch của bạn.',
     },
