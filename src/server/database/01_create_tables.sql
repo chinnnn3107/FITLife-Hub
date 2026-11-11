@@ -16,263 +16,277 @@ SET NUMERIC_ROUNDABORT OFF;
 GO
 
 -- ---------- Reset: indexed view (SCHEMABINDING) phai drop truoc bang ----------
-DROP VIEW IF EXISTS dbo.vw_PT_LichChiemCho;
-DROP VIEW IF EXISTS dbo.vw_HoiVien_LichPT;
-DROP VIEW IF EXISTS dbo.vw_GiaoVienYoga_LichDay;
-DROP VIEW IF EXISTS dbo.vw_HoiVien_DangKyYoga;
+DROP VIEW IF EXISTS dbo.vw_PT_BookedSlots;
+DROP VIEW IF EXISTS dbo.vw_Member_PTSchedule;
+DROP VIEW IF EXISTS dbo.vw_YogaCoach_TeachSchedule;
+DROP VIEW IF EXISTS dbo.vw_Member_YogaRegistration;
+-- View/function thuong (khong SCHEMABINDING) cua 03: drop de khong con view treo khi bang bi tao lai
+DROP VIEW IF EXISTS dbo.vw_Subscription_UsedSessionsCheck;
+DROP VIEW IF EXISTS dbo.vw_Payroll_Reconciliation;
+DROP VIEW IF EXISTS dbo.vw_Commission_ByMonth;
+DROP VIEW IF EXISTS dbo.vw_Commission_Detail;
+DROP VIEW IF EXISTS dbo.vw_Stock_Status;
+DROP VIEW IF EXISTS dbo.vw_CheckIn_Status;
+DROP VIEW IF EXISTS dbo.vw_Payroll_NetPay;
+DROP VIEW IF EXISTS dbo.vw_Member_CurrentCyclePoints;
+DROP VIEW IF EXISTS dbo.vw_Member_CyclePoints;
+DROP VIEW IF EXISTS dbo.vw_Invoice_Totals;
+DROP VIEW IF EXISTS dbo.vw_InvoiceLine;
+DROP VIEW IF EXISTS dbo.vw_Subscription_Status;
+DROP FUNCTION IF EXISTS dbo.fn_Subscription_Status;
 GO
 
 -- ---------- Reset: drop bang theo thu tu nguoc phu thuoc ----------
-DROP TABLE IF EXISTS dbo.DOANHTHUCHINHANHNGAY;
-DROP TABLE IF EXISTS dbo.BANGLUONG;
-DROP TABLE IF EXISTS dbo.THOATHUANNHANVIEN;
-DROP TABLE IF EXISTS dbo.LICHLAMVIEC;
-DROP TABLE IF EXISTS dbo.GIAODICHKHO;
+DROP TABLE IF EXISTS dbo.DAILYBRANCHREVENUE;
+DROP TABLE IF EXISTS dbo.PAYROLL;
+DROP TABLE IF EXISTS dbo.AGREEMENT;
+DROP TABLE IF EXISTS dbo.WORKSCHEDULE;
+DROP TABLE IF EXISTS dbo.STOCKTRANSACTION;
 DROP TABLE IF EXISTS dbo.FEEDBACK;
-DROP TABLE IF EXISTS dbo.LICHHENPT;
-DROP TABLE IF EXISTS dbo.PHANCONGPT;
-DROP TABLE IF EXISTS dbo.THAMGIABUOIYOGA;
-DROP TABLE IF EXISTS dbo.DANGKYGOI;
-DROP TABLE IF EXISTS dbo.CHITIETHOADON;
-DROP TABLE IF EXISTS dbo.HOADON;
+DROP TABLE IF EXISTS dbo.PTAPPOINTMENT;
+DROP TABLE IF EXISTS dbo.PTASSIGNMENT;
+DROP TABLE IF EXISTS dbo.YOGAPARTICIPATION;
+DROP TABLE IF EXISTS dbo.SUBSCRIPTION;
+DROP TABLE IF EXISTS dbo.INVOICELINE;
+DROP TABLE IF EXISTS dbo.INVOICE;
 DROP TABLE IF EXISTS dbo.CHECKIN;
-DROP TABLE IF EXISTS dbo.BUOIHOCYOGA;
-DROP TABLE IF EXISTS dbo.LICHLOPYOGA;
-DROP TABLE IF EXISTS dbo.LOPYOGA;
-DROP TABLE IF EXISTS dbo.TONKHOCHINHANH;
-DROP TABLE IF EXISTS dbo.BIENTHESANPHAM;
-DROP TABLE IF EXISTS dbo.SANPHAM;
-DROP TABLE IF EXISTS dbo.GOITAP;
-DROP TABLE IF EXISTS dbo.HOIVIEN;
-DROP TABLE IF EXISTS dbo.HANGHOIVIEN;
-DROP TABLE IF EXISTS dbo.THONGKELAPDAY;
-DROP TABLE IF EXISTS dbo.KHUNGGIO;
-DROP TABLE IF EXISTS dbo.CHINHANH_TIENICH;
-DROP TABLE IF EXISTS dbo.TIENICH;
-DROP TABLE IF EXISTS dbo.PHANCONGCHINHANH;
-DROP TABLE IF EXISTS dbo.CHINHANH;
-DROP TABLE IF EXISTS dbo.NHANVIEN;
-DROP TABLE IF EXISTS dbo.TAIKHOAN;
+DROP TABLE IF EXISTS dbo.YOGASESSION;
+DROP TABLE IF EXISTS dbo.YOGACLASSSCHEDULE;
+DROP TABLE IF EXISTS dbo.YOGACLASS;
+DROP TABLE IF EXISTS dbo.BRANCHSTOCK;
+DROP TABLE IF EXISTS dbo.PRODUCTVARIANT;
+DROP TABLE IF EXISTS dbo.PRODUCT;
+DROP TABLE IF EXISTS dbo.PACKAGE;
+DROP TABLE IF EXISTS dbo.MEMBER;
+DROP TABLE IF EXISTS dbo.MEMBERTIER;
+DROP TABLE IF EXISTS dbo.OCCUPANCYSTAT;
+DROP TABLE IF EXISTS dbo.TIMESLOT;
+DROP TABLE IF EXISTS dbo.BRANCH_AMENITY;
+DROP TABLE IF EXISTS dbo.AMENITY;
+DROP TABLE IF EXISTS dbo.BRANCHASSIGNMENT;
+DROP TABLE IF EXISTS dbo.BRANCH;
+DROP TABLE IF EXISTS dbo.EMPLOYEE;
+DROP TABLE IF EXISTS dbo.ACCOUNT;
 GO
 
 -- =========================================================================
 -- PHAN 1: TAI KHOAN, NHAN SU, CHI NHANH, TIEN ICH, KHUNG GIO
 -- =========================================================================
 
-CREATE TABLE dbo.TAIKHOAN (
-    TaiKhoanID   INT IDENTITY(1,1) NOT NULL,
+CREATE TABLE dbo.ACCOUNT (
+    AccountID    INT          IDENTITY(1,1) NOT NULL,
     Email        VARCHAR(100) NOT NULL,
-    MatKhauHash  VARCHAR(255) NOT NULL,
-    VaiTro       VARCHAR(20)  NOT NULL,
-    ThoiGianTao  DATETIME     NOT NULL CONSTRAINT DF_TaiKhoan_ThoiGianTao DEFAULT GETDATE(),
-    TrangThai    VARCHAR(20)  NOT NULL CONSTRAINT DF_TaiKhoan_TrangThai DEFAULT 'HoatDong',
-    CONSTRAINT PK_TaiKhoan PRIMARY KEY (TaiKhoanID),
-    CONSTRAINT UQ_TaiKhoan_Email UNIQUE (Email),
-    CONSTRAINT CK_TaiKhoan_VaiTro CHECK (VaiTro IN ('HoiVien','LeTan','PT','GiaoVienYoga','NhanVienBanHang','NhanVienSpa','QuanLyChiNhanh','BanGiamDoc')),
-    CONSTRAINT CK_TaiKhoan_TrangThai CHECK (TrangThai IN ('HoatDong','VoHieuHoa'))
+    PasswordHash VARCHAR(255) NOT NULL,
+    Role         VARCHAR(20)  NOT NULL,
+    CreatedAt    DATETIME     NOT NULL CONSTRAINT DF_Account_CreatedAt DEFAULT GETDATE(),
+    Status       VARCHAR(20)  NOT NULL CONSTRAINT DF_Account_Status DEFAULT 'Active',
+    CONSTRAINT PK_Account        PRIMARY KEY (AccountID),
+    CONSTRAINT UQ_Account_Email  UNIQUE (Email),
+    CONSTRAINT CK_Account_Role   CHECK (Role IN ('Member','Receptionist','PT','YogaCoach','SalesStaff','SpaStaff','BranchManager','Admin')),
+    CONSTRAINT CK_Account_Status CHECK (Status IN ('Active','Disabled'))
 );
 GO
 
-CREATE TABLE dbo.NHANVIEN (
-    NhanVienID   INT IDENTITY(1,1) NOT NULL,
-    HoTen        NVARCHAR(100) NOT NULL,
-    SDT          VARCHAR(15)   NOT NULL,
-    ChucVu       VARCHAR(50)   NOT NULL,
-    NgayVaoLam   DATE          NOT NULL,
-    TrangThai    VARCHAR(20)   NOT NULL CONSTRAINT DF_NhanVien_TrangThai DEFAULT 'DangLamViec',
-    NgayNghiViec DATE          NULL,
-    TaiKhoanID   INT           NOT NULL,
-    CONSTRAINT PK_NhanVien PRIMARY KEY (NhanVienID),
-    CONSTRAINT UQ_NhanVien_SDT UNIQUE (SDT),
-    CONSTRAINT UQ_NhanVien_TaiKhoan UNIQUE (TaiKhoanID),
-    CONSTRAINT FK_NhanVien_TaiKhoan FOREIGN KEY (TaiKhoanID) REFERENCES dbo.TAIKHOAN(TaiKhoanID),
-    CONSTRAINT CK_NhanVien_ChucVu CHECK (ChucVu IN ('BanGiamDoc','QuanLyChiNhanh','PT','LeTan','NhanVienSpa','NhanVienBanHang','GiaoVienYoga')),
-    CONSTRAINT CK_NhanVien_TrangThai CHECK (TrangThai IN ('DangLamViec','DaNghiViec')),
-    CONSTRAINT CK_NhanVien_NgayNghi CHECK (
-        (TrangThai = 'DaNghiViec' AND NgayNghiViec IS NOT NULL AND NgayNghiViec >= NgayVaoLam)
-     OR (TrangThai = 'DangLamViec' AND NgayNghiViec IS NULL))
+CREATE TABLE dbo.EMPLOYEE (
+    EmployeeID      INT           IDENTITY(1,1) NOT NULL,
+    FullName        NVARCHAR(100) NOT NULL,
+    Phone           VARCHAR(15)   NOT NULL,
+    Position        VARCHAR(50)   NOT NULL,
+    HireDate        DATE          NOT NULL,
+    Status          VARCHAR(20)   NOT NULL CONSTRAINT DF_Employee_Status DEFAULT 'Working',
+    TerminationDate DATE          NULL,
+    AccountID       INT           NOT NULL,
+    CONSTRAINT PK_Employee             PRIMARY KEY (EmployeeID),
+    CONSTRAINT UQ_Employee_Phone       UNIQUE (Phone),
+    CONSTRAINT UQ_Employee_Account     UNIQUE (AccountID),
+    CONSTRAINT FK_Employee_Account     FOREIGN KEY (AccountID) REFERENCES dbo.ACCOUNT(AccountID),
+    CONSTRAINT CK_Employee_Position    CHECK (Position IN ('Admin','BranchManager','PT','Receptionist','SpaStaff','SalesStaff','YogaCoach')),
+    CONSTRAINT CK_Employee_Status      CHECK (Status IN ('Working','Left')),
+    CONSTRAINT CK_Employee_Termination CHECK (
+        (Status = 'Left' AND TerminationDate IS NOT NULL AND TerminationDate >= HireDate)
+     OR (Status = 'Working' AND TerminationDate IS NULL))
 );
 GO
 
 -- Moi chi nhanh co dung 1 quan ly (NOT NULL) va 1 quan ly chi quan ly toi da 1 chi nhanh (UNIQUE).
--- Khong co vong khoa ngoai: NHANVIEN khong tham chieu CHINHANH.
-CREATE TABLE dbo.CHINHANH (
-    ChiNhanhID       INT IDENTITY(1,1) NOT NULL,
-    TenCN            NVARCHAR(100) NOT NULL,
-    SDT              VARCHAR(15)   NOT NULL,
-    DiaChi           NVARCHAR(255) NOT NULL,
-    GioMoCua         TIME          NOT NULL,
-    GioDongCua       TIME          NOT NULL,
-    SucChuaToiDa     INT           NOT NULL,
-    TrangThai        VARCHAR(20)   NOT NULL CONSTRAINT DF_ChiNhanh_TrangThai DEFAULT 'DangHoatDong',
-    NhanVienQuanLyID INT           NOT NULL,
-    CONSTRAINT PK_ChiNhanh PRIMARY KEY (ChiNhanhID),
-    CONSTRAINT UQ_ChiNhanh_SDT UNIQUE (SDT),
-    CONSTRAINT UQ_ChiNhanh_DiaChi UNIQUE (DiaChi),
-    CONSTRAINT UQ_ChiNhanh_QuanLy UNIQUE (NhanVienQuanLyID),
-    CONSTRAINT FK_ChiNhanh_QuanLy FOREIGN KEY (NhanVienQuanLyID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT CK_ChiNhanh_SucChua CHECK (SucChuaToiDa > 0),
-    CONSTRAINT CK_ChiNhanh_Gio CHECK (GioMoCua < GioDongCua),
-    CONSTRAINT CK_ChiNhanh_TrangThai CHECK (TrangThai IN ('DangHoatDong','TamDungHoatDong'))
+-- Khong co vong khoa ngoai: EMPLOYEE khong tham chieu BRANCH.
+CREATE TABLE dbo.BRANCH (
+    BranchID    INT           IDENTITY(1,1) NOT NULL,
+    BranchName  NVARCHAR(100) NOT NULL,
+    Phone       VARCHAR(15)   NOT NULL,
+    Address     NVARCHAR(255) NOT NULL,
+    OpenTime    TIME          NOT NULL,
+    CloseTime   TIME          NOT NULL,
+    MaxCapacity INT           NOT NULL,
+    Status      VARCHAR(20)   NOT NULL CONSTRAINT DF_Branch_Status DEFAULT 'Active',
+    ManagerID   INT           NOT NULL,
+    CONSTRAINT PK_Branch          PRIMARY KEY (BranchID),
+    CONSTRAINT UQ_Branch_Phone    UNIQUE (Phone),
+    CONSTRAINT UQ_Branch_Address  UNIQUE (Address),
+    CONSTRAINT UQ_Branch_Manager  UNIQUE (ManagerID),
+    CONSTRAINT FK_Branch_Manager  FOREIGN KEY (ManagerID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT CK_Branch_Capacity CHECK (MaxCapacity > 0),
+    CONSTRAINT CK_Branch_Time     CHECK (OpenTime < CloseTime),
+    CONSTRAINT CK_Branch_Status   CHECK (Status IN ('Active','Suspended'))
 );
 GO
 
-CREATE TABLE dbo.PHANCONGCHINHANH (
-    PhanCongChiNhanhID INT IDENTITY(1,1) NOT NULL,
-    NgayBatDau  DATE NOT NULL,
-    NgayKetThuc DATE NULL,
-    NhanVienID  INT  NOT NULL,
-    ChiNhanhID  INT  NOT NULL,
-    CONSTRAINT PK_PhanCongChiNhanh PRIMARY KEY (PhanCongChiNhanhID),
-    CONSTRAINT FK_PCCN_NhanVien FOREIGN KEY (NhanVienID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT FK_PCCN_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT CK_PCCN_Ngay CHECK (NgayKetThuc IS NULL OR NgayKetThuc > NgayBatDau)
+CREATE TABLE dbo.BRANCHASSIGNMENT (
+    BranchAssignmentID INT  IDENTITY(1,1) NOT NULL,
+    StartDate          DATE NOT NULL,
+    EndDate            DATE NULL,
+    EmployeeID         INT  NOT NULL,
+    BranchID           INT  NOT NULL,
+    CONSTRAINT PK_BranchAssignment PRIMARY KEY (BranchAssignmentID),
+    CONSTRAINT FK_BA_Employee      FOREIGN KEY (EmployeeID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_BA_Branch        FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT CK_BA_Date          CHECK (EndDate IS NULL OR EndDate > StartDate)
 );
 GO
 -- Tai 1 thoi diem, 1 nhan vien chi co toi da 1 phan cong dang hieu luc
-CREATE UNIQUE NONCLUSTERED INDEX UQ_PCCN_Active ON dbo.PHANCONGCHINHANH(NhanVienID) WHERE NgayKetThuc IS NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_BA_Active ON dbo.BRANCHASSIGNMENT(EmployeeID) WHERE EndDate IS NULL;
 GO
 
-CREATE TABLE dbo.TIENICH (
-    TienIchID  INT IDENTITY(1,1) NOT NULL,
-    TenTienIch NVARCHAR(100) NOT NULL,
-    MoTa       NVARCHAR(255) NULL,
-    CONSTRAINT PK_TienIch PRIMARY KEY (TienIchID),
-    CONSTRAINT UQ_TienIch_Ten UNIQUE (TenTienIch)
+CREATE TABLE dbo.AMENITY (
+    AmenityID   INT           IDENTITY(1,1) NOT NULL,
+    AmenityName NVARCHAR(100) NOT NULL,
+    Description NVARCHAR(255) NULL,
+    CONSTRAINT PK_Amenity      PRIMARY KEY (AmenityID),
+    CONSTRAINT UQ_Amenity_Name UNIQUE (AmenityName)
 );
 
-CREATE TABLE dbo.CHINHANH_TIENICH (
-    ChiNhanhID INT NOT NULL,
-    TienIchID  INT NOT NULL,
-    CONSTRAINT PK_ChiNhanhTienIch PRIMARY KEY (ChiNhanhID, TienIchID),
-    CONSTRAINT FK_CNTI_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT FK_CNTI_TienIch FOREIGN KEY (TienIchID) REFERENCES dbo.TIENICH(TienIchID)
+CREATE TABLE dbo.BRANCH_AMENITY (
+    BranchID  INT NOT NULL,
+    AmenityID INT NOT NULL,
+    CONSTRAINT PK_BranchAmenity PRIMARY KEY (BranchID, AmenityID),
+    CONSTRAINT FK_BAM_Branch    FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT FK_BAM_Amenity   FOREIGN KEY (AmenityID) REFERENCES dbo.AMENITY(AmenityID)
 );
 GO
 
-CREATE TABLE dbo.KHUNGGIO (
-    KhungGioID INT IDENTITY(1,1) NOT NULL,
-    CoThongKe  BIT  NOT NULL CONSTRAINT DF_KhungGio_CoThongKe DEFAULT 0,   -- khung moi mac dinh 'Khong' (UC 2.33)
-    GioBatDau  TIME NOT NULL,
-    GioKetThuc TIME NOT NULL,
-    CONSTRAINT PK_KhungGio PRIMARY KEY (KhungGioID),
-    CONSTRAINT CK_KhungGio_ThoiGian CHECK (GioBatDau < GioKetThuc)
+CREATE TABLE dbo.TIMESLOT (
+    TimeSlotID INT  IDENTITY(1,1) NOT NULL,
+    IsCounted  BIT  NOT NULL CONSTRAINT DF_TimeSlot_IsCounted DEFAULT 0, -- khung moi mac dinh 'Khong' (UC 2.33)
+    StartTime  TIME NOT NULL,
+    EndTime    TIME NOT NULL,
+    CONSTRAINT PK_TimeSlot      PRIMARY KEY (TimeSlotID),
+    CONSTRAINT CK_TimeSlot_Time CHECK (StartTime < EndTime)
 );
 
-CREATE TABLE dbo.THONGKELAPDAY (
-    ChiNhanhID    INT  NOT NULL,
-    KhungGioID    INT  NOT NULL,
-    NgayThongKe   DATE NOT NULL,
-    SoNguoiCoMat  INT  NOT NULL CONSTRAINT DF_TKLD_SoNguoi DEFAULT 0,
-    TyLeLapDay    DECIMAL(5,2) NOT NULL CONSTRAINT DF_TKLD_TyLe DEFAULT 0,
-    CONSTRAINT PK_ThongKeLapDay PRIMARY KEY (ChiNhanhID, KhungGioID, NgayThongKe),
-    CONSTRAINT FK_TKLD_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT FK_TKLD_KhungGio FOREIGN KEY (KhungGioID) REFERENCES dbo.KHUNGGIO(KhungGioID),
-    CONSTRAINT CK_TKLD_SoNguoi CHECK (SoNguoiCoMat >= 0),
-    CONSTRAINT CK_TKLD_TyLe CHECK (TyLeLapDay >= 0)
+CREATE TABLE dbo.OCCUPANCYSTAT (
+    BranchID      INT          NOT NULL,
+    TimeSlotID    INT          NOT NULL,
+    StatDate      DATE         NOT NULL,
+    PeakCount     INT          NOT NULL CONSTRAINT DF_OS_Count DEFAULT 0,
+    OccupancyRate DECIMAL(5,2) NOT NULL CONSTRAINT DF_OS_Rate DEFAULT 0,
+    CONSTRAINT PK_OccupancyStat PRIMARY KEY (BranchID, TimeSlotID, StatDate),
+    CONSTRAINT FK_OS_Branch     FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT FK_OS_TimeSlot   FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIMESLOT(TimeSlotID),
+    CONSTRAINT CK_OS_Count      CHECK (PeakCount >= 0),
+    CONSTRAINT CK_OS_Rate       CHECK (OccupancyRate >= 0)
 );
 GO
 
 -- =========================================================================
 -- PHAN 2: HOI VIEN, GOI TAP, SAN PHAM, TON KHO
--- (DiemChuKyHienTai khong luu: tinh bang view vw_HoiVien_DiemChuKyHienTai)
+-- (CurrentCyclePoints khong luu: tinh bang view vw_Member_CurrentCyclePoints)
 -- =========================================================================
 
-CREATE TABLE dbo.HANGHOIVIEN (
-    HangID            INT IDENTITY(1,1) NOT NULL,
-    TenHang           VARCHAR(50) NOT NULL,
-    ThuTuHang         INT NOT NULL,
-    DiemToiThieuChuKy INT NOT NULL,
-    PhanTramGiamGia   INT NOT NULL,
-    CONSTRAINT PK_HangHoiVien PRIMARY KEY (HangID),
-    CONSTRAINT UQ_HangHoiVien_Ten UNIQUE (TenHang),
-    CONSTRAINT UQ_HangHoiVien_ThuTu UNIQUE (ThuTuHang),
-    CONSTRAINT CK_HangHoiVien_Diem CHECK (DiemToiThieuChuKy >= 0),
-    CONSTRAINT CK_HangHoiVien_Giam CHECK (PhanTramGiamGia BETWEEN 0 AND 100)
+CREATE TABLE dbo.MEMBERTIER (
+    TierID          INT         IDENTITY(1,1) NOT NULL,
+    TierName        VARCHAR(50) NOT NULL,
+    TierRank        INT         NOT NULL,
+    MinCyclePoints  INT         NOT NULL,
+    DiscountPercent INT         NOT NULL,
+    CONSTRAINT PK_MemberTier          PRIMARY KEY (TierID),
+    CONSTRAINT UQ_MemberTier_Name     UNIQUE (TierName),
+    CONSTRAINT UQ_MemberTier_Rank     UNIQUE (TierRank),
+    CONSTRAINT CK_MemberTier_Points   CHECK (MinCyclePoints >= 0),
+    CONSTRAINT CK_MemberTier_Discount CHECK (DiscountPercent BETWEEN 0 AND 100)
 );
 
-CREATE TABLE dbo.HOIVIEN (
-    HoiVienID       INT IDENTITY(1,1) NOT NULL,
-    HoTen           NVARCHAR(100) NOT NULL,
-    SDT             VARCHAR(15)   NOT NULL,
-    CCCD            VARCHAR(20)   NOT NULL,
-    AnhDaiDien      NVARCHAR(255) NULL,
-    GioiTinh        NVARCHAR(10)  NULL,
-    NgaySinh        DATE          NOT NULL,
-    NgayDangKy      DATE          NOT NULL CONSTRAINT DF_HoiVien_NgayDangKy DEFAULT CAST(GETDATE() AS DATE),
-    NgayCapNhatHang DATE          NULL,
-    HangID          INT           NOT NULL,
-    TaiKhoanID      INT           NOT NULL,
-    CONSTRAINT PK_HoiVien PRIMARY KEY (HoiVienID),
-    CONSTRAINT UQ_HoiVien_SDT UNIQUE (SDT),
-    CONSTRAINT UQ_HoiVien_CCCD UNIQUE (CCCD),
-    CONSTRAINT UQ_HoiVien_TaiKhoan UNIQUE (TaiKhoanID),
-    CONSTRAINT FK_HoiVien_Hang FOREIGN KEY (HangID) REFERENCES dbo.HANGHOIVIEN(HangID),
-    CONSTRAINT FK_HoiVien_TaiKhoan FOREIGN KEY (TaiKhoanID) REFERENCES dbo.TAIKHOAN(TaiKhoanID),
-    CONSTRAINT CK_HoiVien_GioiTinh CHECK (GioiTinh IN ('Nam', 'Nu', 'Khac'))
-);
-GO
-
-CREATE TABLE dbo.GOITAP (
-    GoiTapID         INT IDENTITY(1,1) NOT NULL,
-    TenGoi           NVARCHAR(100) NOT NULL,
-    ThoiHanThang     INT NULL,
-    SoBuoi           INT NULL,
-    Loai             VARCHAR(20) NOT NULL,
-    GiaBan           BIGINT NOT NULL,
-    TyLeHoaHongSales DECIMAL(5,2) NOT NULL CONSTRAINT DF_GoiTap_HoaHong DEFAULT 0,
-    TrangThai        VARCHAR(20) NOT NULL CONSTRAINT DF_GoiTap_TrangThai DEFAULT 'DangBan',
-    MoTa             NVARCHAR(500) NULL,
-    HinhAnh          NVARCHAR(255) NULL,
-    CONSTRAINT PK_GoiTap PRIMARY KEY (GoiTapID),
-    CONSTRAINT CK_GoiTap_ThoiHan CHECK (ThoiHanThang IN (3, 6, 12)),
-    CONSTRAINT CK_GoiTap_SoBuoi CHECK (SoBuoi IS NULL OR SoBuoi > 0),
-    CONSTRAINT CK_GoiTap_Loai CHECK (Loai IN ('Gym','Yoga','PT','Spa')),
-    CONSTRAINT CK_GoiTap_Gia CHECK (GiaBan > 0),
-    CONSTRAINT CK_GoiTap_HoaHong CHECK (TyLeHoaHongSales BETWEEN 0 AND 100),
-    CONSTRAINT CK_GoiTap_TrangThai CHECK (TrangThai IN ('DangBan','NgungBan')),
-    CONSTRAINT CK_GoiTap_PT CHECK (Loai <> 'PT' OR SoBuoi IS NOT NULL)
+CREATE TABLE dbo.MEMBER (
+    MemberID        INT           IDENTITY(1,1) NOT NULL,
+    FullName        NVARCHAR(100) NOT NULL,
+    Phone           VARCHAR(15)   NOT NULL,
+    NationalID      VARCHAR(20)   NOT NULL,
+    PhotoUrl        VARCHAR(255)  NULL,
+    Gender          VARCHAR(10)   NULL,
+    DateOfBirth     DATE          NOT NULL,
+    RegisteredDate  DATE          NOT NULL CONSTRAINT DF_Member_RegisteredDate DEFAULT CAST(GETDATE() AS DATE),
+    TierUpdatedDate DATE          NULL,
+    TierID          INT           NOT NULL,
+    AccountID       INT           NOT NULL,
+    CONSTRAINT PK_Member            PRIMARY KEY (MemberID),
+    CONSTRAINT UQ_Member_Phone      UNIQUE (Phone),
+    CONSTRAINT UQ_Member_NationalID UNIQUE (NationalID),
+    CONSTRAINT UQ_Member_Account    UNIQUE (AccountID),
+    CONSTRAINT FK_Member_Tier       FOREIGN KEY (TierID) REFERENCES dbo.MEMBERTIER(TierID),
+    CONSTRAINT FK_Member_Account    FOREIGN KEY (AccountID) REFERENCES dbo.ACCOUNT(AccountID),
+    CONSTRAINT CK_Member_Gender     CHECK (Gender IN ('Male', 'Female', 'Other'))
 );
 GO
 
-CREATE TABLE dbo.SANPHAM (
-    SanPhamID        INT IDENTITY(1,1) NOT NULL,
-    TenSanPham       NVARCHAR(100) NOT NULL,
-    LoaiSanPham      NVARCHAR(50)  NOT NULL,
-    TyLeHoaHongSales DECIMAL(5,2)  NOT NULL CONSTRAINT DF_SanPham_HoaHong DEFAULT 0,
-    MoTa             NVARCHAR(500) NULL,
-    CONSTRAINT PK_SanPham PRIMARY KEY (SanPhamID),
-    CONSTRAINT CK_SanPham_Loai CHECK (LoaiSanPham IN ('Whey protein', 'Binh nuoc', 'Tham yoga')),
-    CONSTRAINT CK_SanPham_HoaHong CHECK (TyLeHoaHongSales BETWEEN 0 AND 100)
+CREATE TABLE dbo.PACKAGE (
+    PackageID           INT           IDENTITY(1,1) NOT NULL,
+    PackageName         NVARCHAR(100) NOT NULL,
+    DurationMonths      INT           NULL,
+    TotalSessions       INT           NULL,
+    ServiceType         VARCHAR(20)   NOT NULL,
+    Price               BIGINT        NOT NULL,
+    SalesCommissionRate DECIMAL(5,2)  NOT NULL CONSTRAINT DF_Package_Commission DEFAULT 0,
+    Status              VARCHAR(20)   NOT NULL CONSTRAINT DF_Package_Status DEFAULT 'OnSale',
+    Description         NVARCHAR(500) NULL,
+    ImageUrl            VARCHAR(255)  NULL,
+    CONSTRAINT PK_Package               PRIMARY KEY (PackageID),
+    CONSTRAINT CK_Package_Duration      CHECK (DurationMonths IN (3, 6, 12)),
+    CONSTRAINT CK_Package_TotalSessions CHECK (TotalSessions IS NULL OR TotalSessions > 0),
+    CONSTRAINT CK_Package_Type          CHECK (ServiceType IN ('Gym','Yoga','PT','Spa')),
+    CONSTRAINT CK_Package_Price         CHECK (Price > 0),
+    CONSTRAINT CK_Package_Commission    CHECK (SalesCommissionRate BETWEEN 0 AND 100),
+    CONSTRAINT CK_Package_Status        CHECK (Status IN ('OnSale','Discontinued')),
+    CONSTRAINT CK_Package_PT            CHECK (ServiceType <> 'PT' OR TotalSessions IS NOT NULL)
+);
+GO
+
+CREATE TABLE dbo.PRODUCT (
+    ProductID           INT           IDENTITY(1,1) NOT NULL,
+    ProductName         NVARCHAR(100) NOT NULL,
+    ProductType         VARCHAR(50)   NOT NULL,
+    SalesCommissionRate DECIMAL(5,2)  NOT NULL CONSTRAINT DF_Product_Commission DEFAULT 0,
+    Description         NVARCHAR(500) NULL,
+    CONSTRAINT PK_Product            PRIMARY KEY (ProductID),
+    CONSTRAINT CK_Product_Type       CHECK (ProductType IN ('WheyProtein', 'WaterBottle', 'YogaMat')),
+    CONSTRAINT CK_Product_Commission CHECK (SalesCommissionRate BETWEEN 0 AND 100)
 );
 
--- UNIQUE trong SQL Server coi NULL = NULL, nen 2 bien the cung (SanPham, NULL, NULL, NULL) cung bi chan (dung y muon).
-CREATE TABLE dbo.BIENTHESANPHAM (
-    BienTheSanPhamID INT IDENTITY(1,1) NOT NULL,
-    SanPhamID INT NOT NULL,
-    KichCo    NVARCHAR(20) NULL,
-    MuiVi     NVARCHAR(50) NULL,
-    MauSac    NVARCHAR(20) NULL,
-    GiaBan    BIGINT NOT NULL,
-    HinhAnh   NVARCHAR(255) NULL,
-    TrangThai VARCHAR(20) NOT NULL CONSTRAINT DF_BienThe_TrangThai DEFAULT 'DangBan',
-    CONSTRAINT PK_BienTheSanPham PRIMARY KEY (BienTheSanPhamID),
-    CONSTRAINT FK_BienThe_SanPham FOREIGN KEY (SanPhamID) REFERENCES dbo.SANPHAM(SanPhamID),
-    CONSTRAINT UQ_BienThe_ThuocTinh UNIQUE (SanPhamID, KichCo, MuiVi, MauSac),
-    CONSTRAINT CK_BienThe_Gia CHECK (GiaBan > 0),
-    CONSTRAINT CK_BienThe_TrangThai CHECK (TrangThai IN ('DangBan','NgungBan'))
+-- UNIQUE trong SQL Server coi NULL = NULL, nen 2 bien the cung (Product, NULL, NULL, NULL) cung bi chan (dung y muon).
+CREATE TABLE dbo.PRODUCTVARIANT (
+    VariantID INT          IDENTITY(1,1) NOT NULL,
+    ProductID INT          NOT NULL,
+    Size      VARCHAR(20)  NULL,
+    Flavour   VARCHAR(50)  NULL,
+    Colour    VARCHAR(20)  NULL,
+    Price     BIGINT       NOT NULL,
+    ImageUrl  VARCHAR(255) NULL,
+    Status    VARCHAR(20)  NOT NULL CONSTRAINT DF_Variant_Status DEFAULT 'OnSale',
+    CONSTRAINT PK_ProductVariant     PRIMARY KEY (VariantID),
+    CONSTRAINT FK_Variant_Product    FOREIGN KEY (ProductID) REFERENCES dbo.PRODUCT(ProductID),
+    CONSTRAINT UQ_Variant_Attributes UNIQUE (ProductID, Size, Flavour, Colour),
+    CONSTRAINT CK_Variant_Price      CHECK (Price > 0),
+    CONSTRAINT CK_Variant_Status     CHECK (Status IN ('OnSale','Discontinued'))
 );
 
-CREATE TABLE dbo.TONKHOCHINHANH (
-    ChiNhanhID       INT NOT NULL,
-    BienTheSanPhamID INT NOT NULL,
-    SoLuongTon       INT NOT NULL CONSTRAINT DF_TonKho_SoLuong DEFAULT 0,
-    TonKhoToiThieu   INT NOT NULL CONSTRAINT DF_TonKho_ToiThieu DEFAULT 0,
-    CONSTRAINT PK_TonKhoChiNhanh PRIMARY KEY (ChiNhanhID, BienTheSanPhamID),
-    CONSTRAINT FK_TonKho_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT FK_TonKho_BienThe FOREIGN KEY (BienTheSanPhamID) REFERENCES dbo.BIENTHESANPHAM(BienTheSanPhamID),
-    CONSTRAINT CK_TonKho_SoLuong CHECK (SoLuongTon >= 0),
-    CONSTRAINT CK_TonKho_ToiThieu CHECK (TonKhoToiThieu >= 0)
+CREATE TABLE dbo.BRANCHSTOCK (
+    BranchID        INT NOT NULL,
+    VariantID       INT NOT NULL,
+    QuantityOnHand  INT NOT NULL CONSTRAINT DF_Stock_Quantity DEFAULT 0,
+    MinimumQuantity INT NOT NULL CONSTRAINT DF_Stock_Min DEFAULT 0,
+    CONSTRAINT PK_BranchStock    PRIMARY KEY (BranchID, VariantID),
+    CONSTRAINT FK_Stock_Branch   FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT FK_Stock_Variant  FOREIGN KEY (VariantID) REFERENCES dbo.PRODUCTVARIANT(VariantID),
+    CONSTRAINT CK_Stock_Quantity CHECK (QuantityOnHand >= 0),
+    CONSTRAINT CK_Stock_Min      CHECK (MinimumQuantity >= 0)
 );
 GO
 
@@ -280,278 +294,282 @@ GO
 -- PHAN 3: YOGA, CHECK-IN, HOA DON, DANG KY GOI, PT, KHO, LUONG, DOANH THU
 -- =========================================================================
 
-CREATE TABLE dbo.LOPYOGA (
-    LopYogaID INT IDENTITY(1,1) NOT NULL,
-    TenLop    NVARCHAR(100) NOT NULL,
-    CapDo     NVARCHAR(50)  NOT NULL,
-    CONSTRAINT PK_LopYoga PRIMARY KEY (LopYogaID),
-    CONSTRAINT CK_LopYoga_CapDo CHECK (CapDo IN ('CoBan','TrungCap','NangCao'))
+CREATE TABLE dbo.YOGACLASS (
+    YogaClassID INT           IDENTITY(1,1) NOT NULL,
+    ClassName   NVARCHAR(100) NOT NULL,
+    Level       VARCHAR(50)   NOT NULL,
+    CONSTRAINT PK_YogaClass       PRIMARY KEY (YogaClassID),
+    CONSTRAINT CK_YogaClass_Level CHECK (Level IN ('Beginner','Intermediate','Advanced'))
 );
 
-CREATE TABLE dbo.LICHLOPYOGA (
-    LichLopYogaID INT IDENTITY(1,1) NOT NULL,
-    ThuTrongTuan  INT NOT NULL,  -- 2 = Thu 2 ... 8 = Chu nhat
-    SucChua       INT NOT NULL,
-    LopYogaID     INT NOT NULL,
-    ChiNhanhID    INT NOT NULL,
-    KhungGioID    INT NOT NULL,
-    CONSTRAINT PK_LichLopYoga PRIMARY KEY (LichLopYogaID),
-    CONSTRAINT FK_LLY_LopYoga FOREIGN KEY (LopYogaID) REFERENCES dbo.LOPYOGA(LopYogaID),
-    CONSTRAINT FK_LLY_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT FK_LLY_KhungGio FOREIGN KEY (KhungGioID) REFERENCES dbo.KHUNGGIO(KhungGioID),
-    CONSTRAINT UQ_LLY_Lich UNIQUE (LopYogaID, ChiNhanhID, KhungGioID, ThuTrongTuan),
-    CONSTRAINT CK_LLY_Thu CHECK (ThuTrongTuan BETWEEN 2 AND 8),
-    CONSTRAINT CK_LLY_SucChua CHECK (SucChua > 0)
+CREATE TABLE dbo.YOGACLASSSCHEDULE (
+    YogaClassScheduleID INT IDENTITY(1,1) NOT NULL,
+    DayOfWeek           INT NOT NULL, -- 2 = Weekday 2 ... 8 = Chu nhat
+    Capacity            INT NOT NULL,
+    YogaClassID         INT NOT NULL,
+    BranchID            INT NOT NULL,
+    TimeSlotID          INT NOT NULL,
+    CONSTRAINT PK_YogaClassSchedule PRIMARY KEY (YogaClassScheduleID),
+    CONSTRAINT FK_YCS_YogaClass     FOREIGN KEY (YogaClassID) REFERENCES dbo.YOGACLASS(YogaClassID),
+    CONSTRAINT FK_YCS_Branch        FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT FK_YCS_TimeSlot      FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIMESLOT(TimeSlotID),
+    CONSTRAINT UQ_YCS_Schedule      UNIQUE (YogaClassID, BranchID, TimeSlotID, DayOfWeek),
+    CONSTRAINT CK_YCS_Weekday       CHECK (DayOfWeek BETWEEN 2 AND 8),
+    CONSTRAINT CK_YCS_Capacity      CHECK (Capacity > 0)
 );
 
-CREATE TABLE dbo.BUOIHOCYOGA (
-    BuoiHocID     INT IDENTITY(1,1) NOT NULL,
-    NgayHoc       DATE NOT NULL,
-    TrangThai     VARCHAR(20) NOT NULL CONSTRAINT DF_BuoiHoc_TrangThai DEFAULT 'DaLenLich',
-    LichLopYogaID INT NOT NULL,
-    GiaoVienDayID INT NOT NULL,
-    CONSTRAINT PK_BuoiHocYoga PRIMARY KEY (BuoiHocID),
-    CONSTRAINT FK_BHY_Lich FOREIGN KEY (LichLopYogaID) REFERENCES dbo.LICHLOPYOGA(LichLopYogaID),
-    CONSTRAINT FK_BHY_GiaoVien FOREIGN KEY (GiaoVienDayID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT UQ_BHY_Lich_Ngay UNIQUE (LichLopYogaID, NgayHoc),
-    CONSTRAINT CK_BHY_TrangThai CHECK (TrangThai IN ('DaLenLich','DaHoanThanh','DaHuy'))
+CREATE TABLE dbo.YOGASESSION (
+    YogaSessionID       INT         IDENTITY(1,1) NOT NULL,
+    SessionDate         DATE        NOT NULL,
+    Status              VARCHAR(20) NOT NULL CONSTRAINT DF_Session_Status DEFAULT 'Scheduled',
+    YogaClassScheduleID INT         NOT NULL,
+    InstructorID        INT         NOT NULL,
+    CONSTRAINT PK_YogaSession      PRIMARY KEY (YogaSessionID),
+    CONSTRAINT FK_YS_Schedule      FOREIGN KEY (YogaClassScheduleID) REFERENCES dbo.YOGACLASSSCHEDULE(YogaClassScheduleID),
+    CONSTRAINT FK_YS_Coach         FOREIGN KEY (InstructorID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT UQ_YS_Schedule_Date UNIQUE (YogaClassScheduleID, SessionDate),
+    CONSTRAINT CK_YS_Status        CHECK (Status IN ('Scheduled','Completed','Cancelled'))
 );
 GO
 
 CREATE TABLE dbo.CHECKIN (
-    CheckinID   INT IDENTITY(1,1) NOT NULL,
-    HoiVienID   INT NOT NULL,
-    ChiNhanhID  INT NOT NULL,
-    ThoiGianVao DATETIME NOT NULL CONSTRAINT DF_CheckIn_Vao DEFAULT GETDATE(),
-    ThoiGianRa  DATETIME NULL,
-    CONSTRAINT PK_CheckIn PRIMARY KEY (CheckinID),
-    CONSTRAINT FK_CheckIn_HoiVien FOREIGN KEY (HoiVienID) REFERENCES dbo.HOIVIEN(HoiVienID),
-    CONSTRAINT FK_CheckIn_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT CK_CheckIn_Time CHECK (ThoiGianRa IS NULL OR ThoiGianRa > ThoiGianVao)
+    CheckInID    INT      IDENTITY(1,1) NOT NULL,
+    MemberID     INT      NOT NULL,
+    BranchID     INT      NOT NULL,
+    CheckInTime  DATETIME NOT NULL CONSTRAINT DF_CheckIn_In DEFAULT GETDATE(),
+    CheckOutTime DATETIME NULL,
+    CONSTRAINT PK_CheckIn        PRIMARY KEY (CheckInID),
+    CONSTRAINT FK_CheckIn_Member FOREIGN KEY (MemberID) REFERENCES dbo.MEMBER(MemberID),
+    CONSTRAINT FK_CheckIn_Branch FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT CK_CheckIn_Time   CHECK (CheckOutTime IS NULL OR CheckOutTime > CheckInTime)
 );
 GO
 -- Moi hoi vien chi co toi da 1 luot check-in dang mo
-CREATE UNIQUE NONCLUSTERED INDEX UQ_CheckIn_Open ON dbo.CHECKIN(HoiVienID) WHERE ThoiGianRa IS NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_CheckIn_Open ON dbo.CHECKIN(MemberID) WHERE CheckOutTime IS NULL;
 GO
 
--- HoiVienID NULL = khach vang lai (chi mua san pham, khong hang, khong giam gia)
--- Hinh thuc thanh toan theo Mock Data: TienMat / VNPay / The (INV-04: Tien mat, VNPay, The)
-CREATE TABLE dbo.HOADON (
-    HoaDonID          INT IDENTITY(1,1) NOT NULL,
-    HoiVienID         INT NULL,
-    ChiNhanhID        INT NOT NULL,
-    NhanVienLapID     INT NOT NULL,
-    NhanVienBanID     INT NOT NULL,
-    HangID            INT NULL,
-    PhanTramGiamHang  INT NOT NULL CONSTRAINT DF_HoaDon_GiamHang DEFAULT 0,
-    PhanTramThue      INT NOT NULL CONSTRAINT DF_HoaDon_Thue DEFAULT 8,
-    NgayThanhToan     DATETIME NOT NULL CONSTRAINT DF_HoaDon_NgayTT DEFAULT GETDATE(),
-    HinhThucThanhToan VARCHAR(20) NOT NULL,
-    CONSTRAINT PK_HoaDon PRIMARY KEY (HoaDonID),
-    CONSTRAINT FK_HoaDon_HoiVien FOREIGN KEY (HoiVienID) REFERENCES dbo.HOIVIEN(HoiVienID),
-    CONSTRAINT FK_HoaDon_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT FK_HoaDon_NVLap FOREIGN KEY (NhanVienLapID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT FK_HoaDon_NVBan FOREIGN KEY (NhanVienBanID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT FK_HoaDon_Hang FOREIGN KEY (HangID) REFERENCES dbo.HANGHOIVIEN(HangID),
-    CONSTRAINT CK_HoaDon_GiamHang CHECK (PhanTramGiamHang BETWEEN 0 AND 100),
-    CONSTRAINT CK_HoaDon_Thue CHECK (PhanTramThue >= 0),
-    CONSTRAINT CK_HoaDon_HinhThuc CHECK (HinhThucThanhToan IN ('TienMat', 'VNPay', 'The')),
+-- MemberID NULL = khach vang lai (chi mua san pham, khong hang, khong giam gia)
+-- Hinh thuc thanh toan theo Mock Data: Cash / VNPay / Card (INV-04: Tien mat, VNPay, The)
+CREATE TABLE dbo.INVOICE (
+    InvoiceID           INT         IDENTITY(1,1) NOT NULL,
+    MemberID            INT         NULL,
+    BranchID            INT         NOT NULL,
+    IssuedByID          INT         NOT NULL,
+    SoldByID            INT         NOT NULL,
+    TierID              INT         NULL,
+    TierDiscountPercent INT         NOT NULL CONSTRAINT DF_Invoice_TierDiscount DEFAULT 0,
+    VatPercent          INT         NOT NULL CONSTRAINT DF_Invoice_Vat DEFAULT 8,
+    PaymentDate         DATETIME    NOT NULL CONSTRAINT DF_Invoice_PayDate DEFAULT GETDATE(),
+    PaymentMethod       VARCHAR(20) NOT NULL,
+    CONSTRAINT PK_Invoice              PRIMARY KEY (InvoiceID),
+    CONSTRAINT FK_Invoice_Member       FOREIGN KEY (MemberID) REFERENCES dbo.MEMBER(MemberID),
+    CONSTRAINT FK_Invoice_Branch       FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT FK_Invoice_IssuedBy     FOREIGN KEY (IssuedByID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_Invoice_SoldBy       FOREIGN KEY (SoldByID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_Invoice_Tier         FOREIGN KEY (TierID) REFERENCES dbo.MEMBERTIER(TierID),
+    CONSTRAINT CK_Invoice_TierDiscount CHECK (TierDiscountPercent BETWEEN 0 AND 100),
+    CONSTRAINT CK_Invoice_Vat          CHECK (VatPercent >= 0),
+    CONSTRAINT CK_Invoice_Method       CHECK (PaymentMethod IN ('Cash', 'VNPay', 'Card')),
     -- Khach vang lai: khong hoi vien, khong hang, khong giam. Hoa don hoi vien: bat buoc co hang (INV-09).
-    CONSTRAINT CK_HoaDon_KhachVangLai CHECK (
-        (HoiVienID IS NULL AND HangID IS NULL AND PhanTramGiamHang = 0)
-     OR (HoiVienID IS NOT NULL AND HangID IS NOT NULL))
+    CONSTRAINT CK_Invoice_Walkin       CHECK (
+        (MemberID IS NULL AND TierID IS NULL AND TierDiscountPercent = 0)
+     OR (MemberID IS NOT NULL AND TierID IS NOT NULL))
 );
 
-CREATE TABLE dbo.CHITIETHOADON (
-    HoaDonID               INT NOT NULL,
-    ChiTietID              INT NOT NULL,   -- so thu tu dong trong 1 hoa don
-    GoiTapID               INT NULL,
-    BienTheSanPhamID       INT NULL,
-    SoLuong                INT NOT NULL,
-    DonGiaLucBan           BIGINT NOT NULL,
-    TyLeHoaHongSalesApDung DECIMAL(5,2) NOT NULL CONSTRAINT DF_CTHD_HoaHong DEFAULT 0,
-    CONSTRAINT PK_ChiTietHoaDon PRIMARY KEY (HoaDonID, ChiTietID),
-    CONSTRAINT FK_CTHD_HoaDon FOREIGN KEY (HoaDonID) REFERENCES dbo.HOADON(HoaDonID),
-    CONSTRAINT FK_CTHD_GoiTap FOREIGN KEY (GoiTapID) REFERENCES dbo.GOITAP(GoiTapID),
-    CONSTRAINT FK_CTHD_BienThe FOREIGN KEY (BienTheSanPhamID) REFERENCES dbo.BIENTHESANPHAM(BienTheSanPhamID),
-    CONSTRAINT CK_CTHD_SoLuong CHECK (SoLuong > 0),
-    CONSTRAINT CK_CTHD_DonGia CHECK (DonGiaLucBan > 0),
-    CONSTRAINT CK_CTHD_HoaHong CHECK (TyLeHoaHongSalesApDung BETWEEN 0 AND 100),
-    CONSTRAINT CK_CTHD_MatHang CHECK (
-        (GoiTapID IS NOT NULL AND BienTheSanPhamID IS NULL AND SoLuong = 1)
-     OR (GoiTapID IS NULL AND BienTheSanPhamID IS NOT NULL))
+CREATE TABLE dbo.INVOICELINE (
+    InvoiceID                  INT          NOT NULL,
+    LineID                     INT          NOT NULL, -- so thu tu dong trong 1 hoa don
+    PackageID                  INT          NULL,
+    VariantID                  INT          NULL,
+    Quantity                   INT          NOT NULL,
+    UnitPriceAtSale            BIGINT       NOT NULL,
+    SalesCommissionRateApplied DECIMAL(5,2) NOT NULL CONSTRAINT DF_IL_Commission DEFAULT 0,
+    CONSTRAINT PK_InvoiceLine   PRIMARY KEY (InvoiceID, LineID),
+    CONSTRAINT FK_IL_Invoice    FOREIGN KEY (InvoiceID) REFERENCES dbo.INVOICE(InvoiceID),
+    CONSTRAINT FK_IL_Package    FOREIGN KEY (PackageID) REFERENCES dbo.PACKAGE(PackageID),
+    CONSTRAINT FK_IL_Variant    FOREIGN KEY (VariantID) REFERENCES dbo.PRODUCTVARIANT(VariantID),
+    CONSTRAINT CK_IL_Quantity   CHECK (Quantity > 0),
+    CONSTRAINT CK_IL_UnitPrice  CHECK (UnitPriceAtSale > 0),
+    CONSTRAINT CK_IL_Commission CHECK (SalesCommissionRateApplied BETWEEN 0 AND 100),
+    CONSTRAINT CK_IL_Item       CHECK (
+        (PackageID IS NOT NULL AND VariantID IS NULL AND Quantity = 1)
+     OR (PackageID IS NULL AND VariantID IS NOT NULL))
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_CTHD_GoiTap ON dbo.CHITIETHOADON(HoaDonID, GoiTapID) WHERE GoiTapID IS NOT NULL;
-CREATE UNIQUE NONCLUSTERED INDEX UQ_CTHD_BienThe ON dbo.CHITIETHOADON(HoaDonID, BienTheSanPhamID) WHERE BienTheSanPhamID IS NOT NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_IL_Package ON dbo.INVOICELINE(InvoiceID, PackageID) WHERE PackageID IS NOT NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_IL_Variant ON dbo.INVOICELINE(InvoiceID, VariantID) WHERE VariantID IS NOT NULL;
 GO
 
-CREATE TABLE dbo.DANGKYGOI (
-    DangKyGoiID      INT IDENTITY(1,1) NOT NULL,
-    NgayBatDau       DATE NOT NULL,
-    NgayKetThuc      DATE NOT NULL,
-    SoBuoi           INT NULL,
-    HoiVienID        INT NOT NULL,
-    HoaDonID         INT NOT NULL,
-    ChiTietHoaDonID  INT NOT NULL,
-    CONSTRAINT PK_DangKyGoi PRIMARY KEY (DangKyGoiID),
-    CONSTRAINT FK_DKG_HoiVien FOREIGN KEY (HoiVienID) REFERENCES dbo.HOIVIEN(HoiVienID),
-    CONSTRAINT FK_DKG_CTHD FOREIGN KEY (HoaDonID, ChiTietHoaDonID) REFERENCES dbo.CHITIETHOADON(HoaDonID, ChiTietID),
-    CONSTRAINT UQ_DKG_CTHD UNIQUE (HoaDonID, ChiTietHoaDonID),
-    CONSTRAINT CK_DKG_Ngay CHECK (NgayKetThuc > NgayBatDau),
-    CONSTRAINT CK_DKG_SoBuoi CHECK (SoBuoi IS NULL OR SoBuoi > 0)
+CREATE TABLE dbo.SUBSCRIPTION (
+    SubscriptionID INT  IDENTITY(1,1) NOT NULL,
+    StartDate      DATE NOT NULL,
+    EndDate        DATE NOT NULL,
+    TotalSessions  INT  NULL,
+    UsedSessions   INT  NULL, -- luu (khong con dan xuat) de dem duoc ca luot Spa; service tang khi PT hoan thanh / Spa su dung (PKG-05, PKG-09)
+    MemberID       INT  NOT NULL,
+    InvoiceID      INT  NOT NULL,
+    LineID         INT  NOT NULL,
+    CONSTRAINT PK_Subscription      PRIMARY KEY (SubscriptionID),
+    CONSTRAINT FK_SUB_Member        FOREIGN KEY (MemberID) REFERENCES dbo.MEMBER(MemberID),
+    CONSTRAINT FK_SUB_IL            FOREIGN KEY (InvoiceID, LineID) REFERENCES dbo.INVOICELINE(InvoiceID, LineID),
+    CONSTRAINT UQ_SUB_IL            UNIQUE (InvoiceID, LineID),
+    CONSTRAINT CK_SUB_Date          CHECK (EndDate > StartDate),
+    CONSTRAINT CK_SUB_TotalSessions CHECK (TotalSessions IS NULL OR TotalSessions > 0),
+    CONSTRAINT CK_SUB_UsedSessions  CHECK (
+        (TotalSessions IS NULL AND UsedSessions IS NULL)
+     OR (TotalSessions IS NOT NULL AND UsedSessions IS NOT NULL AND UsedSessions BETWEEN 0 AND TotalSessions))
 );
 
-CREATE TABLE dbo.THAMGIABUOIYOGA (
-    ThamGiaID   INT IDENTITY(1,1) NOT NULL,
-    TrangThai   VARCHAR(20) NOT NULL CONSTRAINT DF_ThamGia_TrangThai DEFAULT 'DaDangKy',
-    BuoiHocID   INT NOT NULL,
-    DangKyGoiID INT NOT NULL,
-    CONSTRAINT PK_ThamGiaBuoiYoga PRIMARY KEY (ThamGiaID),
-    CONSTRAINT FK_TG_BuoiHoc FOREIGN KEY (BuoiHocID) REFERENCES dbo.BUOIHOCYOGA(BuoiHocID),
-    CONSTRAINT FK_TG_DangKyGoi FOREIGN KEY (DangKyGoiID) REFERENCES dbo.DANGKYGOI(DangKyGoiID),
-    CONSTRAINT CK_TG_TrangThai CHECK (TrangThai IN ('DaDangKy','DaHuy'))
+CREATE TABLE dbo.YOGAPARTICIPATION (
+    ParticipationID INT         IDENTITY(1,1) NOT NULL,
+    Status          VARCHAR(20) NOT NULL CONSTRAINT DF_Participation_Status DEFAULT 'Registered',
+    YogaSessionID   INT         NOT NULL,
+    SubscriptionID  INT         NOT NULL,
+    CONSTRAINT PK_YogaParticipation PRIMARY KEY (ParticipationID),
+    CONSTRAINT FK_YP_Session        FOREIGN KEY (YogaSessionID) REFERENCES dbo.YOGASESSION(YogaSessionID),
+    CONSTRAINT FK_YP_Subscription   FOREIGN KEY (SubscriptionID) REFERENCES dbo.SUBSCRIPTION(SubscriptionID),
+    CONSTRAINT CK_YP_Status         CHECK (Status IN ('Registered','Cancelled'))
 );
 GO
 
-CREATE TABLE dbo.PHANCONGPT (
-    PhanCongPTID           INT IDENTITY(1,1) NOT NULL,
-    NgayBatDau             DATE NOT NULL,
-    NgayKetThuc            DATE NULL,
-    DangKyGoiID            INT NOT NULL,
-    NhanVienPTDuocPhanCongID INT NOT NULL,
-    CONSTRAINT PK_PhanCongPT PRIMARY KEY (PhanCongPTID),
-    CONSTRAINT FK_PCPT_DangKyGoi FOREIGN KEY (DangKyGoiID) REFERENCES dbo.DANGKYGOI(DangKyGoiID),
-    CONSTRAINT FK_PCPT_NhanVien FOREIGN KEY (NhanVienPTDuocPhanCongID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT CK_PCPT_Ngay CHECK (NgayKetThuc IS NULL OR NgayKetThuc > NgayBatDau)
+CREATE TABLE dbo.PTASSIGNMENT (
+    PTAssignmentID INT  IDENTITY(1,1) NOT NULL,
+    StartDate      DATE NOT NULL,
+    EndDate        DATE NULL,
+    SubscriptionID INT  NOT NULL,
+    AssignedPTID   INT  NOT NULL,
+    CONSTRAINT PK_PTAssignment     PRIMARY KEY (PTAssignmentID),
+    CONSTRAINT FK_PTA_Subscription FOREIGN KEY (SubscriptionID) REFERENCES dbo.SUBSCRIPTION(SubscriptionID),
+    CONSTRAINT FK_PTA_Employee     FOREIGN KEY (AssignedPTID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT CK_PTA_Date         CHECK (EndDate IS NULL OR EndDate > StartDate)
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_PCPT_Active ON dbo.PHANCONGPT(DangKyGoiID) WHERE NgayKetThuc IS NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_PTA_Active ON dbo.PTASSIGNMENT(SubscriptionID) WHERE EndDate IS NULL;
 GO
 
-CREATE TABLE dbo.LICHHENPT (
-    LichHenID    INT IDENTITY(1,1) NOT NULL,
-    NgayHen      DATETIME NOT NULL,
-    TrangThai    VARCHAR(20) NOT NULL CONSTRAINT DF_LichHen_TrangThai DEFAULT 'DaDat',
-    GhiChu       NVARCHAR(255) NULL,
-    NguoiHuy     VARCHAR(20) NULL,
-    LyDoHuy      NVARCHAR(255) NULL,
-    ThoiGianHuy  DATETIME NULL,
-    PhanCongPTID INT NOT NULL,
-    KhungGioID   INT NOT NULL,
-    ChiNhanhID   INT NOT NULL,
-    CONSTRAINT PK_LichHenPT PRIMARY KEY (LichHenID),
-    CONSTRAINT FK_LHPT_PhanCong FOREIGN KEY (PhanCongPTID) REFERENCES dbo.PHANCONGPT(PhanCongPTID),
-    CONSTRAINT FK_LHPT_KhungGio FOREIGN KEY (KhungGioID) REFERENCES dbo.KHUNGGIO(KhungGioID),
-    CONSTRAINT FK_LHPT_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT CK_LHPT_TrangThai CHECK (TrangThai IN ('DaDat','HoanThanh','DaHuy')),
-    CONSTRAINT CK_LHPT_NguoiHuy CHECK (NguoiHuy IN ('HoiVien','PT','LeTan','HeThong')),
-    CONSTRAINT CK_LHPT_Huy CHECK (
-        (TrangThai = 'DaHuy' AND NguoiHuy IS NOT NULL AND ThoiGianHuy IS NOT NULL)
-     OR (TrangThai <> 'DaHuy' AND NguoiHuy IS NULL AND LyDoHuy IS NULL AND ThoiGianHuy IS NULL))
+CREATE TABLE dbo.PTAPPOINTMENT (
+    AppointmentID   INT           IDENTITY(1,1) NOT NULL,
+    AppointmentDate DATETIME      NOT NULL,
+    Status          VARCHAR(20)   NOT NULL CONSTRAINT DF_Appointment_Status DEFAULT 'Booked',
+    Note            NVARCHAR(255) NULL,
+    CancelledBy     VARCHAR(20)   NULL,
+    CancelReason    NVARCHAR(255) NULL,
+    CancelledAt     DATETIME      NULL,
+    PTAssignmentID  INT           NOT NULL,
+    TimeSlotID      INT           NOT NULL,
+    BranchID        INT           NOT NULL,
+    CONSTRAINT PK_PTAppointment    PRIMARY KEY (AppointmentID),
+    CONSTRAINT FK_PTAP_Assignment  FOREIGN KEY (PTAssignmentID) REFERENCES dbo.PTASSIGNMENT(PTAssignmentID),
+    CONSTRAINT FK_PTAP_TimeSlot    FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIMESLOT(TimeSlotID),
+    CONSTRAINT FK_PTAP_Branch      FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT CK_PTAP_Status      CHECK (Status IN ('Booked','Completed','Cancelled')),
+    CONSTRAINT CK_PTAP_CancelledBy CHECK (CancelledBy IN ('Member','PT','Receptionist','System')),
+    CONSTRAINT CK_PTAP_Cancel      CHECK (
+        (Status = 'Cancelled' AND CancelledBy IS NOT NULL AND CancelledAt IS NOT NULL)
+     OR (Status <> 'Cancelled' AND CancelledBy IS NULL AND CancelReason IS NULL AND CancelledAt IS NULL))
 );
 
 CREATE TABLE dbo.FEEDBACK (
-    LichHenID   INT NOT NULL,
-    DiemDanhGia INT NOT NULL,
-    NgayDanhGia DATETIME NOT NULL CONSTRAINT DF_Feedback_Ngay DEFAULT GETDATE(),
-    NhanXet     NVARCHAR(500) NULL,
-    CONSTRAINT PK_Feedback PRIMARY KEY (LichHenID),
-    CONSTRAINT FK_Feedback_LichHen FOREIGN KEY (LichHenID) REFERENCES dbo.LICHHENPT(LichHenID),
-    CONSTRAINT CK_Feedback_Diem CHECK (DiemDanhGia BETWEEN 1 AND 5)
+    AppointmentID INT           NOT NULL,
+    Rating        INT           NOT NULL,
+    RatedDate     DATETIME      NOT NULL CONSTRAINT DF_Feedback_Date DEFAULT GETDATE(),
+    Comment       NVARCHAR(500) NULL,
+    CONSTRAINT PK_Feedback             PRIMARY KEY (AppointmentID),
+    CONSTRAINT FK_Feedback_Appointment FOREIGN KEY (AppointmentID) REFERENCES dbo.PTAPPOINTMENT(AppointmentID),
+    CONSTRAINT CK_Feedback_Points      CHECK (Rating BETWEEN 1 AND 5)
 );
 GO
 
-CREATE TABLE dbo.GIAODICHKHO (
-    GiaoDichKhoID    INT IDENTITY(1,1) NOT NULL,
-    ChiNhanhID       INT NOT NULL,
-    BienTheSanPhamID INT NOT NULL,
-    NhanVienID       INT NOT NULL,
-    SoLuong          INT NOT NULL,
-    LoaiGiaoDich     VARCHAR(10) NOT NULL,
-    ThoiDiemGiaoDich DATETIME NOT NULL CONSTRAINT DF_GDK_ThoiDiem DEFAULT GETDATE(),
-    HoaDonID         INT NULL,
-    ChiTietID        INT NULL,
-    CONSTRAINT PK_GiaoDichKho PRIMARY KEY (GiaoDichKhoID),
-    CONSTRAINT FK_GDK_TonKho FOREIGN KEY (ChiNhanhID, BienTheSanPhamID) REFERENCES dbo.TONKHOCHINHANH(ChiNhanhID, BienTheSanPhamID),
-    CONSTRAINT FK_GDK_NhanVien FOREIGN KEY (NhanVienID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT FK_GDK_CTHD FOREIGN KEY (HoaDonID, ChiTietID) REFERENCES dbo.CHITIETHOADON(HoaDonID, ChiTietID),
-    CONSTRAINT CK_GDK_SoLuong CHECK (SoLuong > 0),
-    CONSTRAINT CK_GDK_Loai CHECK (LoaiGiaoDich IN ('Nhap','Xuat')),
-    CONSTRAINT CK_GDK_HoaDon CHECK (
-        (LoaiGiaoDich = 'Nhap' AND HoaDonID IS NULL AND ChiTietID IS NULL)
-     OR (LoaiGiaoDich = 'Xuat' AND HoaDonID IS NOT NULL AND ChiTietID IS NOT NULL))
+CREATE TABLE dbo.STOCKTRANSACTION (
+    StockTransactionID INT         IDENTITY(1,1) NOT NULL,
+    BranchID           INT         NOT NULL,
+    VariantID          INT         NOT NULL,
+    EmployeeID         INT         NOT NULL,
+    Quantity           INT         NOT NULL,
+    TransactionType    VARCHAR(10) NOT NULL,
+    TransactionTime    DATETIME    NOT NULL CONSTRAINT DF_ST_Time DEFAULT GETDATE(),
+    InvoiceID          INT         NULL,
+    LineID             INT         NULL,
+    CONSTRAINT PK_StockTransaction PRIMARY KEY (StockTransactionID),
+    CONSTRAINT FK_ST_Stock         FOREIGN KEY (BranchID, VariantID) REFERENCES dbo.BRANCHSTOCK(BranchID, VariantID),
+    CONSTRAINT FK_ST_Employee      FOREIGN KEY (EmployeeID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_ST_IL            FOREIGN KEY (InvoiceID, LineID) REFERENCES dbo.INVOICELINE(InvoiceID, LineID),
+    CONSTRAINT CK_ST_Quantity      CHECK (Quantity > 0),
+    CONSTRAINT CK_ST_Type          CHECK (TransactionType IN ('StockIn','StockOut')),
+    CONSTRAINT CK_ST_Invoice       CHECK (
+        (TransactionType = 'StockIn' AND InvoiceID IS NULL AND LineID IS NULL)
+     OR (TransactionType = 'StockOut' AND InvoiceID IS NOT NULL AND LineID IS NOT NULL))
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_GDK_CTHD ON dbo.GIAODICHKHO(HoaDonID, ChiTietID) WHERE HoaDonID IS NOT NULL AND ChiTietID IS NOT NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_ST_IL ON dbo.STOCKTRANSACTION(InvoiceID, LineID) WHERE InvoiceID IS NOT NULL AND LineID IS NOT NULL;
 GO
 
-CREATE TABLE dbo.LICHLAMVIEC (
-    LichLamViecID      INT IDENTITY(1,1) NOT NULL,
-    NgayLam            DATE NOT NULL,
-    TrangThai          VARCHAR(20) NOT NULL CONSTRAINT DF_LLV_TrangThai DEFAULT 'DaLenLich',
-    PhanCongChiNhanhID INT NOT NULL,
-    KhungGioID         INT NOT NULL,
-    CONSTRAINT PK_LichLamViec PRIMARY KEY (LichLamViecID),
-    CONSTRAINT FK_LLV_PhanCong FOREIGN KEY (PhanCongChiNhanhID) REFERENCES dbo.PHANCONGCHINHANH(PhanCongChiNhanhID),
-    CONSTRAINT FK_LLV_KhungGio FOREIGN KEY (KhungGioID) REFERENCES dbo.KHUNGGIO(KhungGioID),
-    CONSTRAINT CK_LLV_TrangThai CHECK (TrangThai IN ('DaLenLich','HoanThanh','Vang','DaHuy'))
+CREATE TABLE dbo.WORKSCHEDULE (
+    WorkScheduleID     INT         IDENTITY(1,1) NOT NULL,
+    WorkDate           DATE        NOT NULL,
+    Status             VARCHAR(20) NOT NULL CONSTRAINT DF_WS_Status DEFAULT 'Scheduled',
+    BranchAssignmentID INT         NOT NULL,
+    TimeSlotID         INT         NOT NULL,
+    CONSTRAINT PK_WorkSchedule  PRIMARY KEY (WorkScheduleID),
+    CONSTRAINT FK_WS_Assignment FOREIGN KEY (BranchAssignmentID) REFERENCES dbo.BRANCHASSIGNMENT(BranchAssignmentID),
+    CONSTRAINT FK_WS_TimeSlot   FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIMESLOT(TimeSlotID),
+    CONSTRAINT CK_WS_Status     CHECK (Status IN ('Scheduled','Completed','Absent','Cancelled'))
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_LLV_Active ON dbo.LICHLAMVIEC(PhanCongChiNhanhID, NgayLam, KhungGioID) WHERE TrangThai <> 'DaHuy';
+CREATE UNIQUE NONCLUSTERED INDEX UQ_WS_Active ON dbo.WORKSCHEDULE(BranchAssignmentID, WorkDate, TimeSlotID) WHERE Status <> 'Cancelled';
 GO
 
-CREATE TABLE dbo.THOATHUANNHANVIEN (
-    ThoaThuanID        INT IDENTITY(1,1) NOT NULL,
-    LoaiThoaThuan      VARCHAR(20) NOT NULL,
-    GiaTri             DECIMAL(18,2) NOT NULL,
-    NgayBatDauHieuLuc  DATE NOT NULL,
-    NgayKetThucHieuLuc DATE NULL,
-    NhanVienID         INT NOT NULL,
-    CONSTRAINT PK_ThoaThuanNhanVien PRIMARY KEY (ThoaThuanID),
-    CONSTRAINT FK_TTNV_NhanVien FOREIGN KEY (NhanVienID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT CK_TTNV_Loai CHECK (LoaiThoaThuan IN ('Luong','HoaHongPT','ThuLaoYoga')),
-    CONSTRAINT CK_TTNV_GiaTri CHECK (GiaTri >= 0),
-    CONSTRAINT CK_TTNV_HoaHongPT CHECK (LoaiThoaThuan <> 'HoaHongPT' OR GiaTri <= 100),
-    CONSTRAINT CK_TTNV_Ngay CHECK (NgayKetThucHieuLuc IS NULL OR NgayKetThucHieuLuc > NgayBatDauHieuLuc)
+CREATE TABLE dbo.AGREEMENT (
+    AgreementID   INT           IDENTITY(1,1) NOT NULL,
+    AgreementType VARCHAR(20)   NOT NULL,
+    Value         DECIMAL(18,2) NOT NULL,
+    EffectiveFrom DATE          NOT NULL,
+    EffectiveTo   DATE          NULL,
+    EmployeeID    INT           NOT NULL,
+    CONSTRAINT PK_Agreement        PRIMARY KEY (AgreementID),
+    CONSTRAINT FK_AGR_Employee     FOREIGN KEY (EmployeeID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT CK_AGR_Type         CHECK (AgreementType IN ('Salary','PTCommission','YogaFee')),
+    CONSTRAINT CK_AGR_Value        CHECK (Value >= 0),
+    CONSTRAINT CK_AGR_PTCommission CHECK (AgreementType <> 'PTCommission' OR Value <= 100),
+    CONSTRAINT CK_AGR_Date         CHECK (EffectiveTo IS NULL OR EffectiveTo > EffectiveFrom)
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_TTNV_Active ON dbo.THOATHUANNHANVIEN(NhanVienID, LoaiThoaThuan) WHERE NgayKetThucHieuLuc IS NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_AGR_Active ON dbo.AGREEMENT(EmployeeID, AgreementType) WHERE EffectiveTo IS NULL;
 GO
 
-CREATE TABLE dbo.BANGLUONG (
-    BangLuongID   INT IDENTITY(1,1) NOT NULL,
-    ThangNam      VARCHAR(7) NOT NULL,   -- 'MM/YYYY' theo Mock Data, vd 01/2026
-    LuongCoBan    BIGINT NOT NULL CONSTRAINT DF_BL_LuongCoBan DEFAULT 0,
-    TongHoaHong   BIGINT NOT NULL CONSTRAINT DF_BL_HoaHong DEFAULT 0,   -- chot luc tinh luong (do he thong ghi, khong nhap tay); doi chieu bang vw_BangLuong_DoiSoat
-    TongThuong    BIGINT NOT NULL CONSTRAINT DF_BL_Thuong DEFAULT 0,
-    KhauTru       BIGINT NOT NULL CONSTRAINT DF_BL_KhauTru DEFAULT 0,
-    NgayThanhToan DATE NULL,
-    TrangThai     VARCHAR(20) NOT NULL CONSTRAINT DF_BL_TrangThai DEFAULT 'TamTinh',
-    NhanVienID    INT NOT NULL,
-    ChiNhanhID    INT NOT NULL,
-    CONSTRAINT PK_BangLuong PRIMARY KEY (BangLuongID),
-    CONSTRAINT FK_BL_NhanVien FOREIGN KEY (NhanVienID) REFERENCES dbo.NHANVIEN(NhanVienID),
-    CONSTRAINT FK_BL_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT UQ_BL_NhanVien_Thang UNIQUE (NhanVienID, ChiNhanhID, ThangNam),
-    CONSTRAINT CK_BL_ThangNam CHECK (ThangNam LIKE '[0-1][0-9]/20[0-9][0-9]' AND LEFT(ThangNam, 2) BETWEEN '01' AND '12'),
-    CONSTRAINT CK_BL_SoTien CHECK (LuongCoBan >= 0 AND TongHoaHong >= 0 AND TongThuong >= 0 AND KhauTru >= 0),
-    CONSTRAINT CK_BL_KhauTru CHECK (KhauTru <= LuongCoBan + TongHoaHong + TongThuong),
-    CONSTRAINT CK_BL_TrangThai CHECK (TrangThai IN ('TamTinh','DaThanhToan')),
-    CONSTRAINT CK_BL_ThanhToan CHECK (
-        (TrangThai = 'DaThanhToan' AND NgayThanhToan IS NOT NULL)
-     OR (TrangThai = 'TamTinh' AND NgayThanhToan IS NULL))
+CREATE TABLE dbo.PAYROLL (
+    PayrollID       INT         IDENTITY(1,1) NOT NULL,
+    PayMonth        VARCHAR(7)  NOT NULL, -- 'MM/YYYY' theo Mock Data, vd 01/2026
+    BaseSalary      BIGINT      NOT NULL CONSTRAINT DF_PAY_BaseSalary DEFAULT 0,
+    TotalCommission BIGINT      NOT NULL CONSTRAINT DF_PAY_Commission DEFAULT 0, -- chot luc tinh luong (do he thong ghi, khong nhap tay); doi chieu bang vw_Payroll_Reconciliation
+    Bonus           BIGINT      NOT NULL CONSTRAINT DF_PAY_Bonus DEFAULT 0,
+    Deductions      BIGINT      NOT NULL CONSTRAINT DF_PAY_Deductions DEFAULT 0,
+    PaymentDate     DATE        NULL,
+    Status          VARCHAR(20) NOT NULL CONSTRAINT DF_PAY_Status DEFAULT 'Draft',
+    EmployeeID      INT         NOT NULL,
+    BranchID        INT         NOT NULL,
+    CONSTRAINT PK_Payroll            PRIMARY KEY (PayrollID),
+    CONSTRAINT FK_PAY_Employee       FOREIGN KEY (EmployeeID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_PAY_Branch         FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT UQ_PAY_Employee_Month UNIQUE (EmployeeID, BranchID, PayMonth),
+    CONSTRAINT CK_PAY_PayMonth       CHECK (PayMonth LIKE '[0-1][0-9]/20[0-9][0-9]' AND LEFT(PayMonth, 2) BETWEEN '01' AND '12'),
+    CONSTRAINT CK_PAY_Amount         CHECK (BaseSalary >= 0 AND TotalCommission >= 0 AND Bonus >= 0 AND Deductions >= 0),
+    CONSTRAINT CK_PAY_Deductions     CHECK (Deductions <= BaseSalary + TotalCommission + Bonus),
+    CONSTRAINT CK_PAY_Status         CHECK (Status IN ('Draft','Paid')),
+    CONSTRAINT CK_PAY_Payment        CHECK (
+        (Status = 'Paid' AND PaymentDate IS NOT NULL)
+     OR (Status = 'Draft' AND PaymentDate IS NULL))
 );
 
-CREATE TABLE dbo.DOANHTHUCHINHANHNGAY (
-    NgayDoanhThu  DATE NOT NULL,
-    ChiNhanhID    INT NOT NULL,
-    TongDoanhThu  BIGINT NOT NULL CONSTRAINT DF_DTCN_TongDT DEFAULT 0,
-    SoLuongHoaDon INT NOT NULL CONSTRAINT DF_DTCN_SoHD DEFAULT 0,
-    NgayCapNhat   DATETIME NOT NULL CONSTRAINT DF_DTCN_NgayCN DEFAULT GETDATE(),
-    CONSTRAINT PK_DoanhThuChiNhanhNgay PRIMARY KEY (ChiNhanhID, NgayDoanhThu),
-    CONSTRAINT FK_DTCN_ChiNhanh FOREIGN KEY (ChiNhanhID) REFERENCES dbo.CHINHANH(ChiNhanhID),
-    CONSTRAINT CK_DTCN_TongDT CHECK (TongDoanhThu >= 0),
-    CONSTRAINT CK_DTCN_SoHD CHECK (SoLuongHoaDon >= 0)
+CREATE TABLE dbo.DAILYBRANCHREVENUE (
+    RevenueDate  DATE     NOT NULL,
+    BranchID     INT      NOT NULL,
+    TotalRevenue BIGINT   NOT NULL CONSTRAINT DF_DBR_TotalRev DEFAULT 0,
+    InvoiceCount INT      NOT NULL CONSTRAINT DF_DBR_InvCount DEFAULT 0,
+    UpdatedAt    DATETIME NOT NULL CONSTRAINT DF_DBR_UpdatedAt DEFAULT GETDATE(),
+    CONSTRAINT PK_DailyBranchRevenue PRIMARY KEY (BranchID, RevenueDate),
+    CONSTRAINT FK_DBR_Branch         FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT CK_DBR_TotalRev       CHECK (TotalRevenue >= 0),
+    CONSTRAINT CK_DBR_InvCount       CHECK (InvoiceCount >= 0)
 );
 GO
