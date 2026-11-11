@@ -19,6 +19,8 @@ ES modules do **not** work from `file://`, so serve the folder over HTTP. Pick o
 
 On `localhost` the login page shows a **Developer preview** panel: click a role to open its portal with a mock user (no backend needed). The component gallery is at `pages/dev/components.html`.
 
+> `pages/dev/components.html` is a **developer-only** page (not part of the product, not linked from any portal), so it stays in English and does not use i18n.
+
 When the backend is running on another port, point the frontend at it (no code change):
 
 ```js
@@ -235,3 +237,11 @@ Default language is **Vietnamese**. Users switch with the globe button (user men
 ## 8. Screenshots
 
 See `docs/analysis and design/FITLife_UI_UX_Initial_Prototype/` – files `desktop-*.png`, `mobile-*.png`, `interact-*.png` (desktop 1440px, mobile 390px).
+
+| Screen | Files |
+|---|---|
+| Login (email only) | `desktop-login.png`, `mobile-login.png` |
+| Public portal, visitor / logged in | `desktop-public-packages.png`, `mobile-public-packages.png`, `desktop-public-packages-logged-in.png` |
+| Member portal menu + chat button | `desktop-member-home.png`, `mobile-member-home.png`, `interact-chat-widget.png` |
+| Staff portal menu (Receptionist / Personal Trainer) | `desktop-staff-home.png`, `mobile-staff-home.png`, `desktop-staff-home-trainer.png` |
+| Management portal menu (Branch Manager) | `desktop-management-dashboard.png`, `mobile-management-dashboard.png`, `mobile-management-drawer.png` |
