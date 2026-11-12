@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "faq:1",
+      "topic": "promotions",
+      "approvalStatus": "Approved",
+      "answer": "No approved promotion is available in this demo. Please contact reception.",
+      "answerVi": "Chưa có khuyến mãi được duyệt trong dữ liệu mẫu. Vui lòng hỏi lễ tân."
+    },
+    {
+      "id": "faq:2",
+      "topic": "promotions",
+      "approvalStatus": "Pending",
+      "answer": "UNAPPROVED FREE EVERYTHING",
+      "answerVi": "UNAPPROVED"
+    }
+  ]
+}
