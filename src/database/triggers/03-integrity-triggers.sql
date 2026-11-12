@@ -1,11 +1,8 @@
 ﻿-- =========================================================================
--- FITLife | 02_integrity_rules.sql
--- Cac luat lien bang ma CHECK/UNIQUE thuong khong lam duoc:
---   A. Indexed view + UNIQUE index  -> chong trung lich (an toan khi nhieu nguoi dat cung luc)
---   B. Trigger                      -> kiem tra vai tro / tinh nhat quan giua cac bang
--- Chay SAU 01_create_tables.sql. Chay lai nhieu lan duoc.
--- Luu y: moi phien ghi du lieu vao cac bang co indexed view phai bat ARITHABORT ON
---        (driver mssql/tedious: de enableArithAbort = true; sqlcmd/SSMS: cac SET ben duoi).
+-- FITLife | triggers/03-integrity-triggers.sql
+-- Trigger kiem tra vai tro / tinh nhat quan giua cac bang (luat CHECK/UNIQUE khong lam duoc).
+-- Chay SAU schema/02-unique-indexed-views.sql. Chay lai nhieu lan duoc (CREATE OR ALTER).
+-- Ma loi THROW 50001-50014; backend doi thanh 409 BUSINESS_RULE_VIOLATION.
 -- =========================================================================
 USE FITLifeDB;
 GO
@@ -16,66 +13,6 @@ SET ANSI_WARNINGS ON;
 SET ARITHABORT ON;
 SET CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
-GO
-
--- =========================================================================
--- A. INDEXED VIEW CHONG TRUNG LICH
--- =========================================================================
-
--- A1. Mot PT khong co 2 lich hen (chua huy) cung ngay + cung khung gio (PT-05)
-DROP VIEW IF EXISTS dbo.vw_PT_BookedSlots;
-GO
-CREATE VIEW dbo.vw_PT_BookedSlots WITH SCHEMABINDING AS
-SELECT pc.AssignedPTID                 AS PTID,
-       CAST(l.AppointmentDate AS DATE) AS SlotDate,
-       l.TimeSlotID                    AS TimeSlotID
-FROM dbo.PTAPPOINTMENT l
-JOIN dbo.PTASSIGNMENT pc ON pc.PTAssignmentID = l.PTAssignmentID
-WHERE l.Status <> 'Cancelled';
-GO
-CREATE UNIQUE CLUSTERED INDEX UQ_vw_PT_BookedSlots ON dbo.vw_PT_BookedSlots(PTID, SlotDate, TimeSlotID);
-GO
-
--- A2. Mot hoi vien khong co 2 lich hen PT (chua huy) cung ngay + cung khung gio
-DROP VIEW IF EXISTS dbo.vw_Member_PTSchedule;
-GO
-CREATE VIEW dbo.vw_Member_PTSchedule WITH SCHEMABINDING AS
-SELECT dk.MemberID                     AS MemberID,
-       CAST(l.AppointmentDate AS DATE) AS SlotDate,
-       l.TimeSlotID                    AS TimeSlotID
-FROM dbo.PTAPPOINTMENT l
-JOIN dbo.PTASSIGNMENT pc ON pc.PTAssignmentID = l.PTAssignmentID
-JOIN dbo.SUBSCRIPTION dk  ON dk.SubscriptionID = pc.SubscriptionID
-WHERE l.Status <> 'Cancelled';
-GO
-CREATE UNIQUE CLUSTERED INDEX UQ_vw_Member_PTSchedule ON dbo.vw_Member_PTSchedule(MemberID, SlotDate, TimeSlotID);
-GO
-
--- A3. Mot giao vien Yoga khong day 2 buoi (chua huy) cung ngay + cung khung gio
-DROP VIEW IF EXISTS dbo.vw_YogaCoach_TeachSchedule;
-GO
-CREATE VIEW dbo.vw_YogaCoach_TeachSchedule WITH SCHEMABINDING AS
-SELECT b.InstructorID AS InstructorID,
-       b.SessionDate  AS SlotDate,
-       l.TimeSlotID   AS TimeSlotID
-FROM dbo.YOGASESSION b
-JOIN dbo.YOGACLASSSCHEDULE l ON l.YogaClassScheduleID = b.YogaClassScheduleID
-WHERE b.Status <> 'Cancelled';
-GO
-CREATE UNIQUE CLUSTERED INDEX UQ_vw_YogaCoach_TeachSchedule ON dbo.vw_YogaCoach_TeachSchedule(InstructorID, SlotDate, TimeSlotID);
-GO
-
--- A4. Mot hoi vien chi dang ky 1 lan cho moi buoi Yoga (YGA-03), du co nhieu goi
-DROP VIEW IF EXISTS dbo.vw_Member_YogaRegistration;
-GO
-CREATE VIEW dbo.vw_Member_YogaRegistration WITH SCHEMABINDING AS
-SELECT dk.MemberID     AS MemberID,
-       t.YogaSessionID AS YogaSessionID
-FROM dbo.YOGAPARTICIPATION t
-JOIN dbo.SUBSCRIPTION dk ON dk.SubscriptionID = t.SubscriptionID
-WHERE t.Status = 'Registered';
-GO
-CREATE UNIQUE CLUSTERED INDEX UQ_vw_Member_YogaRegistration ON dbo.vw_Member_YogaRegistration(MemberID, YogaSessionID);
 GO
 
 -- =========================================================================
@@ -136,14 +73,14 @@ END;
 GO
 
 -- B4. Chi nhan vien chuc vu PT moi duoc phan cong PT
-CREATE OR ALTER TRIGGER dbo.TR_PTAssignment_Employee ON dbo.PTASSIGNMENT
+CREATE OR ALTER TRIGGER dbo.TR_PTAssignment_Employee ON dbo.PT_ASSIGNMENT
 AFTER INSERT, UPDATE AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1
         FROM inserted i
-        JOIN dbo.EMPLOYEE n ON n.EmployeeID = i.AssignedPTID
+        JOIN dbo.EMPLOYEE n ON n.EmployeeID = i.TrainerID
         WHERE n.Position <> 'PT')
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -153,14 +90,14 @@ END;
 GO
 
 -- B5. Chi giao vien Yoga moi day buoi hoc Yoga
-CREATE OR ALTER TRIGGER dbo.TR_YogaSession_Coach ON dbo.YOGASESSION
+CREATE OR ALTER TRIGGER dbo.TR_YogaSession_Coach ON dbo.YOGA_SESSION
 AFTER INSERT, UPDATE AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1
         FROM inserted i
-        JOIN dbo.EMPLOYEE n ON n.EmployeeID = i.InstructorID
+        JOIN dbo.EMPLOYEE n ON n.EmployeeID = i.CoachID
         WHERE n.Position <> 'YogaCoach')
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -177,7 +114,7 @@ BEGIN
     IF EXISTS (
         SELECT 1
         FROM inserted i
-        JOIN dbo.INVOICELINE ct ON ct.InvoiceID = i.InvoiceID AND ct.LineID = i.LineID
+        JOIN dbo.INVOICE_LINE ct ON ct.InvoiceID = i.InvoiceID AND ct.LineID = i.LineID
         JOIN dbo.INVOICE h ON h.InvoiceID = i.InvoiceID
         WHERE ct.PackageID IS NULL
            OR h.MemberID IS NULL
@@ -190,14 +127,14 @@ END;
 GO
 
 -- B7. Giao dich XUAT kho phai khop dong hoa don (san pham, so luong, chi nhanh) (STK-04)
-CREATE OR ALTER TRIGGER dbo.TR_StockTransaction_Out ON dbo.STOCKTRANSACTION
+CREATE OR ALTER TRIGGER dbo.TR_StockTransaction_Out ON dbo.STOCK_TRANSACTION
 AFTER INSERT, UPDATE AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1
         FROM inserted i
-        JOIN dbo.INVOICELINE ct ON ct.InvoiceID = i.InvoiceID AND ct.LineID = i.LineID
+        JOIN dbo.INVOICE_LINE ct ON ct.InvoiceID = i.InvoiceID AND ct.LineID = i.LineID
         JOIN dbo.INVOICE h ON h.InvoiceID = i.InvoiceID
         WHERE i.TransactionType = 'StockOut'
           AND (ct.VariantID IS NULL
@@ -238,7 +175,7 @@ BEGIN
     IF EXISTS (
         SELECT 1
         FROM inserted i
-        JOIN dbo.PTAPPOINTMENT l ON l.AppointmentID = i.AppointmentID
+        JOIN dbo.PT_APPOINTMENT l ON l.AppointmentID = i.AppointmentID
         WHERE l.Status <> 'Completed')
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -248,14 +185,14 @@ END;
 GO
 
 -- B10. Chi le tan duoc lap hoa don (INV-05)
-CREATE OR ALTER TRIGGER dbo.TR_Invoice_IssuedBy ON dbo.INVOICE
+CREATE OR ALTER TRIGGER dbo.TR_Invoice_CreatedBy ON dbo.INVOICE
 AFTER INSERT, UPDATE AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1
         FROM inserted i
-        JOIN dbo.EMPLOYEE n ON n.EmployeeID = i.IssuedByID
+        JOIN dbo.EMPLOYEE n ON n.EmployeeID = i.CreatedByID
         WHERE n.Position <> 'Receptionist')
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -265,7 +202,7 @@ END;
 GO
 
 -- B11. Phan cong PT chi gan voi dang ky goi loai PT (PT-02)
-CREATE OR ALTER TRIGGER dbo.TR_PTAssignment_PTPackage ON dbo.PTASSIGNMENT
+CREATE OR ALTER TRIGGER dbo.TR_PTAssignment_PTPackage ON dbo.PT_ASSIGNMENT
 AFTER INSERT, UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -273,7 +210,7 @@ BEGIN
         SELECT 1
         FROM inserted i
         JOIN dbo.SUBSCRIPTION d       ON d.SubscriptionID = i.SubscriptionID
-        JOIN dbo.INVOICELINE ct  ON ct.InvoiceID = d.InvoiceID AND ct.LineID = d.LineID
+        JOIN dbo.INVOICE_LINE ct  ON ct.InvoiceID = d.InvoiceID AND ct.LineID = d.LineID
         JOIN dbo.PACKAGE g          ON g.PackageID = ct.PackageID
         WHERE g.ServiceType <> 'PT')
     BEGIN
@@ -284,7 +221,7 @@ END;
 GO
 
 -- B12. Dang ky buoi Yoga chi dung dang ky goi loai Yoga (YGA-03)
-CREATE OR ALTER TRIGGER dbo.TR_YogaParticipation_YogaPackage ON dbo.YOGAPARTICIPATION
+CREATE OR ALTER TRIGGER dbo.TR_YogaParticipation_YogaPackage ON dbo.YOGA_PARTICIPATION
 AFTER INSERT, UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -292,7 +229,7 @@ BEGIN
         SELECT 1
         FROM inserted i
         JOIN dbo.SUBSCRIPTION d       ON d.SubscriptionID = i.SubscriptionID
-        JOIN dbo.INVOICELINE ct  ON ct.InvoiceID = d.InvoiceID AND ct.LineID = d.LineID
+        JOIN dbo.INVOICE_LINE ct  ON ct.InvoiceID = d.InvoiceID AND ct.LineID = d.LineID
         JOIN dbo.PACKAGE g          ON g.PackageID = ct.PackageID
         WHERE g.ServiceType <> 'Yoga')
     BEGIN
@@ -303,7 +240,7 @@ END;
 GO
 
 -- B13. In kho (In) chi do quan ly chi nhanh hoac le tan thuc hien (STK-03)
-CREATE OR ALTER TRIGGER dbo.TR_StockTransaction_In ON dbo.STOCKTRANSACTION
+CREATE OR ALTER TRIGGER dbo.TR_StockTransaction_In ON dbo.STOCK_TRANSACTION
 AFTER INSERT, UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -335,9 +272,9 @@ GO
 
 -- =========================================================================
 -- CON LAI LAM O TANG SERVICE (trong transaction, khoa dong bang UPDLOCK/HOLDLOCK):
---  * So dang ky Yoga khong vuot YOGACLASSSCHEDULE.Capacity
+--  * So dang ky Yoga khong vuot YOGA_CLASS_SCHEDULE.Capacity
 --  * SUBSCRIPTION.UsedSessions: service tang +1 khi lich hen PT Completed hoac khi dung ve Spa (doi chieu: vw_Subscription_UsedSessionsCheck)
---  * Cap nhat BRANCHSTOCK.QuantityOnHand cung luc voi ghi STOCKTRANSACTION
+--  * Cap nhat BRANCH_STOCK.QuantityOnHand cung luc voi ghi STOCK_TRANSACTION
 --  * Quan ly chi nhanh phai dang duoc phan cong tai chi nhanh do
 --  * Phan cong chi nhanh / thoa thuan khong chong lan trong lich su
 --  * Tier hoi vien va CyclePoints: xem view vw_Member_CurrentCyclePoints

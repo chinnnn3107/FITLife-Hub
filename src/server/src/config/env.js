@@ -1,4 +1,5 @@
 'use strict';
+process.env.TZ = process.env.TZ || 'Asia/Ho_Chi_Minh'; // API Contract: all times are UTC+7
 require('dotenv').config({ quiet: true });
 const { z } = require('zod');
 

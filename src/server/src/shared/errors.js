@@ -1,21 +1,34 @@
 'use strict';
 
-/** Error that is safe to show to the client. Anything else becomes a generic 500. */
+/**
+ * Error that is safe to show to the client (API Contract, "Error Handling").
+ * `message` is a string or { vi, en }; the error handler picks the language of the request.
+ * `details` is an optional array, for validation errors: [{ field, code, message }].
+ */
 class AppError extends Error {
-  constructor(status, code, message, fieldErrors) {
-    super(message);
+  constructor(status, code, message, details) {
+    super(typeof message === 'string' ? message : message.en);
     this.name = 'AppError';
     this.status = status;
     this.code = code;
-    this.fieldErrors = fieldErrors;
+    this.i18n = typeof message === 'string' ? { vi: message, en: message } : message;
+    this.details = details;
   }
 }
 
-const badRequest = (msg = 'Yêu cầu không hợp lệ', fieldErrors) => new AppError(400, 'BAD_REQUEST', msg, fieldErrors);
-const validation = (fieldErrors) => new AppError(422, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ', fieldErrors);
-const unauthorized = (msg = 'Chưa đăng nhập') => new AppError(401, 'UNAUTHORIZED', msg);
-const forbidden = (msg = 'Không có quyền thực hiện') => new AppError(403, 'FORBIDDEN', msg);
-const notFound = (msg = 'Không tìm thấy dữ liệu') => new AppError(404, 'NOT_FOUND', msg);
-const conflict = (msg = 'Dữ liệu xung đột', code = 'CONFLICT') => new AppError(409, code, msg);
+const msg = (vi, en) => ({ vi, en });
 
-module.exports = { AppError, badRequest, validation, unauthorized, forbidden, notFound, conflict };
+const badRequest = (m = msg('Yêu cầu không đọc được.', 'The request cannot be read.')) =>
+  new AppError(400, 'BAD_REQUEST', m);
+const validation = (details) =>
+  new AppError(422, 'VALIDATION_ERROR', msg('Một số trường không hợp lệ.', 'Some fields are not valid.'), details);
+const unauthenticated = (m = msg('Chưa đăng nhập hoặc token không hợp lệ.', 'No valid token.')) =>
+  new AppError(401, 'UNAUTHENTICATED', m);
+const forbidden = (m = msg('Bạn không có quyền thực hiện thao tác này.', 'You are not allowed to do this.')) =>
+  new AppError(403, 'FORBIDDEN', m);
+const notFound = (resource, m = msg('Không tìm thấy dữ liệu.', 'The resource does not exist.')) =>
+  new AppError(404, 'NOT_FOUND', m, resource ? [{ resource }] : undefined);
+/** Business rule or state conflict (409). Use a specific code from the API Contract, e.g. PT_SLOT_TAKEN. */
+const conflict = (code, m) => new AppError(409, code, m);
+
+module.exports = { AppError, msg, badRequest, validation, unauthenticated, forbidden, notFound, conflict };

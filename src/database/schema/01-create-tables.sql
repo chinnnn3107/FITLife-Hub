@@ -1,7 +1,7 @@
 -- =========================================================================
--- FITLife | 01_create_tables.sql
+-- FITLife | schema/01-create-tables.sql
 -- 30 bang cua Master Logical Schema. Chay lai nhieu lan duoc (DROP truoc, CREATE sau).
--- CANH BAO: chay lai se XOA toan bo du lieu.
+-- CANH BAO: chay lai se XOA toan bo bang, view, function, procedure va du lieu trong schema dbo.
 -- Luu file UTF-8; neu chay bang sqlcmd thi them: -f 65001
 -- =========================================================================
 USE FITLifeDB;
@@ -15,58 +15,36 @@ SET CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
 GO
 
--- ---------- Reset: indexed view (SCHEMABINDING) phai drop truoc bang ----------
-DROP VIEW IF EXISTS dbo.vw_PT_BookedSlots;
-DROP VIEW IF EXISTS dbo.vw_Member_PTSchedule;
-DROP VIEW IF EXISTS dbo.vw_YogaCoach_TeachSchedule;
-DROP VIEW IF EXISTS dbo.vw_Member_YogaRegistration;
--- View/function thuong (khong SCHEMABINDING) cua 03: drop de khong con view treo khi bang bi tao lai
-DROP VIEW IF EXISTS dbo.vw_Subscription_UsedSessionsCheck;
-DROP VIEW IF EXISTS dbo.vw_Payroll_Reconciliation;
-DROP VIEW IF EXISTS dbo.vw_Commission_ByMonth;
-DROP VIEW IF EXISTS dbo.vw_Commission_Detail;
-DROP VIEW IF EXISTS dbo.vw_Stock_Status;
-DROP VIEW IF EXISTS dbo.vw_CheckIn_Status;
-DROP VIEW IF EXISTS dbo.vw_Payroll_NetPay;
-DROP VIEW IF EXISTS dbo.vw_Member_CurrentCyclePoints;
-DROP VIEW IF EXISTS dbo.vw_Member_CyclePoints;
-DROP VIEW IF EXISTS dbo.vw_Invoice_Totals;
-DROP VIEW IF EXISTS dbo.vw_InvoiceLine;
-DROP VIEW IF EXISTS dbo.vw_Subscription_Status;
-DROP FUNCTION IF EXISTS dbo.fn_Subscription_Status;
-GO
+-- ---------- Reset: xoa TOAN BO doi tuong trong schema dbo cua FITLifeDB ----------
+-- Khong drop theo danh sach ten: neu bang/view tung bi doi ten hoac bo di, ban cu van con
+-- va FK cua no se chan viec drop. Thu tu: procedure, function, view, FK, bang (trigger mat theo bang).
+DECLARE @sql NVARCHAR(MAX);
 
--- ---------- Reset: drop bang theo thu tu nguoc phu thuoc ----------
-DROP TABLE IF EXISTS dbo.DAILYBRANCHREVENUE;
-DROP TABLE IF EXISTS dbo.PAYROLL;
-DROP TABLE IF EXISTS dbo.AGREEMENT;
-DROP TABLE IF EXISTS dbo.WORKSCHEDULE;
-DROP TABLE IF EXISTS dbo.STOCKTRANSACTION;
-DROP TABLE IF EXISTS dbo.FEEDBACK;
-DROP TABLE IF EXISTS dbo.PTAPPOINTMENT;
-DROP TABLE IF EXISTS dbo.PTASSIGNMENT;
-DROP TABLE IF EXISTS dbo.YOGAPARTICIPATION;
-DROP TABLE IF EXISTS dbo.SUBSCRIPTION;
-DROP TABLE IF EXISTS dbo.INVOICELINE;
-DROP TABLE IF EXISTS dbo.INVOICE;
-DROP TABLE IF EXISTS dbo.CHECKIN;
-DROP TABLE IF EXISTS dbo.YOGASESSION;
-DROP TABLE IF EXISTS dbo.YOGACLASSSCHEDULE;
-DROP TABLE IF EXISTS dbo.YOGACLASS;
-DROP TABLE IF EXISTS dbo.BRANCHSTOCK;
-DROP TABLE IF EXISTS dbo.PRODUCTVARIANT;
-DROP TABLE IF EXISTS dbo.PRODUCT;
-DROP TABLE IF EXISTS dbo.PACKAGE;
-DROP TABLE IF EXISTS dbo.MEMBER;
-DROP TABLE IF EXISTS dbo.MEMBERTIER;
-DROP TABLE IF EXISTS dbo.OCCUPANCYSTAT;
-DROP TABLE IF EXISTS dbo.TIMESLOT;
-DROP TABLE IF EXISTS dbo.BRANCH_AMENITY;
-DROP TABLE IF EXISTS dbo.AMENITY;
-DROP TABLE IF EXISTS dbo.BRANCHASSIGNMENT;
-DROP TABLE IF EXISTS dbo.BRANCH;
-DROP TABLE IF EXISTS dbo.EMPLOYEE;
-DROP TABLE IF EXISTS dbo.ACCOUNT;
+SET @sql = N'';
+SELECT @sql += N'DROP PROCEDURE dbo.' + QUOTENAME(name) + N';' + CHAR(10)
+FROM sys.procedures WHERE schema_id = SCHEMA_ID('dbo');
+EXEC sys.sp_executesql @sql;
+
+SET @sql = N'';
+SELECT @sql += N'DROP FUNCTION dbo.' + QUOTENAME(name) + N';' + CHAR(10)
+FROM sys.objects WHERE schema_id = SCHEMA_ID('dbo') AND type IN ('FN', 'IF', 'TF');
+EXEC sys.sp_executesql @sql;
+
+SET @sql = N'';
+SELECT @sql += N'DROP VIEW dbo.' + QUOTENAME(name) + N';' + CHAR(10)
+FROM sys.views WHERE schema_id = SCHEMA_ID('dbo');
+EXEC sys.sp_executesql @sql;
+
+SET @sql = N'';
+SELECT @sql += N'ALTER TABLE dbo.' + QUOTENAME(OBJECT_NAME(parent_object_id))
+             + N' DROP CONSTRAINT ' + QUOTENAME(name) + N';' + CHAR(10)
+FROM sys.foreign_keys WHERE schema_id = SCHEMA_ID('dbo');
+EXEC sys.sp_executesql @sql;
+
+SET @sql = N'';
+SELECT @sql += N'DROP TABLE dbo.' + QUOTENAME(name) + N';' + CHAR(10)
+FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo');
+EXEC sys.sp_executesql @sql;
 GO
 
 -- =========================================================================
@@ -131,7 +109,7 @@ CREATE TABLE dbo.BRANCH (
 );
 GO
 
-CREATE TABLE dbo.BRANCHASSIGNMENT (
+CREATE TABLE dbo.BRANCH_ASSIGNMENT (
     BranchAssignmentID INT  IDENTITY(1,1) NOT NULL,
     StartDate          DATE NOT NULL,
     EndDate            DATE NULL,
@@ -144,7 +122,7 @@ CREATE TABLE dbo.BRANCHASSIGNMENT (
 );
 GO
 -- Tai 1 thoi diem, 1 nhan vien chi co toi da 1 phan cong dang hieu luc
-CREATE UNIQUE NONCLUSTERED INDEX UQ_BA_Active ON dbo.BRANCHASSIGNMENT(EmployeeID) WHERE EndDate IS NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_BA_Active ON dbo.BRANCH_ASSIGNMENT(EmployeeID) WHERE EndDate IS NULL;
 GO
 
 CREATE TABLE dbo.AMENITY (
@@ -164,7 +142,7 @@ CREATE TABLE dbo.BRANCH_AMENITY (
 );
 GO
 
-CREATE TABLE dbo.TIMESLOT (
+CREATE TABLE dbo.TIME_SLOT (
     TimeSlotID INT  IDENTITY(1,1) NOT NULL,
     IsCounted  BIT  NOT NULL CONSTRAINT DF_TimeSlot_IsCounted DEFAULT 0, -- khung moi mac dinh 'Khong' (UC 2.33)
     StartTime  TIME NOT NULL,
@@ -173,7 +151,7 @@ CREATE TABLE dbo.TIMESLOT (
     CONSTRAINT CK_TimeSlot_Time CHECK (StartTime < EndTime)
 );
 
-CREATE TABLE dbo.OCCUPANCYSTAT (
+CREATE TABLE dbo.OCCUPANCY_STAT (
     BranchID      INT          NOT NULL,
     TimeSlotID    INT          NOT NULL,
     StatDate      DATE         NOT NULL,
@@ -181,9 +159,9 @@ CREATE TABLE dbo.OCCUPANCYSTAT (
     OccupancyRate DECIMAL(5,2) NOT NULL CONSTRAINT DF_OS_Rate DEFAULT 0,
     CONSTRAINT PK_OccupancyStat PRIMARY KEY (BranchID, TimeSlotID, StatDate),
     CONSTRAINT FK_OS_Branch     FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
-    CONSTRAINT FK_OS_TimeSlot   FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIMESLOT(TimeSlotID),
+    CONSTRAINT FK_OS_TimeSlot   FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIME_SLOT(TimeSlotID),
     CONSTRAINT CK_OS_Count      CHECK (PeakCount >= 0),
-    CONSTRAINT CK_OS_Rate       CHECK (OccupancyRate >= 0)
+    CONSTRAINT CK_OS_Rate       CHECK (OccupancyRate BETWEEN 0 AND 100)
 );
 GO
 
@@ -192,7 +170,7 @@ GO
 -- (CurrentCyclePoints khong luu: tinh bang view vw_Member_CurrentCyclePoints)
 -- =========================================================================
 
-CREATE TABLE dbo.MEMBERTIER (
+CREATE TABLE dbo.MEMBER_TIER (
     TierID          INT         IDENTITY(1,1) NOT NULL,
     TierName        VARCHAR(50) NOT NULL,
     TierRank        INT         NOT NULL,
@@ -221,7 +199,7 @@ CREATE TABLE dbo.MEMBER (
     CONSTRAINT UQ_Member_Phone      UNIQUE (Phone),
     CONSTRAINT UQ_Member_NationalID UNIQUE (NationalID),
     CONSTRAINT UQ_Member_Account    UNIQUE (AccountID),
-    CONSTRAINT FK_Member_Tier       FOREIGN KEY (TierID) REFERENCES dbo.MEMBERTIER(TierID),
+    CONSTRAINT FK_Member_Tier       FOREIGN KEY (TierID) REFERENCES dbo.MEMBER_TIER(TierID),
     CONSTRAINT FK_Member_Account    FOREIGN KEY (AccountID) REFERENCES dbo.ACCOUNT(AccountID),
     CONSTRAINT CK_Member_Gender     CHECK (Gender IN ('Male', 'Female', 'Other'))
 );
@@ -261,7 +239,7 @@ CREATE TABLE dbo.PRODUCT (
 );
 
 -- UNIQUE trong SQL Server coi NULL = NULL, nen 2 bien the cung (Product, NULL, NULL, NULL) cung bi chan (dung y muon).
-CREATE TABLE dbo.PRODUCTVARIANT (
+CREATE TABLE dbo.PRODUCT_VARIANT (
     VariantID INT          IDENTITY(1,1) NOT NULL,
     ProductID INT          NOT NULL,
     Size      VARCHAR(20)  NULL,
@@ -277,14 +255,14 @@ CREATE TABLE dbo.PRODUCTVARIANT (
     CONSTRAINT CK_Variant_Status     CHECK (Status IN ('OnSale','Discontinued'))
 );
 
-CREATE TABLE dbo.BRANCHSTOCK (
+CREATE TABLE dbo.BRANCH_STOCK (
     BranchID        INT NOT NULL,
     VariantID       INT NOT NULL,
     QuantityOnHand  INT NOT NULL CONSTRAINT DF_Stock_Quantity DEFAULT 0,
     MinimumQuantity INT NOT NULL CONSTRAINT DF_Stock_Min DEFAULT 0,
     CONSTRAINT PK_BranchStock    PRIMARY KEY (BranchID, VariantID),
     CONSTRAINT FK_Stock_Branch   FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
-    CONSTRAINT FK_Stock_Variant  FOREIGN KEY (VariantID) REFERENCES dbo.PRODUCTVARIANT(VariantID),
+    CONSTRAINT FK_Stock_Variant  FOREIGN KEY (VariantID) REFERENCES dbo.PRODUCT_VARIANT(VariantID),
     CONSTRAINT CK_Stock_Quantity CHECK (QuantityOnHand >= 0),
     CONSTRAINT CK_Stock_Min      CHECK (MinimumQuantity >= 0)
 );
@@ -294,7 +272,7 @@ GO
 -- PHAN 3: YOGA, CHECK-IN, HOA DON, DANG KY GOI, PT, KHO, LUONG, DOANH THU
 -- =========================================================================
 
-CREATE TABLE dbo.YOGACLASS (
+CREATE TABLE dbo.YOGA_CLASS (
     YogaClassID INT           IDENTITY(1,1) NOT NULL,
     ClassName   NVARCHAR(100) NOT NULL,
     Level       VARCHAR(50)   NOT NULL,
@@ -302,7 +280,7 @@ CREATE TABLE dbo.YOGACLASS (
     CONSTRAINT CK_YogaClass_Level CHECK (Level IN ('Beginner','Intermediate','Advanced'))
 );
 
-CREATE TABLE dbo.YOGACLASSSCHEDULE (
+CREATE TABLE dbo.YOGA_CLASS_SCHEDULE (
     YogaClassScheduleID INT IDENTITY(1,1) NOT NULL,
     DayOfWeek           INT NOT NULL, -- 2 = Weekday 2 ... 8 = Chu nhat
     Capacity            INT NOT NULL,
@@ -310,29 +288,29 @@ CREATE TABLE dbo.YOGACLASSSCHEDULE (
     BranchID            INT NOT NULL,
     TimeSlotID          INT NOT NULL,
     CONSTRAINT PK_YogaClassSchedule PRIMARY KEY (YogaClassScheduleID),
-    CONSTRAINT FK_YCS_YogaClass     FOREIGN KEY (YogaClassID) REFERENCES dbo.YOGACLASS(YogaClassID),
+    CONSTRAINT FK_YCS_YogaClass     FOREIGN KEY (YogaClassID) REFERENCES dbo.YOGA_CLASS(YogaClassID),
     CONSTRAINT FK_YCS_Branch        FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
-    CONSTRAINT FK_YCS_TimeSlot      FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIMESLOT(TimeSlotID),
+    CONSTRAINT FK_YCS_TimeSlot      FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIME_SLOT(TimeSlotID),
     CONSTRAINT UQ_YCS_Schedule      UNIQUE (YogaClassID, BranchID, TimeSlotID, DayOfWeek),
     CONSTRAINT CK_YCS_Weekday       CHECK (DayOfWeek BETWEEN 2 AND 8),
     CONSTRAINT CK_YCS_Capacity      CHECK (Capacity > 0)
 );
 
-CREATE TABLE dbo.YOGASESSION (
+CREATE TABLE dbo.YOGA_SESSION (
     YogaSessionID       INT         IDENTITY(1,1) NOT NULL,
     SessionDate         DATE        NOT NULL,
     Status              VARCHAR(20) NOT NULL CONSTRAINT DF_Session_Status DEFAULT 'Scheduled',
     YogaClassScheduleID INT         NOT NULL,
-    InstructorID        INT         NOT NULL,
+    CoachID        INT         NOT NULL,
     CONSTRAINT PK_YogaSession      PRIMARY KEY (YogaSessionID),
-    CONSTRAINT FK_YS_Schedule      FOREIGN KEY (YogaClassScheduleID) REFERENCES dbo.YOGACLASSSCHEDULE(YogaClassScheduleID),
-    CONSTRAINT FK_YS_Coach         FOREIGN KEY (InstructorID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_YS_Schedule      FOREIGN KEY (YogaClassScheduleID) REFERENCES dbo.YOGA_CLASS_SCHEDULE(YogaClassScheduleID),
+    CONSTRAINT FK_YS_Coach         FOREIGN KEY (CoachID) REFERENCES dbo.EMPLOYEE(EmployeeID),
     CONSTRAINT UQ_YS_Schedule_Date UNIQUE (YogaClassScheduleID, SessionDate),
     CONSTRAINT CK_YS_Status        CHECK (Status IN ('Scheduled','Completed','Cancelled'))
 );
 GO
 
-CREATE TABLE dbo.CHECKIN (
+CREATE TABLE dbo.CHECK_IN (
     CheckInID    INT      IDENTITY(1,1) NOT NULL,
     MemberID     INT      NOT NULL,
     BranchID     INT      NOT NULL,
@@ -345,7 +323,7 @@ CREATE TABLE dbo.CHECKIN (
 );
 GO
 -- Moi hoi vien chi co toi da 1 luot check-in dang mo
-CREATE UNIQUE NONCLUSTERED INDEX UQ_CheckIn_Open ON dbo.CHECKIN(MemberID) WHERE CheckOutTime IS NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_CheckIn_Open ON dbo.CHECK_IN(MemberID) WHERE CheckOutTime IS NULL;
 GO
 
 -- MemberID NULL = khach vang lai (chi mua san pham, khong hang, khong giam gia)
@@ -354,8 +332,8 @@ CREATE TABLE dbo.INVOICE (
     InvoiceID           INT         IDENTITY(1,1) NOT NULL,
     MemberID            INT         NULL,
     BranchID            INT         NOT NULL,
-    IssuedByID          INT         NOT NULL,
-    SoldByID            INT         NOT NULL,
+    CreatedByID          INT         NOT NULL,
+    SellerID            INT         NOT NULL,
     TierID              INT         NULL,
     TierDiscountPercent INT         NOT NULL CONSTRAINT DF_Invoice_TierDiscount DEFAULT 0,
     VatPercent          INT         NOT NULL CONSTRAINT DF_Invoice_Vat DEFAULT 8,
@@ -364,11 +342,11 @@ CREATE TABLE dbo.INVOICE (
     CONSTRAINT PK_Invoice              PRIMARY KEY (InvoiceID),
     CONSTRAINT FK_Invoice_Member       FOREIGN KEY (MemberID) REFERENCES dbo.MEMBER(MemberID),
     CONSTRAINT FK_Invoice_Branch       FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
-    CONSTRAINT FK_Invoice_IssuedBy     FOREIGN KEY (IssuedByID) REFERENCES dbo.EMPLOYEE(EmployeeID),
-    CONSTRAINT FK_Invoice_SoldBy       FOREIGN KEY (SoldByID) REFERENCES dbo.EMPLOYEE(EmployeeID),
-    CONSTRAINT FK_Invoice_Tier         FOREIGN KEY (TierID) REFERENCES dbo.MEMBERTIER(TierID),
+    CONSTRAINT FK_Invoice_CreatedBy     FOREIGN KEY (CreatedByID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_Invoice_Seller       FOREIGN KEY (SellerID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_Invoice_Tier         FOREIGN KEY (TierID) REFERENCES dbo.MEMBER_TIER(TierID),
     CONSTRAINT CK_Invoice_TierDiscount CHECK (TierDiscountPercent BETWEEN 0 AND 100),
-    CONSTRAINT CK_Invoice_Vat          CHECK (VatPercent >= 0),
+    CONSTRAINT CK_Invoice_Vat          CHECK (VatPercent BETWEEN 0 AND 100),
     CONSTRAINT CK_Invoice_Method       CHECK (PaymentMethod IN ('Cash', 'VNPay', 'Card')),
     -- Khach vang lai: khong hoi vien, khong hang, khong giam. Hoa don hoi vien: bat buoc co hang (INV-09).
     CONSTRAINT CK_Invoice_Walkin       CHECK (
@@ -376,7 +354,7 @@ CREATE TABLE dbo.INVOICE (
      OR (MemberID IS NOT NULL AND TierID IS NOT NULL))
 );
 
-CREATE TABLE dbo.INVOICELINE (
+CREATE TABLE dbo.INVOICE_LINE (
     InvoiceID                  INT          NOT NULL,
     LineID                     INT          NOT NULL, -- so thu tu dong trong 1 hoa don
     PackageID                  INT          NULL,
@@ -387,7 +365,7 @@ CREATE TABLE dbo.INVOICELINE (
     CONSTRAINT PK_InvoiceLine   PRIMARY KEY (InvoiceID, LineID),
     CONSTRAINT FK_IL_Invoice    FOREIGN KEY (InvoiceID) REFERENCES dbo.INVOICE(InvoiceID),
     CONSTRAINT FK_IL_Package    FOREIGN KEY (PackageID) REFERENCES dbo.PACKAGE(PackageID),
-    CONSTRAINT FK_IL_Variant    FOREIGN KEY (VariantID) REFERENCES dbo.PRODUCTVARIANT(VariantID),
+    CONSTRAINT FK_IL_Variant    FOREIGN KEY (VariantID) REFERENCES dbo.PRODUCT_VARIANT(VariantID),
     CONSTRAINT CK_IL_Quantity   CHECK (Quantity > 0),
     CONSTRAINT CK_IL_UnitPrice  CHECK (UnitPriceAtSale > 0),
     CONSTRAINT CK_IL_Commission CHECK (SalesCommissionRateApplied BETWEEN 0 AND 100),
@@ -396,8 +374,8 @@ CREATE TABLE dbo.INVOICELINE (
      OR (PackageID IS NULL AND VariantID IS NOT NULL))
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_IL_Package ON dbo.INVOICELINE(InvoiceID, PackageID) WHERE PackageID IS NOT NULL;
-CREATE UNIQUE NONCLUSTERED INDEX UQ_IL_Variant ON dbo.INVOICELINE(InvoiceID, VariantID) WHERE VariantID IS NOT NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_IL_Package ON dbo.INVOICE_LINE(InvoiceID, PackageID) WHERE PackageID IS NOT NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_IL_Variant ON dbo.INVOICE_LINE(InvoiceID, VariantID) WHERE VariantID IS NOT NULL;
 GO
 
 CREATE TABLE dbo.SUBSCRIPTION (
@@ -411,7 +389,7 @@ CREATE TABLE dbo.SUBSCRIPTION (
     LineID         INT  NOT NULL,
     CONSTRAINT PK_Subscription      PRIMARY KEY (SubscriptionID),
     CONSTRAINT FK_SUB_Member        FOREIGN KEY (MemberID) REFERENCES dbo.MEMBER(MemberID),
-    CONSTRAINT FK_SUB_IL            FOREIGN KEY (InvoiceID, LineID) REFERENCES dbo.INVOICELINE(InvoiceID, LineID),
+    CONSTRAINT FK_SUB_IL            FOREIGN KEY (InvoiceID, LineID) REFERENCES dbo.INVOICE_LINE(InvoiceID, LineID),
     CONSTRAINT UQ_SUB_IL            UNIQUE (InvoiceID, LineID),
     CONSTRAINT CK_SUB_Date          CHECK (EndDate > StartDate),
     CONSTRAINT CK_SUB_TotalSessions CHECK (TotalSessions IS NULL OR TotalSessions > 0),
@@ -420,34 +398,36 @@ CREATE TABLE dbo.SUBSCRIPTION (
      OR (TotalSessions IS NOT NULL AND UsedSessions IS NOT NULL AND UsedSessions BETWEEN 0 AND TotalSessions))
 );
 
-CREATE TABLE dbo.YOGAPARTICIPATION (
+CREATE TABLE dbo.YOGA_PARTICIPATION (
     ParticipationID INT         IDENTITY(1,1) NOT NULL,
     Status          VARCHAR(20) NOT NULL CONSTRAINT DF_Participation_Status DEFAULT 'Registered',
     YogaSessionID   INT         NOT NULL,
     SubscriptionID  INT         NOT NULL,
     CONSTRAINT PK_YogaParticipation PRIMARY KEY (ParticipationID),
-    CONSTRAINT FK_YP_Session        FOREIGN KEY (YogaSessionID) REFERENCES dbo.YOGASESSION(YogaSessionID),
+    CONSTRAINT FK_YP_Session        FOREIGN KEY (YogaSessionID) REFERENCES dbo.YOGA_SESSION(YogaSessionID),
     CONSTRAINT FK_YP_Subscription   FOREIGN KEY (SubscriptionID) REFERENCES dbo.SUBSCRIPTION(SubscriptionID),
+    -- Logical Design v1.1, Table 25: mot goi chi co 1 dong dang ky cho moi buoi (dang ky lai = cap nhat Status)
+    CONSTRAINT UQ_YP_Session_Sub    UNIQUE (YogaSessionID, SubscriptionID),
     CONSTRAINT CK_YP_Status         CHECK (Status IN ('Registered','Cancelled'))
 );
 GO
 
-CREATE TABLE dbo.PTASSIGNMENT (
+CREATE TABLE dbo.PT_ASSIGNMENT (
     PTAssignmentID INT  IDENTITY(1,1) NOT NULL,
     StartDate      DATE NOT NULL,
     EndDate        DATE NULL,
     SubscriptionID INT  NOT NULL,
-    AssignedPTID   INT  NOT NULL,
+    TrainerID   INT  NOT NULL,
     CONSTRAINT PK_PTAssignment     PRIMARY KEY (PTAssignmentID),
     CONSTRAINT FK_PTA_Subscription FOREIGN KEY (SubscriptionID) REFERENCES dbo.SUBSCRIPTION(SubscriptionID),
-    CONSTRAINT FK_PTA_Employee     FOREIGN KEY (AssignedPTID) REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_PTA_Employee     FOREIGN KEY (TrainerID) REFERENCES dbo.EMPLOYEE(EmployeeID),
     CONSTRAINT CK_PTA_Date         CHECK (EndDate IS NULL OR EndDate > StartDate)
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_PTA_Active ON dbo.PTASSIGNMENT(SubscriptionID) WHERE EndDate IS NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_PTA_Active ON dbo.PT_ASSIGNMENT(SubscriptionID) WHERE EndDate IS NULL;
 GO
 
-CREATE TABLE dbo.PTAPPOINTMENT (
+CREATE TABLE dbo.PT_APPOINTMENT (
     AppointmentID   INT           IDENTITY(1,1) NOT NULL,
     AppointmentDate DATETIME      NOT NULL,
     Status          VARCHAR(20)   NOT NULL CONSTRAINT DF_Appointment_Status DEFAULT 'Booked',
@@ -459,8 +439,8 @@ CREATE TABLE dbo.PTAPPOINTMENT (
     TimeSlotID      INT           NOT NULL,
     BranchID        INT           NOT NULL,
     CONSTRAINT PK_PTAppointment    PRIMARY KEY (AppointmentID),
-    CONSTRAINT FK_PTAP_Assignment  FOREIGN KEY (PTAssignmentID) REFERENCES dbo.PTASSIGNMENT(PTAssignmentID),
-    CONSTRAINT FK_PTAP_TimeSlot    FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIMESLOT(TimeSlotID),
+    CONSTRAINT FK_PTAP_Assignment  FOREIGN KEY (PTAssignmentID) REFERENCES dbo.PT_ASSIGNMENT(PTAssignmentID),
+    CONSTRAINT FK_PTAP_TimeSlot    FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIME_SLOT(TimeSlotID),
     CONSTRAINT FK_PTAP_Branch      FOREIGN KEY (BranchID) REFERENCES dbo.BRANCH(BranchID),
     CONSTRAINT CK_PTAP_Status      CHECK (Status IN ('Booked','Completed','Cancelled')),
     CONSTRAINT CK_PTAP_CancelledBy CHECK (CancelledBy IN ('Member','PT','Receptionist','System')),
@@ -475,12 +455,12 @@ CREATE TABLE dbo.FEEDBACK (
     RatedDate     DATETIME      NOT NULL CONSTRAINT DF_Feedback_Date DEFAULT GETDATE(),
     Comment       NVARCHAR(500) NULL,
     CONSTRAINT PK_Feedback             PRIMARY KEY (AppointmentID),
-    CONSTRAINT FK_Feedback_Appointment FOREIGN KEY (AppointmentID) REFERENCES dbo.PTAPPOINTMENT(AppointmentID),
+    CONSTRAINT FK_Feedback_Appointment FOREIGN KEY (AppointmentID) REFERENCES dbo.PT_APPOINTMENT(AppointmentID),
     CONSTRAINT CK_Feedback_Points      CHECK (Rating BETWEEN 1 AND 5)
 );
 GO
 
-CREATE TABLE dbo.STOCKTRANSACTION (
+CREATE TABLE dbo.STOCK_TRANSACTION (
     StockTransactionID INT         IDENTITY(1,1) NOT NULL,
     BranchID           INT         NOT NULL,
     VariantID          INT         NOT NULL,
@@ -491,9 +471,9 @@ CREATE TABLE dbo.STOCKTRANSACTION (
     InvoiceID          INT         NULL,
     LineID             INT         NULL,
     CONSTRAINT PK_StockTransaction PRIMARY KEY (StockTransactionID),
-    CONSTRAINT FK_ST_Stock         FOREIGN KEY (BranchID, VariantID) REFERENCES dbo.BRANCHSTOCK(BranchID, VariantID),
+    CONSTRAINT FK_ST_Stock         FOREIGN KEY (BranchID, VariantID) REFERENCES dbo.BRANCH_STOCK(BranchID, VariantID),
     CONSTRAINT FK_ST_Employee      FOREIGN KEY (EmployeeID) REFERENCES dbo.EMPLOYEE(EmployeeID),
-    CONSTRAINT FK_ST_IL            FOREIGN KEY (InvoiceID, LineID) REFERENCES dbo.INVOICELINE(InvoiceID, LineID),
+    CONSTRAINT FK_ST_IL            FOREIGN KEY (InvoiceID, LineID) REFERENCES dbo.INVOICE_LINE(InvoiceID, LineID),
     CONSTRAINT CK_ST_Quantity      CHECK (Quantity > 0),
     CONSTRAINT CK_ST_Type          CHECK (TransactionType IN ('StockIn','StockOut')),
     CONSTRAINT CK_ST_Invoice       CHECK (
@@ -501,22 +481,22 @@ CREATE TABLE dbo.STOCKTRANSACTION (
      OR (TransactionType = 'StockOut' AND InvoiceID IS NOT NULL AND LineID IS NOT NULL))
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_ST_IL ON dbo.STOCKTRANSACTION(InvoiceID, LineID) WHERE InvoiceID IS NOT NULL AND LineID IS NOT NULL;
+CREATE UNIQUE NONCLUSTERED INDEX UQ_ST_IL ON dbo.STOCK_TRANSACTION(InvoiceID, LineID) WHERE InvoiceID IS NOT NULL AND LineID IS NOT NULL;
 GO
 
-CREATE TABLE dbo.WORKSCHEDULE (
+CREATE TABLE dbo.WORK_SCHEDULE (
     WorkScheduleID     INT         IDENTITY(1,1) NOT NULL,
     WorkDate           DATE        NOT NULL,
     Status             VARCHAR(20) NOT NULL CONSTRAINT DF_WS_Status DEFAULT 'Scheduled',
     BranchAssignmentID INT         NOT NULL,
     TimeSlotID         INT         NOT NULL,
     CONSTRAINT PK_WorkSchedule  PRIMARY KEY (WorkScheduleID),
-    CONSTRAINT FK_WS_Assignment FOREIGN KEY (BranchAssignmentID) REFERENCES dbo.BRANCHASSIGNMENT(BranchAssignmentID),
-    CONSTRAINT FK_WS_TimeSlot   FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIMESLOT(TimeSlotID),
+    CONSTRAINT FK_WS_Assignment FOREIGN KEY (BranchAssignmentID) REFERENCES dbo.BRANCH_ASSIGNMENT(BranchAssignmentID),
+    CONSTRAINT FK_WS_TimeSlot   FOREIGN KEY (TimeSlotID) REFERENCES dbo.TIME_SLOT(TimeSlotID),
     CONSTRAINT CK_WS_Status     CHECK (Status IN ('Scheduled','Completed','Absent','Cancelled'))
 );
 GO
-CREATE UNIQUE NONCLUSTERED INDEX UQ_WS_Active ON dbo.WORKSCHEDULE(BranchAssignmentID, WorkDate, TimeSlotID) WHERE Status <> 'Cancelled';
+CREATE UNIQUE NONCLUSTERED INDEX UQ_WS_Active ON dbo.WORK_SCHEDULE(BranchAssignmentID, WorkDate, TimeSlotID) WHERE Status <> 'Cancelled';
 GO
 
 CREATE TABLE dbo.AGREEMENT (
@@ -561,7 +541,7 @@ CREATE TABLE dbo.PAYROLL (
      OR (Status = 'Draft' AND PaymentDate IS NULL))
 );
 
-CREATE TABLE dbo.DAILYBRANCHREVENUE (
+CREATE TABLE dbo.DAILY_BRANCH_REVENUE (
     RevenueDate  DATE     NOT NULL,
     BranchID     INT      NOT NULL,
     TotalRevenue BIGINT   NOT NULL CONSTRAINT DF_DBR_TotalRev DEFAULT 0,

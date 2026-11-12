@@ -1,14 +1,14 @@
 'use strict';
 const env = require('./config/env');
 const logger = require('./shared/logger');
-const { getPool, closePool } = require('./config/db');
+const { getPool, closePool } = require('./db/pool');
 const app = require('./app');
 
 async function main() {
   // Fail fast if the database is unreachable at startup.
   await getPool();
   const server = app.listen(env.port, () => {
-    logger.info(`FITLife API listening on http://localhost:${env.port}/api/v1`);
+    logger.info(`FITLife API listening on http://localhost:${env.port}/api/v1 (health: /health)`);
   });
 
   const shutdown = (signal) => {

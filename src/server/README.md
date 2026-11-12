@@ -1,117 +1,86 @@
-# FITLife – Backend & Database Setup
+# FITLife – Backend (API Application)
 
-This document explains how to set up the Microsoft SQL Server database for FITLife (Task A). The Node.js/Express backend section will be added in Task B.
+Setup and conventions for the Node.js/Express API in `src/server`. The database lives in `src/database`; see [its README](../database/README.md) to create and seed it.
 
-## 1. Database
+Node.js (**20 or later**) + Express 5, layered as in the Software Architecture Document: **Router → Controller → Service → Repository**. Controllers never run SQL; repositories never contain business rules.
 
-### 1.1 Requirements
+## 1. Run locally
 
-- Microsoft SQL Server **2019 or later** (local install, Express, or Docker).
-- A tool to run the scripts: `sqlcmd` (recommended) or SSMS / Azure Data Studio.
-- **SQL Server Authentication** enabled (Mixed Mode). Windows Authentication is not used because connecting to it from Node.js is more complicated.
+Prerequisite: `FITLifeDB` is created and seeded (`src/database/run-all.ps1`, see [src/database/README.md](../database/README.md)).
 
-### 1.2 Folder structure
-
-```
-src/server/database/
-├── 00_create_database.sql   Creates the FITLifeDB database (if it does not exist)
-├── 01_create_tables.sql     30 tables, PK/FK/UNIQUE/CHECK, filtered unique indexes. DELETES existing data when re-run
-├── 02_integrity_rules.sql   Indexed views (anti-double-booking) and cross-table validation triggers
-├── 03_create_views.sql      Derived attributes: package status, sessions used, line amount, invoice totals, points, net salary, ...
-└── 04_seed.sql              Sample data from the FITLife Mock Data document
+```bash
+cd src/server
+npm install
+cp .env.example .env      # Windows cmd: copy .env.example .env
+# edit .env: DB_SERVER, DB_INSTANCE / DB_PORT, DB_USER, DB_PASSWORD
+npm run dev               # auto-restart on change; use `npm start` for a plain run
 ```
 
-Related design documents (in `docs/analysis and design/`):
+Check it works: <http://localhost:3000/health> (public, outside `/api/v1`, used by Render) should return `{"status":"ok", ... "database":{"status":"up","name":"FITLifeDB"}}`. If the database is unreachable the endpoint returns HTTP 503 and the server refuses to start.
 
-- `FITLife-conceptual.json`, `FITLife-logical.json`: conceptual design and Master Logical Schema.
-- `FITLife_Mock_Data.md`: source data for `04_seed.sql` (this file still needs to be added to that folder).
+## 2. Environment variables (`.env`, never committed)
 
-### 1.3 Connection
-
-| Setting | Example | Notes |
+| Variable | Default | Notes |
 |---|---|---|
-| Server | `localhost`, `localhost,1433`, `localhost\SQLEXPRESS` | Differs per machine. A named instance needs the SQL Browser service running |
-| Authentication | SQL login (user + password) | Prefer a dedicated login such as `fitlife_app` over `sa` for the application |
-| Database name | `FITLifeDB` | **Must be exactly this name**, because the scripts contain `USE FITLifeDB` |
+| `PORT` | `3000` | API port |
+| `CORS_ORIGINS` | empty | Comma-separated browser origins allowed to call the API (e.g. the frontend dev server) |
+| `LOG_LEVEL` | `info` | `debug` for more detail |
+| `DB_SERVER` | required | `localhost` or the machine name |
+| `DB_INSTANCE` | empty | Named instance, e.g. `MSSQL2025` (needs the SQL Browser service). When set, `DB_PORT` is ignored |
+| `DB_PORT` | `1433` | Default instance |
+| `DB_NAME` | `FITLifeDB` | |
+| `DB_USER` / `DB_PASSWORD` | required | SQL login (database README, section 3) |
+| `DB_ENCRYPT` / `DB_TRUST_SERVER_CERT` | `true` / `true` | Keep `true` for local SQL Server; Azure SQL needs `DB_ENCRYPT=true` |
+| `DB_POOL_MAX` / `DB_POOL_MIN` | `10` / `0` | Connection pool size |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | empty / `1h` | Used by the authentication task |
 
-For local connections, ODBC Driver 18 encrypts by default, so `sqlcmd` needs `-C` (trust server certificate). The Node.js driver needs `trustServerCertificate: true` (configured in Task B).
+The server validates these at startup and prints which variable is wrong.
 
-Connection values must not be committed. Each member keeps their own (the backend will read them from a `.env` file).
+## 3. Folder structure
 
-Create a login for the application (optional; run after step 00 with an administrator account; replace `<password>`):
-
-```sql
-CREATE LOGIN fitlife_app WITH PASSWORD = '<password>', CHECK_POLICY = OFF;
-USE FITLifeDB;
-CREATE USER fitlife_app FOR LOGIN fitlife_app;
-ALTER ROLE db_owner ADD MEMBER fitlife_app;
+```
+src/server/
+├── package.json
+├── .env.example
+├── tests/                   unit and API tests per module (empty for now)
+└── src/
+    ├── server.js            Starts the pool and HTTP server, graceful shutdown (Scheduler later)
+    ├── app.js               Express app: middleware order, /health, /api/v1, error handlers
+    ├── routes.js            Registers each feature module's router under /api/v1
+    ├── config/              env.js (validated settings)
+    ├── db/                  pool.js (mssql pool), unitOfWork.js (withTransaction, query)
+    ├── middleware/          requestId, language, security (CORS, Helmet, rate limit), validate, errorHandler
+    ├── shared/              errors, dbErrors, response, pagination, logger
+    ├── modules/             one folder per feature module (identity, membership, booking, sales, staff,
+    │   │                    branch, reporting, assistant); health/ is the working example
+    │   └── health/          health.routes.js / .controller.js / .service.js / .repository.js
+    └── jobs/                Scheduler jobs
 ```
 
-### 1.4 Initialize and seed
+The folder layout follows Figure 28 of the Software Architecture Document. The database scripts are not here: they are the separate `src/database/` folder, next to `src/client/` and `src/server/`.
 
-Run the scripts in order, **00 → 04**.
+New feature = new folder in `modules/` with the same four files (`<name>.routes.js`, `.controller.js`, `.service.js`, `.repository.js`), then one line in `routes.js`.
 
-**Option 1 – sqlcmd (recommended).** Open PowerShell in `src/server/database`:
+## 4. Conventions (shared by all modules)
 
-```powershell
-$server = "localhost"          # change to match your machine
-$user   = "sa"                 # or fitlife_app (after creating the login in 1.3; step 00 needs admin rights)
-$pass   = "<password>"
+- **Base URL:** `/api/v1`. The contract is the *FITLife API Contract Specification* in `docs/analysis and design/`; these helpers implement its conventions.
+- **Success:** `{ "data": ..., "meta": ... }` (`shared/response.js`).
+- **Error:** `{ "error": { "code", "message", "details"?, "requestId" } }`. Throw the helpers from `shared/errors.js` (`notFound()`, `forbidden()`, `conflict(code, msg)`, ...). `message` is `{ vi, en }` and the handler picks the language from `Accept-Language` (Vietnamese default). Codes are the ones in the contract (`VALIDATION_ERROR`, `DUPLICATE_VALUE`, `PT_SLOT_TAKEN`, ...). Anything unexpected becomes `INTERNAL_ERROR` (500); stack traces and SQL text are only logged, never sent.
+- **Status codes:** 400, 401, 403, 404, 409 (business rule / state), 422 (validation), 429, 500, 503, as in the contract.
+- **Lists:** `pageQuery` (page, pageSize ≤ 100), `offsetOf`, `buildMeta` in `shared/pagination.js`; `created(res, data, location)` sets the `Location` header.
+- **Validation:** `validate({ params, query, body })` with zod schemas (`middleware/validate.js`, errors become `details: [{ field, code, message }]`). Read parsed query values from `req.validatedQuery`.
 
-$files = "00_create_database.sql","01_create_tables.sql","02_integrity_rules.sql","03_create_views.sql","04_seed.sql"
-foreach ($f in $files) {
-    Write-Host "==> $f"
-    sqlcmd -S $server -U $user -P $pass -C -f 65001 -b -i $f
-    if ($LASTEXITCODE -ne 0) { Write-Host "Error in $f, stopping."; break }
-}
-```
+  ```js
+  router.post('/', validate({ body: z.object({ name: z.string().min(1) }) }), controller.create);
+  ```
+- **SQL:** always parameterised through `query(executor, text, params)` in `db/unitOfWork.js`; never concatenate strings.
+- **Transactions:** a service that changes several tables wraps the work in `withTransaction(async (tx) => { ... })` (it may run twice after a deadlock, so no outside side effects inside), passing `tx` to each repository call. Everything commits or rolls back together. Use `{ isolation: 'SERIALIZABLE' }` for booking-style checks.
+- **Database errors:** unique violations become `409 DUPLICATE_VALUE`, trigger/FK/CHECK violations `409 BUSINESS_RULE_VIOLATION`, deadlocks are retried once then `503 SERVICE_UNAVAILABLE` (`shared/dbErrors.js`). These are a safety net: services should check the rule first and return the specific contract code (e.g. `PT_SLOT_TAKEN`).
+- **Business rules the database cannot enforce** (see the end of `src/database/triggers/03-integrity-triggers.sql`) belong in the **service** layer, for example "no two time slots with the same start and end time".
+- The driver is configured with `enableArithAbort: true`, required by the indexed views.
 
-- `-f 65001`: read the files as UTF-8 (required so Vietnamese text is not corrupted).
-- `-b`: stop immediately on error.
+## 5. Security & logging
 
-**Option 2 – SSMS / Azure Data Studio.** Open and execute each file in order, 00 → 04. The files are saved as UTF-8; if Vietnamese text looks corrupted, reopen the file with UTF-8 encoding.
-
-### 1.5 Re-run / reset
-
-- Re-running **01** drops every table and all data. Afterwards 02, 03 and 04 must be run again.
-- `04_seed.sql` only runs on an empty database; if data already exists it stops with error 50100.
-- To rebuild from scratch: run 01 → 02 → 03 → 04.
-
-### 1.6 Verifying the seed
-
-The end of `04_seed.sql` contains verification SELECT statements. Expected results:
-
-| Check | Expected |
-|---|---|
-| 2026 cycle points (HoiVienID 1–4) | 138 / 40 / 21 / 122 |
-| Net salary of payroll 1–4 | 10,065,700 / 8,833,700 / 300,000 / 10,000,000 |
-| Commission reconciliation (`vw_BangLuong_DoiSoat`) | `ChenhLech = 0` for all 4 payrolls |
-| Amount due for HD1…HD7 | 8,845,200 / 2,322,000 / 5,940,000 / 4,374,000 / 307,800 / 13,273,200 / 162,000 |
-| Package status on 2026-11-04 | DK1 HetSoBuoi, DK2 HetHan, DK3 HetHan (see 1.8), DK4–DK7 ConHan |
-
-### 1.7 Derived attributes
-
-The following are **not stored as columns**; they are computed by views/functions in `03_create_views.sql`:
-
-| Attribute | View / function |
-|---|---|
-| Package status, sessions used/remaining | `fn_DangKyGoi_TrangThai(@Ngay)`, `vw_DangKyGoi_TrangThai` |
-| Invoice line amount, sales commission | `vw_ChiTietHoaDon` |
-| Subtotal, tier discount, amount due, loyalty points per invoice | `vw_HoaDon_TongTien` |
-| Cycle points and tier by points | `vw_HoiVien_DiemChuKy`, `vw_HoiVien_DiemChuKyHienTai` |
-| Net salary | `vw_BangLuong_ThucLanh` |
-| Check-in status, stock status | `vw_CheckIn_TrangThai`, `vw_TonKho_TrangThai` |
-| Commission/fee sources, payroll reconciliation | `vw_HoaHong_ChiTiet`, `vw_HoaHong_TheoThang`, `vw_BangLuong_DoiSoat` |
-
-### 1.8 Known notes
-
-- **Demo account password:** all 14 accounts in the seed use the password `abc123` (stored as bcrypt). For development only; it is unrelated to the SQL Server password.
-- **`BANGLUONG.TongHoaHong`** is a value fixed when payroll is calculated. It is written by the service and never entered by hand. A payroll with status `DaThanhToan` cannot be modified (a trigger blocks it). Use `vw_BangLuong_DoiSoat` to compare it with the source data.
-- **Spa ticket:** `SoBuoiDaDung` only counts completed PT appointments, so a Spa ticket is either `ConHan` or `HetHan`. Package DK3 is `HetSoBuoi` in the Mock Data but the seed yields `HetHan`.
-- **Month of PT/Yoga commission** is taken from `NgayHen`/`NgayHoc`, since there is no confirmation-timestamp column.
-- **Rules left to the service layer** (cannot be expressed with CHECK/triggers): Yoga class capacity, overlapping time slots, work-schedule dates falling within the assignment period, a branch manager being assigned to that branch, and updating `SoLuongTon` together with writing `GIAODICHKHO`. The full list is at the end of `02_integrity_rules.sql`.
-- **`ARITHABORT ON`:** every session that writes to tables with indexed views must have `ARITHABORT ON`. With the `mssql`/`tedious` driver, set `enableArithAbort: true`.
-
-## 2. Backend
-
-*To be added in Task B (project structure, environment variables, running locally, health check).*
+- `helmet` security headers, CORS limited to `CORS_ORIGINS`, JSON body limit 1 MB, a general rate limit of 300 requests/minute per IP, and `X-Powered-By` disabled.
+- Structured logs with `pino` (pretty in development, JSON in production). Every request gets an `X-Request-Id`, which is also returned in error bodies. The `Authorization` header and password fields are redacted.
+- Authentication (JWT), RBAC and branch scope are added in the identity module task.

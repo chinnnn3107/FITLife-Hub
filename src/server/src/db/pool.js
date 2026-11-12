@@ -1,6 +1,6 @@
 'use strict';
 const sql = require('mssql');
-const env = require('./env');
+const env = require('../config/env');
 const logger = require('../shared/logger');
 
 let pool = null;
@@ -21,8 +21,10 @@ function buildConfig() {
       encrypt: d.encrypt,
       trustServerCertificate: d.trustServerCertificate,
       instanceName: d.instanceName,
-      // Required by the indexed views used against double booking (see database/02_integrity_rules.sql)
+      // Required by the indexed views used against double booking (see src/database/schema/02-unique-indexed-views.sql)
       enableArithAbort: true,
+      // The database stores local (Asia/Ho_Chi_Minh) times; do not shift them to UTC.
+      useUTC: false,
     },
   };
 }

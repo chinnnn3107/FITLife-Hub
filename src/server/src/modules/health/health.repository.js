@@ -1,5 +1,5 @@
 'use strict';
-const { query } = require('../../shared/unitOfWork');
+const { query } = require('../../db/unitOfWork');
 
 async function ping() {
   const r = await query(null, 'SELECT DB_NAME() AS databaseName, SYSDATETIME() AS serverTime');

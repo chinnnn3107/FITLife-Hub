@@ -1,6 +1,6 @@
 -- =========================================================================
--- FITLife | 03_create_views.sql
--- Thuoc tinh dan xuat -> view / function (khong luu cot). Chay SAU 01 va 02.
+-- FITLife | views/04-derived-views.sql
+-- Thuoc tinh dan xuat -> view / function (khong luu cot). Chay SAU schema/ va triggers/.
 -- Chay lai nhieu lan duoc (CREATE OR ALTER).
 --
 -- Price dinh can xac nhan voi Dat (tai chinh):
@@ -40,7 +40,7 @@ RETURN
                 WHEN @AsOfDate > d.EndDate THEN 'Expired'
                 ELSE 'Valid' END AS Status
     FROM dbo.SUBSCRIPTION d
-    JOIN dbo.INVOICELINE ct ON ct.InvoiceID = d.InvoiceID AND ct.LineID = d.LineID
+    JOIN dbo.INVOICE_LINE ct ON ct.InvoiceID = d.InvoiceID AND ct.LineID = d.LineID
     JOIN dbo.PACKAGE g ON g.PackageID = ct.PackageID
 );
 GO
@@ -62,7 +62,7 @@ SELECT ct.InvoiceID,
        ct.SalesCommissionRateApplied,
        CAST(ct.Quantity AS BIGINT) * ct.UnitPriceAtSale                                                                   AS LineTotal,
        CAST(ROUND(CAST(ct.Quantity AS BIGINT) * ct.UnitPriceAtSale * ct.SalesCommissionRateApplied / 100.0, 0) AS BIGINT) AS SalesCommission
-FROM dbo.INVOICELINE ct;
+FROM dbo.INVOICE_LINE ct;
 GO
 
 -- -------------------------------------------------------------------------
@@ -73,8 +73,8 @@ CREATE OR ALTER VIEW dbo.vw_Invoice_Totals AS
 SELECT h.InvoiceID,
        h.MemberID,
        h.BranchID,
-       h.IssuedByID,
-       h.SoldByID,
+       h.CreatedByID,
+       h.SellerID,
        h.TierID,
        h.TierDiscountPercent,
        h.VatPercent,
@@ -88,7 +88,7 @@ SELECT h.InvoiceID,
 FROM dbo.INVOICE h
 CROSS APPLY (
     SELECT ISNULL(SUM(CAST(ct.Quantity AS BIGINT) * ct.UnitPriceAtSale), 0) AS Subtotal
-    FROM dbo.INVOICELINE ct
+    FROM dbo.INVOICE_LINE ct
     WHERE ct.InvoiceID = h.InvoiceID
 ) t
 CROSS APPLY (
@@ -120,7 +120,7 @@ FROM dbo.MEMBER hv
 LEFT JOIN dbo.vw_Member_CyclePoints d ON d.MemberID = hv.MemberID AND d.CycleYear = YEAR(GETDATE())
 OUTER APPLY (
     SELECT TOP 1 h.TierID, h.TierName
-    FROM dbo.MEMBERTIER h
+    FROM dbo.MEMBER_TIER h
     WHERE h.MinCyclePoints <= ISNULL(d.CyclePoints, 0)
     ORDER BY h.MinCyclePoints DESC
 ) hd;
@@ -154,7 +154,7 @@ SELECT c.CheckInID,
        c.CheckInTime,
        c.CheckOutTime,
        CASE WHEN c.CheckOutTime IS NULL THEN 'InGym' ELSE 'CheckedOut' END AS Status
-FROM dbo.CHECKIN c;
+FROM dbo.CHECK_IN c;
 GO
 
 CREATE OR ALTER VIEW dbo.vw_Stock_Status AS
@@ -164,7 +164,7 @@ SELECT t.BranchID,
        t.MinimumQuantity,
        CASE WHEN t.QuantityOnHand > 0 THEN 'InStock' ELSE 'OutOfStock' END AS Status,   -- STK-01
        CASE WHEN t.QuantityOnHand <= t.MinimumQuantity THEN 1 ELSE 0 END AS NeedsRestock   -- canh bao nhap them
-FROM dbo.BRANCHSTOCK t;
+FROM dbo.BRANCH_STOCK t;
 GO
 
 -- -------------------------------------------------------------------------
@@ -175,7 +175,7 @@ GO
 -- -------------------------------------------------------------------------
 CREATE OR ALTER VIEW dbo.vw_Commission_Detail AS
 -- a) Hoa hong ban hang: nhan vien ban cua hoa don, chi nhanh lap hoa don
-SELECT h.SoldByID AS EmployeeID,
+SELECT h.SellerID AS EmployeeID,
        h.BranchID,
        RIGHT('0' + CAST(MONTH(h.PaymentDate) AS VARCHAR(2)), 2) + '/' + CAST(YEAR(h.PaymentDate) AS VARCHAR(4)) AS PayMonth,
        'Sales'                                                                                                  AS CommissionType,
@@ -184,30 +184,30 @@ FROM dbo.vw_InvoiceLine v
 JOIN dbo.INVOICE h ON h.InvoiceID = v.InvoiceID
 UNION ALL
 -- b) Hoa hong buoi PT: (don gia dong goi PT / so buoi) x ty le PTCommission hieu luc ngay hen
-SELECT pc.AssignedPTID,
+SELECT pc.TrainerID,
        l.BranchID,
        RIGHT('0' + CAST(MONTH(l.AppointmentDate) AS VARCHAR(2)), 2) + '/' + CAST(YEAR(l.AppointmentDate) AS VARCHAR(4)),
        'PT',
        CAST(ROUND(CAST(ct.UnitPriceAtSale AS DECIMAL(18,2)) / dk.TotalSessions * tt.Value / 100.0, 0) AS BIGINT)
-FROM dbo.PTAPPOINTMENT l
-JOIN dbo.PTASSIGNMENT pc    ON pc.PTAssignmentID = l.PTAssignmentID
+FROM dbo.PT_APPOINTMENT l
+JOIN dbo.PT_ASSIGNMENT pc    ON pc.PTAssignmentID = l.PTAssignmentID
 JOIN dbo.SUBSCRIPTION dk     ON dk.SubscriptionID = pc.SubscriptionID
-JOIN dbo.INVOICELINE ct ON ct.InvoiceID = dk.InvoiceID AND ct.LineID = dk.LineID
-JOIN dbo.AGREEMENT tt ON tt.EmployeeID = pc.AssignedPTID
+JOIN dbo.INVOICE_LINE ct ON ct.InvoiceID = dk.InvoiceID AND ct.LineID = dk.LineID
+JOIN dbo.AGREEMENT tt ON tt.EmployeeID = pc.TrainerID
                              AND tt.AgreementType = 'PTCommission'
                              AND CAST(l.AppointmentDate AS DATE) >= tt.EffectiveFrom
                              AND (tt.EffectiveTo IS NULL OR CAST(l.AppointmentDate AS DATE) <= tt.EffectiveTo)
 WHERE l.Status = 'Completed'
 UNION ALL
 -- c) Weekday lao Yoga: khoan co dinh theo thoa thuan YogaFee hieu luc ngay hoc
-SELECT b.InstructorID,
+SELECT b.CoachID,
        ly.BranchID,
        RIGHT('0' + CAST(MONTH(b.SessionDate) AS VARCHAR(2)), 2) + '/' + CAST(YEAR(b.SessionDate) AS VARCHAR(4)),
        'Yoga',
        CAST(ROUND(tt.Value, 0) AS BIGINT)
-FROM dbo.YOGASESSION b
-JOIN dbo.YOGACLASSSCHEDULE ly ON ly.YogaClassScheduleID = b.YogaClassScheduleID
-JOIN dbo.AGREEMENT tt ON tt.EmployeeID = b.InstructorID
+FROM dbo.YOGA_SESSION b
+JOIN dbo.YOGA_CLASS_SCHEDULE ly ON ly.YogaClassScheduleID = b.YogaClassScheduleID
+JOIN dbo.AGREEMENT tt ON tt.EmployeeID = b.CoachID
                              AND tt.AgreementType = 'YogaFee'
                              AND b.SessionDate >= tt.EffectiveFrom
                              AND (tt.EffectiveTo IS NULL OR b.SessionDate <= tt.EffectiveTo)
@@ -238,12 +238,12 @@ SELECT d.SubscriptionID,
        ISNULL(u.CompletedAppointments, 0)                  AS CompletedAppointments,
        d.UsedSessions - ISNULL(u.CompletedAppointments, 0) AS Difference
 FROM dbo.SUBSCRIPTION d
-JOIN dbo.INVOICELINE ct ON ct.InvoiceID = d.InvoiceID AND ct.LineID = d.LineID
+JOIN dbo.INVOICE_LINE ct ON ct.InvoiceID = d.InvoiceID AND ct.LineID = d.LineID
 JOIN dbo.PACKAGE g ON g.PackageID = ct.PackageID AND g.ServiceType = 'PT'
 OUTER APPLY (
     SELECT COUNT(*) AS CompletedAppointments
-    FROM dbo.PTAPPOINTMENT l
-    JOIN dbo.PTASSIGNMENT pc ON pc.PTAssignmentID = l.PTAssignmentID
+    FROM dbo.PT_APPOINTMENT l
+    JOIN dbo.PT_ASSIGNMENT pc ON pc.PTAssignmentID = l.PTAssignmentID
     WHERE pc.SubscriptionID = d.SubscriptionID AND l.Status = 'Completed'
 ) u;
 GO

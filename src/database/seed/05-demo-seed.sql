@@ -1,11 +1,11 @@
 ﻿-- =========================================================================
--- FITLife | 04_seed.sql  (nguon: FITLife_Mock_Data.md, snapshot 2026-11-04)
--- Chay SAU 01, 02, 03 tren CSDL RONG (chay lai 01 de reset truoc khi seed lai).
+-- FITLife | seed/05-demo-seed.sql  (nguon: FITLife_Mock_Data.md, snapshot 2026-11-04)
+-- Chay SAU schema/, triggers/, views/ tren CSDL RONG (chay lai tu schema/01 de reset truoc khi seed lai).
 -- Quy uoc: ID dang chu trong tai lieu -> so nguyen (CN01 -> 1, HD006 -> 6, Invoice/Detail HD006/2 -> 6, 2),
 --          giu nguyen ID bang IDENTITY_INSERT.
 -- Cot dan xuat khong seed: CurrentCyclePoints, Status goi, LineTotal, SalesCommission,
 --          (UsedSessions la cot LUU tu ver 1.3 nen duoc seed: DK1 = 10, DK3 = 1 (ve Spa), DK7 = 2)
---          Totals*, PointsEarned, NetPay, SessionCommission (xem file 03 va phan kiem tra o cuoi).
+--          Totals*, PointsEarned, NetPay, SessionCommission (xem views/04 va phan kiem tra o cuoi).
 -- Mat khau demo cua MOI tai khoan: abc123 (bcrypt, chi dung cho moi truong dev).
 -- =========================================================================
 USE FITLifeDB;
@@ -22,7 +22,7 @@ GO
 
 -- Guard va seed nam trong CUNG batch (khong co GO o giua) de THROW dung ca script khi CSDL da co du lieu.
 IF EXISTS (SELECT 1 FROM dbo.ACCOUNT)
-    THROW 50100, 'The database already contains data. Re-run 01_create_tables.sql (and 02, 03) to reset before seeding.', 1;
+    THROW 50100, 'The database already contains data. Run src/database/run-all.ps1 to rebuild the database before seeding.', 1;
 
 BEGIN TRANSACTION;
 
@@ -67,9 +67,9 @@ INSERT INTO dbo.BRANCH (BranchID, BranchName, Phone, Address, OpenTime, CloseTim
 (2, N'FITLife Thu Duc'   , '028 3896 2002', N'45 Vo Van Ngan Street, Thu Duc City, Ho Chi Minh City'        , '06:00', '22:00', 250, 'Active', 9);
 SET IDENTITY_INSERT dbo.BRANCH OFF;
 
--- 4. BRANCHASSIGNMENT
-SET IDENTITY_INSERT dbo.BRANCHASSIGNMENT ON;
-INSERT INTO dbo.BRANCHASSIGNMENT (BranchAssignmentID, EmployeeID, BranchID, StartDate, EndDate) VALUES
+-- 4. BRANCH_ASSIGNMENT
+SET IDENTITY_INSERT dbo.BRANCH_ASSIGNMENT ON;
+INSERT INTO dbo.BRANCH_ASSIGNMENT (BranchAssignmentID, EmployeeID, BranchID, StartDate, EndDate) VALUES
 ( 1,  1, 1, '2024-03-01', NULL),
 ( 2,  2, 1, '2025-01-06', NULL),
 ( 3,  3, 1, '2024-08-15', '2026-09-30'),
@@ -81,7 +81,7 @@ INSERT INTO dbo.BRANCHASSIGNMENT (BranchAssignmentID, EmployeeID, BranchID, Star
 ( 9,  8, 2, '2025-06-01', '2026-10-15'),
 (10,  9, 2, '2024-05-01', NULL),
 (11, 10, 2, '2025-09-01', NULL);
-SET IDENTITY_INSERT dbo.BRANCHASSIGNMENT OFF;
+SET IDENTITY_INSERT dbo.BRANCH_ASSIGNMENT OFF;
 
 -- 5. AMENITY, BRANCH_AMENITY
 SET IDENTITY_INSERT dbo.AMENITY ON;
@@ -96,25 +96,25 @@ INSERT INTO dbo.BRANCH_AMENITY (BranchID, AmenityID) VALUES
 (1, 1), (1, 2), (1, 3),
 (2, 1), (2, 3), (2, 4);
 
--- 6. TIMESLOT (IsCounted: Co = 1, Khong = 0)
-SET IDENTITY_INSERT dbo.TIMESLOT ON;
-INSERT INTO dbo.TIMESLOT (TimeSlotID, IsCounted, StartTime, EndTime) VALUES
+-- 6. TIME_SLOT (IsCounted: Co = 1, Khong = 0)
+SET IDENTITY_INSERT dbo.TIME_SLOT ON;
+INSERT INTO dbo.TIME_SLOT (TimeSlotID, IsCounted, StartTime, EndTime) VALUES
 (1, 1, '06:00', '09:00'),
 (2, 1, '09:00', '12:00'),
 (3, 1, '12:00', '17:00'),
 (4, 1, '17:00', '20:00'),
 (5, 0, '20:00', '22:00');
-SET IDENTITY_INSERT dbo.TIMESLOT OFF;
+SET IDENTITY_INSERT dbo.TIME_SLOT OFF;
 
--- 7. WORKSCHEDULE
-SET IDENTITY_INSERT dbo.WORKSCHEDULE ON;
-INSERT INTO dbo.WORKSCHEDULE (WorkScheduleID, BranchAssignmentID, TimeSlotID, WorkDate, Status) VALUES
+-- 7. WORK_SCHEDULE
+SET IDENTITY_INSERT dbo.WORK_SCHEDULE ON;
+INSERT INTO dbo.WORK_SCHEDULE (WorkScheduleID, BranchAssignmentID, TimeSlotID, WorkDate, Status) VALUES
 (1,  2, 1, '2026-11-03', 'Completed'),
 (2,  6, 4, '2026-11-03', 'Absent'),
 (3,  8, 4, '2026-11-04', 'Scheduled'),
 (4,  4, 4, '2026-11-06', 'Scheduled'),
 (5, 11, 3, '2026-11-04', 'Cancelled');
-SET IDENTITY_INSERT dbo.WORKSCHEDULE OFF;
+SET IDENTITY_INSERT dbo.WORK_SCHEDULE OFF;
 
 -- 8. AGREEMENT
 SET IDENTITY_INSERT dbo.AGREEMENT ON;
@@ -134,13 +134,13 @@ INSERT INTO dbo.AGREEMENT (AgreementID, EmployeeID, AgreementType, Value, Effect
 (13, 10, 'Salary'      ,  7000000, '2025-09-01', NULL);
 SET IDENTITY_INSERT dbo.AGREEMENT OFF;
 
--- 9. MEMBERTIER, MEMBER
-SET IDENTITY_INSERT dbo.MEMBERTIER ON;
-INSERT INTO dbo.MEMBERTIER (TierID, TierName, TierRank, MinCyclePoints, DiscountPercent) VALUES
+-- 9. MEMBER_TIER, MEMBER
+SET IDENTITY_INSERT dbo.MEMBER_TIER ON;
+INSERT INTO dbo.MEMBER_TIER (TierID, TierName, TierRank, MinCyclePoints, DiscountPercent) VALUES
 (1, 'Silver'  , 1,   0,  0),
 (2, 'Gold'    , 2, 100,  5),
 (3, 'Platinum', 3, 300, 10);
-SET IDENTITY_INSERT dbo.MEMBERTIER OFF;
+SET IDENTITY_INSERT dbo.MEMBER_TIER OFF;
 
 SET IDENTITY_INSERT dbo.MEMBER ON;
 INSERT INTO dbo.MEMBER (MemberID, AccountID, TierID, FullName, Phone, NationalID, PhotoUrl, Gender, DateOfBirth, RegisteredDate, TierUpdatedDate) VALUES
@@ -150,14 +150,14 @@ INSERT INTO dbo.MEMBER (MemberID, AccountID, TierID, FullName, Phone, NationalID
 (4, 14, 2, N'Mia Palmer'    , '0933456789', '079303007890', '/uploads/members/M004.jpg', 'Female', '2003-06-30', '2026-09-20', '2026-09-20');
 SET IDENTITY_INSERT dbo.MEMBER OFF;
 
--- 10. CHECKIN (CI004 dang mo)
-SET IDENTITY_INSERT dbo.CHECKIN ON;
-INSERT INTO dbo.CHECKIN (CheckInID, MemberID, BranchID, CheckInTime, CheckOutTime) VALUES
+-- 10. CHECK_IN (CI004 dang mo)
+SET IDENTITY_INSERT dbo.CHECK_IN ON;
+INSERT INTO dbo.CHECK_IN (CheckInID, MemberID, BranchID, CheckInTime, CheckOutTime) VALUES
 (1, 1, 1, '2026-11-02T17:45:00', '2026-11-02T19:10:00'),
 (2, 2, 1, '2026-11-03T06:05:00', '2026-11-03T07:30:00'),
 (3, 4, 2, '2026-11-03T18:00:00', '2026-11-03T19:30:00'),
 (4, 1, 2, '2026-11-04T18:20:00', NULL);
-SET IDENTITY_INSERT dbo.CHECKIN OFF;
+SET IDENTITY_INSERT dbo.CHECK_IN OFF;
 
 -- 11. PACKAGE
 SET IDENTITY_INSERT dbo.PACKAGE ON;
@@ -170,7 +170,7 @@ INSERT INTO dbo.PACKAGE (PackageID, PackageName, ServiceType, DurationMonths, To
 (6, N'Gym 6 Months'           , 'Gym' ,    6, NULL, 3200000, 5, 'Discontinued', N'No longer sold'                           , '/uploads/packages/P06.jpg');
 SET IDENTITY_INSERT dbo.PACKAGE OFF;
 
--- 12. PRODUCT, PRODUCTVARIANT
+-- 12. PRODUCT, PRODUCT_VARIANT
 SET IDENTITY_INSERT dbo.PRODUCT ON;
 INSERT INTO dbo.PRODUCT (ProductID, ProductName, ProductType, SalesCommissionRate, Description) VALUES
 (1, N'Dymatize ISO 100 Hydrolyzed', 'WheyProtein', 3, N'Hydrolyzed whey isolate, 25 g protein per serving'),
@@ -178,19 +178,19 @@ INSERT INTO dbo.PRODUCT (ProductID, ProductName, ProductType, SalesCommissionRat
 (3, N'TPE Yoga Mat'               , 'YogaMat'    , 2, N'Double-sided non-slip mat');
 SET IDENTITY_INSERT dbo.PRODUCT OFF;
 
-SET IDENTITY_INSERT dbo.PRODUCTVARIANT ON;
-INSERT INTO dbo.PRODUCTVARIANT (VariantID, ProductID, Size, Flavour, Colour, Price, ImageUrl, Status) VALUES
+SET IDENTITY_INSERT dbo.PRODUCT_VARIANT ON;
+INSERT INTO dbo.PRODUCT_VARIANT (VariantID, ProductID, Size, Flavour, Colour, Price, ImageUrl, Status) VALUES
 (1, 1, '3lbs', 'Gourmet Chocolate', NULL    , 2790000, '/uploads/products/V01.jpg', 'OnSale'),
 (2, 1, '3lbs', 'Gourmet Vanilla'  , NULL    , 2790000, '/uploads/products/V02.jpg', 'OnSale'),
 (3, 1, '5lbs', 'Gourmet Chocolate', NULL    , 4190000, '/uploads/products/V03.jpg', 'OnSale'),
 (4, 1, '5lbs', 'Gourmet Vanilla'  , NULL    , 4190000, '/uploads/products/V04.jpg', 'Discontinued'),
 (5, 2, '1L'  , NULL               , 'Black' ,  150000, '/uploads/products/V05.jpg', 'OnSale'),
 (6, 3, '6mm' , NULL               , 'Purple',  450000, '/uploads/products/V06.jpg', 'OnSale');
-SET IDENTITY_INSERT dbo.PRODUCTVARIANT OFF;
+SET IDENTITY_INSERT dbo.PRODUCT_VARIANT OFF;
 
 -- 13. INVOICE (HD007 = khach vang lai: MemberID, TierID NULL)
 SET IDENTITY_INSERT dbo.INVOICE ON;
-INSERT INTO dbo.INVOICE (InvoiceID, MemberID, BranchID, IssuedByID, SoldByID, TierID, TierDiscountPercent, VatPercent, PaymentDate, PaymentMethod) VALUES
+INSERT INTO dbo.INVOICE (InvoiceID, MemberID, BranchID, CreatedByID, SellerID, TierID, TierDiscountPercent, VatPercent, PaymentDate, PaymentMethod) VALUES
 (1,    1, 1, 2, 3,    1, 0, 8, '2026-01-10T10:15:00', 'Card'),
 (2,    3, 2, 7, 7,    1, 0, 8, '2026-03-05T18:40:00', 'VNPay'),
 (3,    1, 1, 2, 5,    1, 0, 8, '2026-06-15T19:05:00', 'VNPay'),
@@ -200,8 +200,8 @@ INSERT INTO dbo.INVOICE (InvoiceID, MemberID, BranchID, IssuedByID, SoldByID, Ti
 (7, NULL, 2, 7, 7, NULL, 0, 8, '2026-10-12T08:10:00', 'Cash');
 SET IDENTITY_INSERT dbo.INVOICE OFF;
 
--- 14. INVOICELINE (khoa gia ghep: khong co IDENTITY)
-INSERT INTO dbo.INVOICELINE (InvoiceID, LineID, PackageID, VariantID, Quantity, UnitPriceAtSale, SalesCommissionRateApplied) VALUES
+-- 14. INVOICE_LINE (khoa gia ghep: khong co IDENTITY)
+INSERT INTO dbo.INVOICE_LINE (InvoiceID, LineID, PackageID, VariantID, Quantity, UnitPriceAtSale, SalesCommissionRateApplied) VALUES
 (1, 1,    4, NULL, 1, 4000000, 8),
 (1, 2, NULL,    3, 1, 4190000, 3),
 (2, 1,    1, NULL, 1, 1800000, 5),
@@ -227,8 +227,8 @@ INSERT INTO dbo.SUBSCRIPTION (SubscriptionID, MemberID, InvoiceID, LineID, Start
 (7, 4, 6, 2, '2026-09-20', '2027-03-19',   10,    2);
 SET IDENTITY_INSERT dbo.SUBSCRIPTION OFF;
 
--- 16. BRANCHSTOCK (ton hien tai, sau moi giao dich) va STOCKTRANSACTION
-INSERT INTO dbo.BRANCHSTOCK (BranchID, VariantID, QuantityOnHand, MinimumQuantity) VALUES
+-- 16. BRANCH_STOCK (ton hien tai, sau moi giao dich) va STOCK_TRANSACTION
+INSERT INTO dbo.BRANCH_STOCK (BranchID, VariantID, QuantityOnHand, MinimumQuantity) VALUES
 (1, 1, 20,  5),
 (1, 3,  7,  3),
 (1, 5, 46, 10),
@@ -236,8 +236,8 @@ INSERT INTO dbo.BRANCHSTOCK (BranchID, VariantID, QuantityOnHand, MinimumQuantit
 (2, 1, 11,  5),
 (2, 5, 29, 10);
 
-SET IDENTITY_INSERT dbo.STOCKTRANSACTION ON;
-INSERT INTO dbo.STOCKTRANSACTION (StockTransactionID, BranchID, VariantID, EmployeeID, InvoiceID, LineID, Quantity, TransactionType, TransactionTime) VALUES
+SET IDENTITY_INSERT dbo.STOCK_TRANSACTION ON;
+INSERT INTO dbo.STOCK_TRANSACTION (StockTransactionID, BranchID, VariantID, EmployeeID, InvoiceID, LineID, Quantity, TransactionType, TransactionTime) VALUES
 ( 1, 1, 3, 2, NULL, NULL,  8, 'StockIn' , '2026-01-05T09:00:00'),
 ( 2, 1, 3, 2,    1,    2,  1, 'StockOut', '2026-01-10T10:15:00'),
 ( 3, 1, 6, 2, NULL, NULL,  1, 'StockIn' , '2026-07-20T09:00:00'),
@@ -249,23 +249,23 @@ INSERT INTO dbo.STOCKTRANSACTION (StockTransactionID, BranchID, VariantID, Emplo
 ( 9, 2, 5, 7, NULL, NULL, 30, 'StockIn' , '2026-10-01T09:00:00'),
 (10, 2, 5, 7,    7,    1,  1, 'StockOut', '2026-10-12T08:10:00'),
 (11, 1, 1, 2, NULL, NULL, 20, 'StockIn' , '2026-10-20T09:00:00');
-SET IDENTITY_INSERT dbo.STOCKTRANSACTION OFF;
+SET IDENTITY_INSERT dbo.STOCK_TRANSACTION OFF;
 
--- 17. PTASSIGNMENT
-SET IDENTITY_INSERT dbo.PTASSIGNMENT ON;
-INSERT INTO dbo.PTASSIGNMENT (PTAssignmentID, SubscriptionID, AssignedPTID, StartDate, EndDate) VALUES
+-- 17. PT_ASSIGNMENT
+SET IDENTITY_INSERT dbo.PT_ASSIGNMENT ON;
+INSERT INTO dbo.PT_ASSIGNMENT (PTAssignmentID, SubscriptionID, TrainerID, StartDate, EndDate) VALUES
 (1, 1, 3, '2026-01-10', '2026-07-09'),
 (2, 7, 8, '2026-09-20', '2026-10-15'),
 (3, 7, 3, '2026-10-16', NULL);
-SET IDENTITY_INSERT dbo.PTASSIGNMENT OFF;
+SET IDENTITY_INSERT dbo.PT_ASSIGNMENT OFF;
 
--- 18. PTAPPOINTMENT
+-- 18. PT_APPOINTMENT
 -- Tai lieu chi ghi ngay hen + khung gio; AppointmentDate duoc dat = gio bat dau khung gio (KG04 = 17:00).
 -- (LH007 dat ngay 02/04 de thang 01/2026 chi co 1 buoi Completed -> hoa hong khop PAYROLL 1.)
 -- LH007..LH015: 9 buoi Completed bo sung cho DK001 (tai lieu ghi "DK001's other completed sessions are omitted"),
 --   de so lich hen Completed cua DK1 = 10 khop UsedSessions da seed (xem vw_Subscription_UsedSessionsCheck). Xoa neu khong can.
-SET IDENTITY_INSERT dbo.PTAPPOINTMENT ON;
-INSERT INTO dbo.PTAPPOINTMENT (AppointmentID, PTAssignmentID, BranchID, TimeSlotID, AppointmentDate, Status, Note, CancelledBy, CancelReason, CancelledAt) VALUES
+SET IDENTITY_INSERT dbo.PT_APPOINTMENT ON;
+INSERT INTO dbo.PT_APPOINTMENT (AppointmentID, PTAssignmentID, BranchID, TimeSlotID, AppointmentDate, Status, Note, CancelledBy, CancelReason, CancelledAt) VALUES
 ( 1, 1, 1, 4, '2026-01-15T17:00:00', 'Completed', NULL                            , NULL    , NULL                      , NULL),
 ( 2, 1, 1, 4, '2026-01-22T17:00:00', 'Cancelled', NULL                            , 'Member', N'Away on a business trip', '2026-01-21T20:30:00'),
 ( 3, 2, 2, 4, '2026-09-25T17:00:00', 'Completed', NULL                            , NULL    , NULL                      , NULL),
@@ -281,7 +281,7 @@ INSERT INTO dbo.PTAPPOINTMENT (AppointmentID, PTAssignmentID, BranchID, TimeSlot
 (13, 1, 1, 4, '2026-03-12T17:00:00', 'Completed', NULL                            , NULL    , NULL                      , NULL),
 (14, 1, 1, 4, '2026-03-19T17:00:00', 'Completed', NULL                            , NULL    , NULL                      , NULL),
 (15, 1, 1, 4, '2026-03-26T17:00:00', 'Completed', NULL                            , NULL    , NULL                      , NULL);
-SET IDENTITY_INSERT dbo.PTAPPOINTMENT OFF;
+SET IDENTITY_INSERT dbo.PT_APPOINTMENT OFF;
 
 -- 19. FEEDBACK
 INSERT INTO dbo.FEEDBACK (AppointmentID, Rating, RatedDate, Comment) VALUES
@@ -289,32 +289,32 @@ INSERT INTO dbo.FEEDBACK (AppointmentID, Rating, RatedDate, Comment) VALUES
 (3, 4, '2026-09-26T00:00:00', NULL);
 
 -- 20. YOGA
-SET IDENTITY_INSERT dbo.YOGACLASS ON;
-INSERT INTO dbo.YOGACLASS (YogaClassID, ClassName, Level) VALUES
+SET IDENTITY_INSERT dbo.YOGA_CLASS ON;
+INSERT INTO dbo.YOGA_CLASS (YogaClassID, ClassName, Level) VALUES
 (1, N'Hatha Basics', 'Beginner'),
 (2, N'Vinyasa Flow', 'Intermediate');
-SET IDENTITY_INSERT dbo.YOGACLASS OFF;
+SET IDENTITY_INSERT dbo.YOGA_CLASS OFF;
 
 -- DayOfWeek: 3 = Weekday Ba, 5 = Weekday Year
-SET IDENTITY_INSERT dbo.YOGACLASSSCHEDULE ON;
-INSERT INTO dbo.YOGACLASSSCHEDULE (YogaClassScheduleID, YogaClassID, BranchID, TimeSlotID, DayOfWeek, Capacity) VALUES
+SET IDENTITY_INSERT dbo.YOGA_CLASS_SCHEDULE ON;
+INSERT INTO dbo.YOGA_CLASS_SCHEDULE (YogaClassScheduleID, YogaClassID, BranchID, TimeSlotID, DayOfWeek, Capacity) VALUES
 (1, 1, 1, 1, 3, 20),
 (2, 2, 1, 4, 5, 15);
-SET IDENTITY_INSERT dbo.YOGACLASSSCHEDULE OFF;
+SET IDENTITY_INSERT dbo.YOGA_CLASS_SCHEDULE OFF;
 
-SET IDENTITY_INSERT dbo.YOGASESSION ON;
-INSERT INTO dbo.YOGASESSION (YogaSessionID, YogaClassScheduleID, InstructorID, SessionDate, Status) VALUES
+SET IDENTITY_INSERT dbo.YOGA_SESSION ON;
+INSERT INTO dbo.YOGA_SESSION (YogaSessionID, YogaClassScheduleID, CoachID, SessionDate, Status) VALUES
 (1, 1, 4, '2026-10-27', 'Completed'),
 (2, 1, 4, '2026-11-03', 'Completed'),
 (3, 2, 4, '2026-11-05', 'Scheduled');
-SET IDENTITY_INSERT dbo.YOGASESSION OFF;
+SET IDENTITY_INSERT dbo.YOGA_SESSION OFF;
 
-SET IDENTITY_INSERT dbo.YOGAPARTICIPATION ON;
-INSERT INTO dbo.YOGAPARTICIPATION (ParticipationID, YogaSessionID, SubscriptionID, Status) VALUES
+SET IDENTITY_INSERT dbo.YOGA_PARTICIPATION ON;
+INSERT INTO dbo.YOGA_PARTICIPATION (ParticipationID, YogaSessionID, SubscriptionID, Status) VALUES
 (1, 1, 5, 'Registered'),
 (2, 2, 5, 'Cancelled'),
 (3, 3, 5, 'Registered');
-SET IDENTITY_INSERT dbo.YOGAPARTICIPATION OFF;
+SET IDENTITY_INSERT dbo.YOGA_PARTICIPATION OFF;
 
 -- 21. PAYROLL (PayMonth dang MM/YYYY nhu tai lieu)
 SET IDENTITY_INSERT dbo.PAYROLL ON;
@@ -325,13 +325,13 @@ INSERT INTO dbo.PAYROLL (PayrollID, EmployeeID, BranchID, PayMonth, BaseSalary, 
 (4, 3, 2, '10/2026', 10000000,      0, 500000, 500000, NULL        , 'Draft');
 SET IDENTITY_INSERT dbo.PAYROLL OFF;
 
--- 22. OCCUPANCYSTAT, DAILYBRANCHREVENUE
-INSERT INTO dbo.OCCUPANCYSTAT (BranchID, TimeSlotID, StatDate, PeakCount, OccupancyRate) VALUES
+-- 22. OCCUPANCY_STAT, DAILY_BRANCH_REVENUE
+INSERT INTO dbo.OCCUPANCY_STAT (BranchID, TimeSlotID, StatDate, PeakCount, OccupancyRate) VALUES
 (1, 4, '2026-11-02', 152, 50.67),
 (1, 1, '2026-11-03',  64, 21.33),
 (2, 4, '2026-11-03', 188, 75.20);
 
-INSERT INTO dbo.DAILYBRANCHREVENUE (BranchID, RevenueDate, TotalRevenue, InvoiceCount, UpdatedAt) VALUES
+INSERT INTO dbo.DAILY_BRANCH_REVENUE (BranchID, RevenueDate, TotalRevenue, InvoiceCount, UpdatedAt) VALUES
 (1, '2026-01-10',  8190000, 1, '2026-01-10T10:15:00'),
 (2, '2026-03-05',  2150000, 1, '2026-03-05T18:40:00'),
 (1, '2026-06-15',  5500000, 1, '2026-06-15T19:05:00'),

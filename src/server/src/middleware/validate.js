@@ -1,14 +1,23 @@
 'use strict';
-const { validation } = require('./errors');
+const { validation } = require('../shared/errors');
+
+const CODE_BY_ZOD = {
+  invalid_type: 'INVALID_TYPE',
+  invalid_format: 'INVALID_FORMAT',
+  too_small: 'OUT_OF_RANGE',
+  too_big: 'OUT_OF_RANGE',
+  invalid_value: 'INVALID_VALUE',
+};
 
 /**
  * validate({ params, query, body }) -> middleware. Each value is a zod schema.
  * Parsed (coerced, unknown keys stripped) values replace req.params and req.body;
- * the parsed query is placed in req.validatedQuery (Express 5 makes req.query read-only).
+ * the parsed query goes to req.validatedQuery (Express 5 makes req.query read-only).
+ * Failures become 422 VALIDATION_ERROR with details: [{ field, code, message }].
  */
 function validate(schemas) {
   return (req, _res, next) => {
-    const fieldErrors = [];
+    const details = [];
     for (const part of ['params', 'query', 'body']) {
       const schema = schemas[part];
       if (!schema) continue;
@@ -18,11 +27,15 @@ function validate(schemas) {
         else req[part] = result.data;
       } else {
         for (const issue of result.error.issues) {
-          fieldErrors.push({ in: part, field: issue.path.join('.'), message: issue.message });
+          details.push({
+            field: issue.path.join('.'),
+            code: CODE_BY_ZOD[issue.code] || 'INVALID_VALUE',
+            message: issue.message,
+          });
         }
       }
     }
-    if (fieldErrors.length) return next(validation(fieldErrors));
+    if (details.length) return next(validation(details));
     next();
   };
 }
