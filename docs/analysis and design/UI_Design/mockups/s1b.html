@@ -1,0 +1,90 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><script src="icons.js"></script>
+<style>
+.cols{display:grid;grid-template-columns:400px 1fr;gap:var(--space-6);margin-top:var(--space-6);align-items:start}
+.pass{background:var(--color-text);color:var(--color-text-inverse);border-radius:var(--radius-xl);padding:var(--space-6);text-align:center}
+.qr{width:200px;height:200px;margin:18px auto;background:#fff;border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(21,1fr)}
+.qr i{display:block}
+.pk{padding:14px 0;border-top:1px solid var(--color-border)}
+.agenda .it{display:grid;grid-template-columns:96px 14px 1fr auto;gap:16px;align-items:start;padding:14px 0}
+.agenda .ln{width:2px;background:var(--color-border);height:100%;justify-self:center;position:relative}
+.agenda .ln:before{content:"";position:absolute;top:4px;left:-5px;width:12px;height:12px;border-radius:50%;background:var(--color-primary)}
+.agenda .it.y .ln:before{background:var(--color-success-border)}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-4)}
+.qa .tile{background:var(--color-surface);border:1px solid var(--color-border);padding:var(--space-5);border-radius:var(--radius-lg)}
+.qa .tile .ico{width:26px;height:26px;color:var(--color-primary)}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--color-border);background:var(--color-surface);border-radius:var(--radius-pill);padding:8px 14px;font-size:13px;display:flex;gap:8px;align-items:center}
+.chip i{width:8px;height:8px;border-radius:50%;display:block}
+</style></head><body>
+<div class="frame">
+ <aside class="side">
+  <div class="logo" style="padding:0 8px">FIT<span>LIFE</span></div><div class="mono" style="padding:0 8px 18px">Member portal</div>
+  <div class="nav on" data-i="home">Today</div>
+  <div class="nav" data-i="cal">Book PT</div>
+  <div class="nav" data-i="clock">My bookings</div>
+  <div class="nav" data-i="yoga">Yoga classes</div>
+  <div class="nav" data-i="box">Packages &amp; points</div>
+  <div class="nav" data-i="chat">AI assistant</div>
+  <div class="nav" data-i="users">Crowd density</div>
+  <div style="margin-top:auto" class="row tile"><div class="avatar">MA</div><div><b class="sm">Nguyễn Minh Anh</b><div class="xs muted">Gold · 125 pts</div></div></div>
+ </aside>
+ <main class="main">
+  <div class="mono">Thursday 12/11/2026 · Home branch Thảo Điền</div>
+  <h1 style="margin-top:6px">What would you like to do today?</h1>
+
+  <div class="cols">
+   <div>
+    <div class="pass">
+     <div class="mono" style="color:var(--color-text-subtle)">Check-in pass</div>
+     <div class="qr" id="qr"></div>
+     <div style="font-weight:800;font-size:18px">FL-00128</div>
+     <div class="sm" style="color:var(--color-text-subtle);margin-top:4px">Show this code at the reception desk.<br>The receptionist will also check your photo.</div>
+     <div class="row" style="justify-content:center;margin-top:14px"><span class="badge b-ok">Can enter today</span></div>
+    </div>
+    <div class="card" style="margin-top:var(--space-5)">
+     <div class="row between"><h2>My packages</h2><a class="sm" style="color:var(--color-primary)">All →</a></div>
+     <div style="margin-top:10px">
+      <div class="pk"><div class="row between"><b class="sm">PT Foundation</b><span class="badge b-ok">Valid</span></div><div class="row between xs muted" style="margin:6px 0"><span>8 of 12 sessions left</span><span>until 31/12/2026</span></div><div class="bar"><i style="width:67%"></i></div></div>
+      <div class="pk"><div class="row between"><b class="sm">GYM All Access</b><span class="badge b-ok">Valid</span></div><div class="row between xs muted" style="margin-top:6px"><span>All branches</span><span>until 31/03/2027</span></div></div>
+      <div class="pk"><div class="row between"><b class="sm">Yoga Unlimited</b><span class="badge b-err">Expired</span></div><div class="xs muted" style="margin-top:6px">Ended 04/10/2026 · renew at the counter</div></div>
+     </div>
+    </div>
+   </div>
+
+   <div>
+    <div class="qa">
+     <div class="tile"><span data-i="cal"></span><div style="font-weight:700;margin-top:12px">Book PT</div><div class="xs muted">6 sessions can be booked</div></div>
+     <div class="tile"><span data-i="yoga"></span><div style="font-weight:700;margin-top:12px">Yoga class</div><div class="xs muted">Needs a valid Yoga package</div></div>
+     <div class="tile"><span data-i="chat"></span><div style="font-weight:700;margin-top:12px">Ask FITLife AI</div><div class="xs muted">Hours, packages, my quota</div></div>
+     <div class="tile"><span data-i="clock"></span><div style="font-weight:700;margin-top:12px">Booking history</div><div class="xs muted">Past sessions, ratings</div></div>
+    </div>
+
+    <div class="card agenda" style="margin-top:var(--space-5)">
+     <div class="row between"><h2>My agenda</h2><div class="row" style="gap:8px"><span class="badge b-info">This week</span><span class="badge">Next week</span></div></div>
+     <div style="margin-top:6px">
+      <div class="it"><div><b>Sat 14/11</b><div class="xs muted">07:00 – 08:00</div></div><div class="ln"></div><div><b>PT session · Trần Quốc Bảo</b><div class="sm muted">Thảo Điền · note: squat technique</div></div><div class="row" style="gap:8px"><span class="badge b-info">Booked</span><button class="btn btn-outline" style="height:36px">Cancel</button></div></div>
+      <div class="it"><div><b>Tue 17/11</b><div class="xs muted">18:00 – 19:00</div></div><div class="ln"></div><div><b>PT session · Trần Quốc Bảo</b><div class="sm muted">Thảo Điền</div></div><div class="row" style="gap:8px"><span class="badge b-info">Booked</span><button class="btn btn-outline" style="height:36px">Cancel</button></div></div>
+      <div class="it"><div><b>Mon 09/11</b><div class="xs muted">18:00 – 19:00</div></div><div class="ln" style="opacity:.4"></div><div><b>PT session · completed</b><div class="sm muted">How was it? Your rating helps your PT.</div></div><div class="row" style="gap:8px"><span class="badge b-ok">Completed</span><button class="btn btn-primary" style="height:36px" data-i="star">Rate</button></div></div>
+     </div>
+    </div>
+
+    <div class="card" style="margin-top:var(--space-5)">
+     <div class="row between"><h2>How busy is the gym now?</h2><span class="xs muted">Updated from check-ins · 10:15</span></div>
+     <div class="chips" style="margin-top:14px">
+      <div class="chip"><i style="background:var(--color-primary)"></i><b>Thảo Điền</b> 54% · Moderate</div>
+      <div class="chip"><i style="background:var(--color-success-border)"></i><b>Phú Nhuận</b> 40% · Quiet</div>
+      <div class="chip"><i style="background:var(--color-warning-border)"></i><b>Quận 7</b> 79% · Busy</div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </main>
+</div>
+<script>
+// Decorative QR-like pattern (the real code is generated on demand from HoiVienID, ACC-09).
+const q=document.getElementById('qr');let s=128;const r=()=>(s=(s*9301+49297)%233280)/233280;
+for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);
+ let on=f?((x%14==0||x%14==6||y%14==0||y%14==6||(x%14>=2&&x%14<=4&&y%14>=2&&y%14<=4))):r()>.5;
+ q.insertAdjacentHTML('beforeend',`<i style="background:${on?'#0E1B22':'transparent'}"></i>`);}
+</script>
+</body></html>
