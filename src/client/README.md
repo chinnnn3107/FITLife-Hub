@@ -57,7 +57,7 @@ src/client/
 └── pages/
     ├── public/                 # Public pages, NO login (visitors): packages, branches, products – UC 2.6
     ├── member/                 # Member portal       (role MEMBER)
-    ├── staff/                  # Staff portal        (RECEPTIONIST, PERSONAL_TRAINER, YOGA_COACH, SALES, SPA_STAFF)
+    ├── staff/                  # Staff portal        (RECEPTIONIST, PT, YOGA_COACH, SALES_STAFF, SPA_STAFF)
     ├── management/             # Management portal   (BRANCH_MANAGER, ADMIN)
     ├── dev/components.html     # component gallery (living documentation)
     └── _template/              # copy this to start a new screen
@@ -123,45 +123,54 @@ Full live examples: **`pages/dev/components.html`**. Markup for each block is al
 
 ---
 
-## 6. API integration conventions (proposal – to confirm with backend, S3-06)
+## 6. API integration conventions (API Contract Specification v1.1)
 
-> SCRUM-68 (S3-06 backend setup) is still open, so these are the frontend's **proposed** contract. `apiClient` is tolerant: if the backend returns plain JSON without the envelope, it still works.
+The source of truth is `docs/analysis and design/FITLife_API_Contract_Specification_v1.1.docx` (Sections 2–4). This section is the short version for screen authors; `js/api/apiClient.js` already implements it.
 
-**Base URL**: `/api/v1` (`API_BASE_URL` in `js/config.js`).
-**Auth**: `Authorization: Bearer <JWT>` on every request (Master Plan: JWT + RBAC). Token from `POST /auth/login` with body `{ "email": "…", "password": "…" }`, kept in `sessionStorage` – the session ends when the tab closes, so there is no "remember me" option (SAD 4.7).
+**Base URL**: `/api/v1` (`API_BASE_URL` in `js/config.js`; development backend `http://localhost:3000/api/v1`, set it with `localStorage.setItem('fitlife.apiBaseUrl', …)`).
+**Paths**: plural kebab-case nouns (`/pt-appointments`), `me` for the logged-in person (`/members/me`), state changes as `POST /resource/{id}/action` (`/pt-appointments/{id}/cancel`). Fields are camelCase, enumerations UPPER_SNAKE_CASE (`BOOKED`, `ON_SALE`).
 
-**Success**
+**Auth**: log in with `POST /auth/login { email, password }` → `{ accessToken, tokenType, expiresIn, user: { accountId, role, personId, fullName, branchId } }`. `login.js` then calls `GET /auth/me` for `branchName` and stores `{ token, user }` in `sessionStorage` (the session ends when the tab closes, no "remember me", SAD 4.7). Every other call sends `Authorization: Bearer <JWT>`; public calls (`/branches`, `/packages`, `/products`, …) pass `{ auth: false }`. The token lives 8 hours, there is no refresh token. Logout calls `POST /auth/logout` (204) and clears the session.
+
+**Roles** (`ROLES` in `config.js`, same strings as the JWT `role` claim): `MEMBER, RECEPTIONIST, PT, YOGA_COACH, SALES_STAFF, SPA_STAFF, BRANCH_MANAGER, ADMIN`. Hiding a menu item is only a convenience: the API checks role and branch again (permission matrix: API Contract Table 11).
+
+**Headers** sent by `apiClient`: `Accept-Language: vi|en` (the user's language), `Authorization`, `Content-Type`. Pass `{ idempotencyKey: true }` on `POST /invoices` and `POST /subscriptions/{id}/spa-visits` (sends a new `Idempotency-Key`; pass the same string again to retry safely).
+
+**Success** – `api.get()` returns `data`. Use `{ raw: true }` to also read `meta` (paging):
 ```json
-{ "success": true, "data": { ... }, "meta": { "page": 1, "pageSize": 20, "total": 134 } }
+{ "data": [ ... ], "meta": { "page": 1, "pageSize": 20, "totalItems": 134, "totalPages": 7 } }
 ```
-`api.get()` returns `data`. Use `{ raw: true }` to also read `meta` (paging).
+Lists take `page` (default 1) and `pageSize` (default 20, max 100), filters by field name (`status=BOOKED`, `branchId=3`, `from`/`to` = `yyyy-MM-dd`), `q` for text search, `sort=-field` for descending. Short lists (branches, packages, time slots, tiers) come without `meta`. To count rows, ask for `pageSize: 1` with `raw: true` and read `meta.totalItems`.
 
-**Error**
+**Data types**: ids are integers, dates `yyyy-MM-dd` (`toIsoDate()` in `utils/format.js`), times `HH:mm`, date-times ISO 8601 with `+07:00`, money is an integer number of VND. Derived values (subscription status, cycle points, invoice totals, net pay) come from the server – never compute or send them.
+
+**Error** – every failure becomes one `ApiError { status, code, message, details, requestId }`:
 ```json
 {
-  "success": false,
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "Some fields need your attention.",
-    "details": [{ "field": "phone", "message": "Phone number must have 10 digits." }],
-    "requestId": "req_7f3a"
+    "message": "Some fields are not valid.",
+    "details": [{ "field": "phone", "code": "INVALID_FORMAT", "message": "Phone number must have 10 digits." }],
+    "requestId": "7c1f3a2e-5d4b-4c0e-9a77-2f1b8d6e0a11"
   }
 }
 ```
 `details[].field` must equal the input's `name` – then `showError(err, { form })` marks that field red automatically.
 
-| HTTP | `code` | Frontend behaviour |
+| HTTP | `code` (API Contract Table 5) | Frontend behaviour |
 |---|---|---|
-| 400 | `BAD_REQUEST` | toast with server message |
-| 401 | `UNAUTHORIZED` | clear session → login page ("session expired") |
-| 403 | `FORBIDDEN` | toast "no permission" |
+| 400 | `BAD_REQUEST` | toast |
+| 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED` | `apiClient` clears the session → login page ("session expired"); `showError` stays silent |
+| 401 | `INVALID_CREDENTIALS` | login page only: "wrong email or password" |
+| 403 | `FORBIDDEN`, `BRANCH_SCOPE_VIOLATION`, `ACCOUNT_DISABLED` | toast "no permission" / "account locked" |
 | 404 | `NOT_FOUND` | toast |
-| 409 | `CONFLICT` | toast (e.g. PT slot just taken, duplicate check-in) |
+| 409 | `DUPLICATE_VALUE`, `BRANCH_SUSPENDED`, `INSUFFICIENT_STOCK`, … + workflow codes (`PT_SLOT_TAKEN`, `YOGA_SESSION_FULL`, …) | toast with the server message |
 | 422 | `VALIDATION_ERROR` | inline field errors + toast |
-| 5xx | `SERVER_ERROR` | generic toast + `requestId`; server text is **never** shown |
-| – | `NETWORK_ERROR` / `TIMEOUT` | "cannot reach server" / "took too long" (timeout 15 s) |
+| 429 | `RATE_LIMITED` | toast "wait a moment" |
+| 500 / 503 | `INTERNAL_ERROR` / `SERVICE_UNAVAILABLE` | our own text + `requestId`; the server text is **never** shown |
+| – | `NETWORK_ERROR` / `TIMEOUT` (client side) | "cannot reach server" / "took too long" (timeout 15 s) |
 
-Module-specific codes (e.g. `PACKAGE_EXPIRED`, `SLOT_TAKEN`) go in `error.code`; handle them in your page with `if (err.code === 'SLOT_TAKEN') …` before falling back to `showError(err)`.
+For a 4xx the server's message (already in the user's language) is shown; add a fallback text for every new code under `errors` in `js/i18n/vi.js` + `en.js`. Handle workflow codes in your page before falling back: `if (err.code === 'PT_SLOT_TAKEN') { … } else showError(err, { form })`.
 
 **Usage**
 ```js
@@ -169,6 +178,7 @@ import { api } from '../../api/apiClient.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { setLoading, serializeForm, clearFieldErrors } from '../../utils/form.js';
 import { toast } from '../../components/toast.js';
+import { t } from '../../i18n/index.js';
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -176,7 +186,7 @@ form.addEventListener('submit', async (e) => {
   setLoading(submitBtn, true);
   try {
     const member = await api.post('/members', { body: serializeForm(form) });
-    toast.success(`Created ${member.fullName}`);
+    toast.success(t('staff.members.created', { name: member.fullName }));
   } catch (err) {
     showError(err, { form });
   } finally {
@@ -185,10 +195,7 @@ form.addEventListener('submit', async (e) => {
 });
 ```
 
-**Open points for S3-06 review** (marked `TODO(S3-06)` in code)
-- Login response shape (`POST /auth/login` with body `{ email, password }` → `{ token, user: { id, fullName, role, branchId, branchName } }`). Login is by **email only** (SAD 4.7, Figure 6).
-- JWT in header vs httpOnly cookie; whether logout needs an API call.
-- Date format in JSON: ISO 8601 with offset (`2026-11-08T19:00:00+07:00`); money as integer VND.
+The sample pages show the real endpoints: `member/home.js` (`/members/me/subscriptions`, `/members/me/loyalty`, `/pt-appointments`), `staff/home.js` (`/work-schedules`, `/pt-appointments`, `/yoga-sessions`, `/branches/{id}/occupancy`, `/check-ins`), `management/dashboard.js` (`/reports/revenue`, `/reports/membership-growth`, `/invoices`, `/branches`) and `public/packages.js` (`/packages`).
 
 ---
 
