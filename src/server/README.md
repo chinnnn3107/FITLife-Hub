@@ -6,15 +6,38 @@ Node.js (**20 or later**) + Express 5, layered as in the Software Architecture D
 
 ## 1. Run locally
 
-Prerequisite: `FITLifeDB` is created and seeded (`src/database/run-all.ps1`, see [src/database/README.md](../database/README.md)).
+Prerequisites:
+
+- `FITLifeDB` is created and seeded (`src/database/run-all.ps1`, see [src/database/README.md](../database/README.md)).
+- SQL Server accepts **SQL Server Authentication** (Mixed Mode) and you have a SQL login (`sa` or `fitlife_app`). **The backend only connects with a SQL login (user + password); Windows Authentication is not supported.** How to enable it: [database README, section 3.1](../database/README.md#31-enable-sql-server-authentication-mixed-mode).
+- For a named instance such as `SQLEXPRESS`: TCP/IP enabled and either the SQL Server Browser service running or a fixed port. See [database README, section 3.2](../database/README.md#32-named-instances-sqlexpress-tcpip-browser-or-a-fixed-port).
 
 ```bash
 cd src/server
 npm install
-cp .env.example .env      # Windows cmd: copy .env.example .env
-# edit .env: DB_SERVER, DB_INSTANCE / DB_PORT, DB_USER, DB_PASSWORD
+```
+
+Create `.env` from the template. The command depends on the terminal:
+
+| Terminal | Command |
+|---|---|
+| Windows cmd | `copy .env.example .env` |
+| PowerShell | `Copy-Item .env.example .env` |
+| Git Bash / macOS / Linux | `cp .env.example .env` |
+
+Edit `.env` (`DB_SERVER`, `DB_INSTANCE` or `DB_PORT`, `DB_USER`, `DB_PASSWORD`, see section 2), then start the server:
+
+```bash
 npm run dev               # auto-restart on change; use `npm start` for a plain run
 ```
+
+Typical `.env` connection values:
+
+| Your SQL Server | `DB_SERVER` | `DB_INSTANCE` | `DB_PORT` |
+|---|---|---|---|
+| Default instance (`MSSQLSERVER`) | `localhost` | *(empty)* | `1433` |
+| Named instance, SQL Browser running | `localhost` | `SQLEXPRESS`, `MSSQL2025`, ... | *(ignored)* |
+| Named instance with a fixed port | `localhost` | *(empty)* | the fixed port, e.g. `1433` |
 
 Check it works: <http://localhost:3000/health> (public, outside `/api/v1`, used by Render) should return `{"status":"ok", ... "database":{"status":"up","name":"FITLifeDB"}}`. If the database is unreachable the endpoint returns HTTP 503 and the server refuses to start.
 
@@ -29,8 +52,8 @@ Check it works: <http://localhost:3000/health> (public, outside `/api/v1`, used 
 | `DB_INSTANCE` | empty | Named instance, e.g. `MSSQL2025` (needs the SQL Browser service). When set, `DB_PORT` is ignored |
 | `DB_PORT` | `1433` | Default instance |
 | `DB_NAME` | `FITLifeDB` | |
-| `DB_USER` / `DB_PASSWORD` | required | SQL login (database README, section 3) |
-| `DB_ENCRYPT` / `DB_TRUST_SERVER_CERT` | `true` / `true` | Keep `true` for local SQL Server; Azure SQL needs `DB_ENCRYPT=true` |
+| `DB_USER` / `DB_PASSWORD` | required | **SQL login only** (database README, 3.1 and 3.3). Windows Authentication is not supported |
+| `DB_ENCRYPT` / `DB_TRUST_SERVER_CERT` | `true` / `true` | `true`/`true` for local SQL Server (self-signed certificate). **When deploying to Azure SQL, set `DB_TRUST_SERVER_CERT=false`** so the server certificate is checked; keep `DB_ENCRYPT=true` |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | `10` / `0` | Connection pool size |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | empty / `1h` | Used by the authentication task |
 
@@ -84,3 +107,30 @@ New feature = new folder in `modules/` with the same four files (`<name>.routes.
 - `helmet` security headers, CORS limited to `CORS_ORIGINS`, JSON body limit 1 MB, a general rate limit of 300 requests/minute per IP, and `X-Powered-By` disabled.
 - Structured logs with `pino` (pretty in development, JSON in production). Every request gets an `X-Request-Id`, which is also returned in error bodies. The `Authorization` header and password fields are redacted.
 - Authentication (JWT), RBAC and branch scope are added in the identity module task.
+
+## 6. Troubleshooting
+
+When the server cannot start it logs `Cannot start server (check .env and that SQL Server is running)` followed by the error `code` and `message`. Common cases:
+
+| Error in the log | Likely cause | Fix |
+|---|---|---|
+| `Invalid environment configuration` + a variable name | `.env` missing, or a value is empty or wrong | Create `.env` (section 1) and fill in the variable shown |
+| `ETIMEOUT` – `Failed to connect to localhost:1433 in 15000ms` | SQL Server service stopped, TCP/IP disabled, wrong port, or firewall | Start the SQL Server service; enable TCP/IP and check the port (database README, 3.2); check `DB_PORT` |
+| `EINSTLOOKUP` – `Port for SQLEXPRESS not found in localhost` | `DB_INSTANCE` is set but the SQL Server Browser service is stopped | Start SQL Server Browser, or give the instance a fixed port and leave `DB_INSTANCE` empty (database README, 3.2) |
+| `ESOCKET` – `Could not connect (sequence)` | Nothing is listening on that host/port (TCP/IP disabled or wrong port) | Same as `ETIMEOUT` |
+| `ELOGIN` – `Login failed for user 'sa'` | Mixed Mode is off, the password is wrong, the `sa` login is disabled, **or** the database in `DB_NAME` does not exist / the login has no user in it (the Node.js driver reports a missing database as a login failure too) | Run the `sqlcmd` test below: if `-Q` works but `-d FITLifeDB` fails, it is the database (see next row); otherwise enable Mixed Mode and restart the service (database README, 3.1), check `DB_PASSWORD`, enable `sa` |
+| `Cannot open database "FITLifeDB" requested by the login` (shown by `sqlcmd` / SSMS) | `FITLifeDB` not created yet, `DB_NAME` spelled differently, or `fitlife_app` has no user in `FITLifeDB` | Run `src/database/run-all.ps1`; keep `DB_NAME=FITLifeDB`; for `fitlife_app` run the `CREATE USER` script (database README, 3.3) |
+| `ESOCKET` – `self-signed certificate` | Local SQL Server uses its own certificate | Keep `DB_TRUST_SERVER_CERT=true` locally |
+| `EADDRINUSE` | Port 3000 is already used by another program | Stop that program or set another `PORT` |
+
+To test the login outside Node.js, run (named instance: `-S "localhost\SQLEXPRESS"`):
+
+```bash
+sqlcmd -S "localhost,1433" -U sa -P "<password>" -C -Q "SELECT name FROM sys.databases"
+```
+
+```bash
+sqlcmd -S "localhost,1433" -U sa -P "<password>" -C -d FITLifeDB -Q "SELECT COUNT(*) FROM sys.tables"
+```
+
+If the first command fails, the problem is the SQL Server settings or the login, not the backend. If only the second fails, the database is missing (it should print `30`).

@@ -41,7 +41,31 @@ Related design documents in `docs/analysis and design/`: *FITLife Conceptual And
 
 `sqlcmd` (ODBC Driver 18) encrypts by default, so it needs `-C` (trust the local certificate). `run-all.ps1` already passes it. Never commit passwords.
 
-Least-privilege login for the API (SAD: separate SQL logins, no schema rights for the application). Run once after the database exists, as an administrator; keep using `sa` or another admin login for `run-all.ps1`:
+### 3.1 Enable SQL Server Authentication (Mixed Mode)
+
+The backend connects **only with a SQL login** (user + password); Windows Authentication is not supported (`run-all.ps1 -WindowsAuth` can still build the database, but the API cannot use it). A fresh SQL Server Express install often allows Windows Authentication only, so do this once:
+
+1. In SSMS, connect with Windows Authentication, right-click the server → **Properties** → **Security** → choose **SQL Server and Windows Authentication mode** → OK.
+2. Restart the SQL Server service (SSMS: right-click the server → **Restart**, or `services.msc` → *SQL Server (SQLEXPRESS)* → Restart). The new mode only applies after a restart.
+3. Create or enable a login:
+   - Use `sa`: **Security → Logins → sa → Properties**: set a password; on **Status** choose *Login: Enabled*.
+   - Or create a dedicated login with the `fitlife_app` script below (after the database exists).
+
+### 3.2 Named instances: TCP/IP, Browser or a fixed port
+
+The Node.js driver connects over TCP/IP. A named instance such as `SQLEXPRESS` usually has TCP/IP disabled and a dynamic port.
+
+1. Open **SQL Server Configuration Manager** → *SQL Server Network Configuration* → *Protocols for SQLEXPRESS* → **TCP/IP** → **Enabled**.
+2. Then choose **one** of:
+   - **Option A – SQL Server Browser:** *SQL Server Services* → **SQL Server Browser** → Properties → *Start Mode: Automatic* → Start. In `.env`: `DB_INSTANCE=SQLEXPRESS`.
+   - **Option B – fixed port:** *TCP/IP* → Properties → **IP Addresses** → section **IPAll**: clear *TCP Dynamic Ports*, set *TCP Port* = `1433` (or another free port if a default instance already uses 1433). In `.env`: leave `DB_INSTANCE` empty and set `DB_PORT=1433`.
+3. Restart the SQL Server service.
+
+For `run-all.ps1` and `sqlcmd`, use `-Server "localhost\SQLEXPRESS"` with option A, or `-Server "localhost,1433"` with option B.
+
+### 3.3 Least-privilege login for the API
+
+The SAD asks for separate SQL logins and no schema rights for the application. Run once after the database exists, as an administrator; keep using `sa` or another admin login for `run-all.ps1`:
 
 ```sql
 CREATE LOGIN fitlife_app WITH PASSWORD = '<password>', CHECK_POLICY = OFF;
@@ -83,6 +107,17 @@ Repeat for each file, in this order: `schema\00`, `schema\01`, `schema\02`, `tri
 ### Option 3 – SSMS / Azure Data Studio
 
 Open and execute the six files in the same order. If Vietnamese text looks broken, reopen the file with UTF-8 encoding.
+
+### Common errors when building
+
+| Message | Cause | Fix |
+|---|---|---|
+| `.\run-all.ps1 is not recognized` / `-File ... does not exist` | PowerShell is not in `src/database` | `cd` into `src/database` first, or pass the full path to `run-all.ps1` |
+| `running scripts is disabled on this system` | PowerShell execution policy | `powershell -ExecutionPolicy Bypass -File .\run-all.ps1 ...` |
+| `Login timeout expired` / `server was not found or was not accessible` | Wrong server name, SQL Server stopped, TCP/IP disabled, Browser stopped | Check the name in SSMS; see 3.2 |
+| `Login failed for user 'sa'` | Mixed Mode off, wrong password, `sa` disabled | See 3.1 |
+| `Cannot open database "FITLifeDB"` | Database not created yet | Run the whole chain (`run-all.ps1` starts with `schema/00`) |
+| `Could not drop object ... referenced by a FOREIGN KEY` | Old version of `01-create-tables.sql` | Pull the latest scripts; the current reset drops every table in `dbo` regardless of name |
 
 ### Re-running a single part
 
