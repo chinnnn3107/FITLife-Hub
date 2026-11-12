@@ -7,15 +7,16 @@
 import { DEV_MODE, ROLES, PORTALS } from '../config.js';
 import { setSession } from './session.js';
 
+// Same shape as the session user built from POST /auth/login + GET /auth/me (API Contract v1.1).
 export const MOCK_USERS = {
-  [ROLES.MEMBER]: { id: 'M-0001', fullName: 'Nguyễn An', role: ROLES.MEMBER, branchId: 'B05', branchName: 'District 5' },
-  [ROLES.RECEPTIONIST]: { id: 'S-0101', fullName: 'Trần Bình', role: ROLES.RECEPTIONIST, branchId: 'B05', branchName: 'District 5' },
-  [ROLES.PERSONAL_TRAINER]: { id: 'S-0201', fullName: 'Lê Minh', role: ROLES.PERSONAL_TRAINER, branchId: 'B05', branchName: 'District 5' },
-  [ROLES.YOGA_COACH]: { id: 'S-0301', fullName: 'Phạm Lan', role: ROLES.YOGA_COACH, branchId: 'B01', branchName: 'District 1' },
-  [ROLES.SALES]: { id: 'S-0401', fullName: 'Võ Hà', role: ROLES.SALES, branchId: 'B05', branchName: 'District 5' },
-  [ROLES.SPA_STAFF]: { id: 'S-0501', fullName: 'Đỗ Mai', role: ROLES.SPA_STAFF, branchId: 'B05', branchName: 'District 5' },
-  [ROLES.BRANCH_MANAGER]: { id: 'S-0901', fullName: 'Hoàng Quân', role: ROLES.BRANCH_MANAGER, branchId: 'B05', branchName: 'District 5' },
-  [ROLES.ADMIN]: { id: 'S-0001', fullName: 'Admin FITLife', role: ROLES.ADMIN, branchId: null, branchName: 'All branches' },
+  [ROLES.MEMBER]: { accountId: 1001, personId: 1021, fullName: 'Nguyễn An', role: ROLES.MEMBER, branchId: null, branchName: null },
+  [ROLES.RECEPTIONIST]: { accountId: 2101, personId: 101, fullName: 'Trần Bình', role: ROLES.RECEPTIONIST, branchId: 5, branchName: 'District 5' },
+  [ROLES.PT]: { accountId: 2201, personId: 201, fullName: 'Lê Minh', role: ROLES.PT, branchId: 5, branchName: 'District 5' },
+  [ROLES.YOGA_COACH]: { accountId: 2301, personId: 301, fullName: 'Phạm Lan', role: ROLES.YOGA_COACH, branchId: 1, branchName: 'District 1' },
+  [ROLES.SALES_STAFF]: { accountId: 2401, personId: 401, fullName: 'Võ Hà', role: ROLES.SALES_STAFF, branchId: 5, branchName: 'District 5' },
+  [ROLES.SPA_STAFF]: { accountId: 2501, personId: 501, fullName: 'Đỗ Mai', role: ROLES.SPA_STAFF, branchId: 5, branchName: 'District 5' },
+  [ROLES.BRANCH_MANAGER]: { accountId: 2901, personId: 901, fullName: 'Hoàng Quân', role: ROLES.BRANCH_MANAGER, branchId: 5, branchName: 'District 5' },
+  [ROLES.ADMIN]: { accountId: 2001, personId: 1, fullName: 'Admin FITLife', role: ROLES.ADMIN, branchId: null, branchName: null },
 };
 
 export function startMockSession(role) {

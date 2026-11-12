@@ -20,7 +20,7 @@
 import { ROLES } from '../config.js';
 import { t } from '../i18n/index.js';
 
-const { RECEPTIONIST, PERSONAL_TRAINER, YOGA_COACH, SALES, SPA_STAFF } = ROLES;
+const { RECEPTIONIST, PT, YOGA_COACH, SALES_STAFF } = ROLES;
 
 export const NAV = {
   // Public pages for visitors, no login (UC 2.6). branches + products: module Catalogue.
@@ -42,14 +42,14 @@ export const NAV = {
     { id: 'home', href: 'pages/staff/home.html', icon: 'home' },
     // Front desk
     { id: 'checkin', href: 'pages/staff/checkin.html', icon: 'checkin', roles: [RECEPTIONIST] },    // UC 2.26
-    { id: 'checkout', href: 'pages/staff/checkout.html', icon: 'receipt', roles: [RECEPTIONIST, SALES, SPA_STAFF] }, // UC 2.41
-    { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST, SALES] }, // UC 2.1, 2.5
+    { id: 'checkout', href: 'pages/staff/checkout.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.41 (POS: Receptionist only, API Contract Table 11)
+    { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
     { id: 'pt-absence', href: 'pages/staff/pt-absence.html', icon: 'calendar', roles: [RECEPTIONIST] }, // UC 2.14
     // Trainers / coaches
-    { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PERSONAL_TRAINER, YOGA_COACH] },   // UC 2.16, 2.18
+    { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PT, YOGA_COACH] },   // UC 2.16, 2.18
     // Everyone on staff
     { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock' },                              // UC 2.17
-    { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PERSONAL_TRAINER, YOGA_COACH, SALES] }, // UC 2.38
+    { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT, YOGA_COACH, SALES_STAFF] }, // UC 2.38
   ],
 
   management: [

@@ -5,13 +5,18 @@
  *   const members = await api.get('/members', { query: { page: 1, q: 'an' } });
  *   const created = await api.post('/members', { body: formData });
  *
- * - Prefixes API_BASE_URL, adds JSON headers and `Authorization: Bearer <JWT>`.
- * - Unwraps the success envelope and returns `data` (see README "API conventions").
- *   Pass { raw: true } to get the whole envelope (e.g. to read `meta` for paging).
- * - Throws ApiError for every failure (HTTP error, network down, timeout),
- *   so callers need only one try/catch. Show it with showError() from
- *   js/utils/errorDisplay.js.
- * - On 401 the session is cleared and the user is sent to the login page.
+ * Follows FITLife API Contract Specification v1.1, Section 2:
+ * - Prefixes API_BASE_URL (/api/v1), adds JSON headers, `Accept-Language` and
+ *   `Authorization: Bearer <JWT>`.
+ * - A success body is { data, meta? }: returns `data`. Pass { raw: true } to get
+ *   the whole body (e.g. `meta` = { page, pageSize, totalItems, totalPages }).
+ * - An error body is { error: { code, message, details[{ field, code, message }], requestId } }.
+ *   Every failure (HTTP error, network down, timeout) becomes one ApiError, so
+ *   callers need only one try/catch. Show it with showError() from js/utils/errorDisplay.js.
+ * - On 401 (UNAUTHENTICATED / TOKEN_EXPIRED) the session is cleared and the user
+ *   is sent to the login page.
+ * - { idempotencyKey: true } sends a new `Idempotency-Key` (required on POST /invoices
+ *   and POST /subscriptions/{id}/spa-visits). Reuse the same string to retry safely.
  */
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from '../config.js';
 import { getToken, clearSession } from '../core/session.js';
@@ -24,7 +29,8 @@ export class ApiError extends Error {
    * @param {number} p.status   HTTP status, 0 for network/timeout
    * @param {string} p.code     machine code, e.g. 'VALIDATION_ERROR'
    * @param {string} p.message  message safe to show the user
-   * @param {Array<{field:string,message:string}>} [p.details] field errors
+   * @param {Array<{field:string,code?:string,message:string}>} [p.details] field errors
+   * @param {string} [p.requestId] same value as the X-Request-Id header, for support
    */
   constructor({ status, code, message, details = [], requestId = null }) {
     super(message);
@@ -36,16 +42,23 @@ export class ApiError extends Error {
   }
 }
 
-/** Default code when the server sends none. */
+/** Default code when the server sends none (API Contract Table 5). */
 const CODE_BY_STATUS = {
   400: 'BAD_REQUEST',
-  401: 'UNAUTHORIZED',
+  401: 'UNAUTHENTICATED',
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
   409: 'CONFLICT',
   422: 'VALIDATION_ERROR',
-  429: 'TOO_MANY_REQUESTS',
+  429: 'RATE_LIMITED',
+  500: 'INTERNAL_ERROR',
+  503: 'SERVICE_UNAVAILABLE',
 };
+
+function newRequestKey() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
+}
 
 function buildUrl(path, query) {
   const base = API_BASE_URL.replace(/\/+$/, '');
@@ -74,14 +87,15 @@ async function parseBody(response) {
   return text || null;
 }
 
-function toApiError(status, body) {
-  const err = body && typeof body === 'object' ? body.error || body : {};
+function toApiError(response, body) {
+  const { status } = response;
+  const err = body && typeof body === 'object' && body.error ? body.error : {};
   return new ApiError({
     status,
-    code: err.code || CODE_BY_STATUS[status] || (status >= 500 ? 'SERVER_ERROR' : 'HTTP_ERROR'),
+    code: err.code || CODE_BY_STATUS[status] || (status >= 500 ? 'INTERNAL_ERROR' : 'HTTP_ERROR'),
     message: err.message || '',
     details: Array.isArray(err.details) ? err.details : [],
-    requestId: err.requestId || null,
+    requestId: err.requestId || response.headers.get('X-Request-Id') || null,
   });
 }
 
@@ -95,6 +109,7 @@ function toApiError(status, body) {
  * @param {boolean} [opts.auth=true]        send the JWT
  * @param {boolean} [opts.raw=false]        return full envelope instead of data
  * @param {boolean} [opts.redirectOn401=true]
+ * @param {boolean|string} [opts.idempotencyKey]  true = new key, string = reuse that key
  * @param {AbortSignal} [opts.signal]
  * @param {number} [opts.timeout]
  */
@@ -106,12 +121,14 @@ export async function request(method, path, opts = {}) {
     auth = true,
     raw = false,
     redirectOn401 = true,
+    idempotencyKey,
     signal,
     timeout = REQUEST_TIMEOUT_MS,
   } = opts;
 
   // Accept-Language lets the backend localise its error messages (vi | en).
   const finalHeaders = { Accept: 'application/json', 'Accept-Language': getLang(), ...headers };
+  if (idempotencyKey) finalHeaders['Idempotency-Key'] = idempotencyKey === true ? newRequestKey() : idempotencyKey;
   let payload;
   if (body instanceof FormData) {
     payload = body; // browser sets multipart boundary
@@ -149,8 +166,8 @@ export async function request(method, path, opts = {}) {
 
   const data = await parseBody(response);
 
-  if (!response.ok || (data && data.success === false)) {
-    const error = toApiError(response.status, data);
+  if (!response.ok) {
+    const error = toApiError(response, data);
     if (error.status === 401 && redirectOn401) {
       clearSession();
       goTo('index.html?reason=session-expired');
@@ -159,7 +176,7 @@ export async function request(method, path, opts = {}) {
   }
 
   if (raw) return data;
-  // Unwrap { success, data } envelope; tolerate plain JSON too.
+  // Unwrap the { data, meta } envelope; tolerate plain JSON too.
   return data && typeof data === 'object' && 'data' in data ? data.data : data;
 }
 

@@ -1,7 +1,10 @@
 /**
  * index.html - log in with email + password (UC 2.2) and route to the role's portal.
- * SAD 4.7 / Figure 6: AuthService.login(email, password), TAIKHOAN.Email is the login name.
- *   POST /auth/login  { email, password }  ->  data: { token, user: { id, fullName, role, branchId, branchName } }
+ * SAD 4.7 + API Contract v1.1 Table 13 (the email of the account is the login name):
+ *   POST /auth/login  { email, password }
+ *     -> data: { accessToken, tokenType, expiresIn, user: { accountId, role, personId, fullName, branchId } }
+ *     errors: 401 INVALID_CREDENTIALS, 403 ACCOUNT_DISABLED, 429 RATE_LIMITED
+ *   GET /auth/me -> { accountId, role, personId, fullName, branchId, branchName } (adds the branch name)
  * The JWT is kept in sessionStorage, so the session ends when the tab closes (no "remember me").
  */
 import { api } from '../api/apiClient.js';
@@ -38,6 +41,18 @@ if (new URLSearchParams(window.location.search).get('reason') === 'session-expir
   showNotice('warning', t('login.sessionExpiredTitle'), t('login.sessionExpiredText'));
 }
 
+/** Session user summary (SAD 4.7: ID, name, role and branch) from /auth/login or /auth/me. */
+function toSessionUser(u) {
+  return {
+    accountId: u.accountId,
+    personId: u.personId, // memberId or employeeId
+    fullName: u.fullName,
+    role: u.role,
+    branchId: u.branchId ?? null,
+    branchName: u.branchName ?? null,
+  };
+}
+
 // Already logged in with a real session -> skip the form
 const existing = getSession();
 if (existing && !existing.mock && !window.location.hash) goHome(existing.user.role);
@@ -66,11 +81,20 @@ form.addEventListener('submit', async (event) => {
       auth: false,
       redirectOn401: false,
     });
-    setSession({ token: data.token, user: data.user });
+    setSession({ token: data.accessToken, user: toSessionUser(data.user) });
+    try {
+      // The login answer has no branch name; /auth/me does (shown in the shell).
+      const me = await api.get('/auth/me');
+      setSession({ token: data.accessToken, user: toSessionUser(me) });
+    } catch {
+      /* not critical: the shell shows "—" for the branch */
+    }
     goHome(data.user.role);
   } catch (err) {
     if (err.status === 401) {
       showNotice('danger', t('login.wrongTitle'), t('login.wrongText'));
+    } else if (err.code === 'ACCOUNT_DISABLED') {
+      showNotice('danger', t('login.disabledTitle'), t('login.disabledText'));
     } else {
       showError(err, { form });
     }

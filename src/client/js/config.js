@@ -42,15 +42,15 @@ export const STORAGE_KEYS = Object.freeze({
 export const PUBLIC_MOCK_DATA = DEV_MODE && !readOverride(STORAGE_KEYS.API_BASE_URL);
 
 /**
- * Role codes - exactly the Role enumeration of SAD v0.3 Figure 6 (Identity & Access).
+ * Role codes - exactly the role enumeration of API Contract Specification v1.1 (Table 7).
  * The backend puts the same string in the JWT `role` claim: a different spelling
  * here means the user is sent out of their portal.
  */
 export const ROLES = Object.freeze({
   MEMBER: 'MEMBER',
-  PERSONAL_TRAINER: 'PERSONAL_TRAINER',
+  PT: 'PT',
   YOGA_COACH: 'YOGA_COACH',
-  SALES: 'SALES',
+  SALES_STAFF: 'SALES_STAFF',
   SPA_STAFF: 'SPA_STAFF',
   RECEPTIONIST: 'RECEPTIONIST',
   BRANCH_MANAGER: 'BRANCH_MANAGER',
@@ -83,7 +83,7 @@ export const PORTALS = Object.freeze({
     home: 'pages/member/home.html',
   },
   staff: {
-    roles: [ROLES.RECEPTIONIST, ROLES.PERSONAL_TRAINER, ROLES.YOGA_COACH, ROLES.SALES, ROLES.SPA_STAFF],
+    roles: [ROLES.RECEPTIONIST, ROLES.PT, ROLES.YOGA_COACH, ROLES.SALES_STAFF, ROLES.SPA_STAFF],
     home: 'pages/staff/home.html',
   },
   management: {

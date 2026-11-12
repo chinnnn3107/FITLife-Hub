@@ -7,7 +7,8 @@
  * - everything else -> a toast with a user-friendly message
  * - non-ApiError (a bug in our JS) -> generic toast + console.error
  *
- * Texts come from the `errors` section of js/i18n/<lang>.js. The server's own
+ * Error codes follow API Contract v1.1 (Table 5). Texts come from the `errors`
+ * section of js/i18n/<lang>.js. The server's own
  * message (sent in the user's language thanks to the Accept-Language header)
  * wins for 4xx errors because it is more specific; 5xx always uses ours.
  */
@@ -23,7 +24,7 @@ const errorTitle = (code) => (hasKey(`errors.titles.${code}`) ? t(`errors.titles
 export function getErrorMessage(err) {
   if (err instanceof ApiError) {
     // 5xx messages may leak internals: always use our own text.
-    if (err.status >= 500) return t('errors.SERVER_ERROR');
+    if (err.status >= 500) return errorText(err.status === 503 ? 'SERVICE_UNAVAILABLE' : 'INTERNAL_ERROR');
     return err.message || errorText(err.code);
   }
   return t('errors.unexpected');
@@ -37,7 +38,7 @@ export function showError(err, { form = null, title } = {}) {
     return;
   }
 
-  if (err.code === 'UNAUTHORIZED') return; // apiClient already redirects to login
+  if (err.status === 401) return; // UNAUTHENTICATED / TOKEN_EXPIRED: apiClient already redirects to login
 
   if (form && err.details.length) {
     const unmatched = showFieldErrors(form, err.details);

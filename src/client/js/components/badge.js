@@ -23,6 +23,19 @@ export const STATUS_VARIANTS = {
   UNPAID: 'warning',
   IN: 'success',
   OUT: 'neutral',
+  // API Contract v1.1 enumerations (Table 7)
+  VALID: 'success',
+  OUT_OF_SESSIONS: 'warning',
+  ON_SALE: 'success',
+  DISCONTINUED: 'neutral',
+  SCHEDULED: 'info',
+  ABSENT: 'danger',
+  REGISTERED: 'info',
+  IN_GYM: 'success',
+  CHECKED_OUT: 'neutral',
+  DRAFT: 'warning',
+  SUSPENDED: 'warning',
+  DISABLED: 'neutral',
 };
 
 export function badge(text, variant = 'neutral') {

@@ -24,6 +24,7 @@
  */
 import { DEV_MODE, PORTALS, portalForRole, roleLabel, portalLabel } from '../config.js';
 import { getSession, clearSession } from '../core/session.js';
+import { api } from '../api/apiClient.js';
 import { appUrl, goTo, isCurrentPage } from '../core/paths.js';
 import { startMockSession, defaultRoleFor } from '../core/devSession.js';
 import { navFor } from './navConfig.js';
@@ -74,8 +75,16 @@ function brand(portalLabel) {
   );
 }
 
-function logout() {
-  // TODO(S3-06): call api.post('/auth/logout') if the backend keeps a token blacklist.
+/** API Contract v1.1: POST /auth/logout answers 204 and writes nothing; the client deletes the token. */
+async function logout() {
+  const session = getSession();
+  if (session && !session.mock) {
+    try {
+      await api.post('/auth/logout', { redirectOn401: false, timeout: 3000 });
+    } catch {
+      /* the token is dropped below anyway */
+    }
+  }
   clearSession();
   goTo('index.html');
 }
