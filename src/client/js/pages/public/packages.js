@@ -14,15 +14,17 @@ import { formatCurrency } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { t, hasKey } from '../../i18n/index.js';
 
-// Mock rows (localhost only) until the backend is running. Shape = API Contract GET /packages.
+// Mock rows (localhost only) until the backend is running. Shape = API Contract v1.1 GET /packages:
+// durationMonths is 3, 6, 12 or null; sessions is null for unlimited packages; status ON_SALE | DISCONTINUED.
 const MOCK_PACKAGES = [
-  { packageId: 1, name: 'Gym 1 tháng', type: 'GYM', durationMonths: 1, sessions: 0, price: 500000, description: 'Tập không giới hạn giờ mở cửa.', status: 'ACTIVE' },
-  { packageId: 2, name: 'Gym 12 tháng', type: 'GYM', durationMonths: 12, sessions: 0, price: 4800000, description: 'Tiết kiệm 20% so với gói tháng.', status: 'ACTIVE' },
-  { packageId: 3, name: 'Yoga 3 tháng', type: 'YOGA', durationMonths: 3, sessions: 24, price: 2400000, description: 'Lớp Yoga theo lịch của chi nhánh.', status: 'ACTIVE' },
-  { packageId: 4, name: 'Spa thư giãn', type: 'SPA', durationMonths: 1, sessions: 4, price: 1200000, description: '', status: 'ACTIVE' },
+  { packageId: 1, name: 'Gym 3 tháng', type: 'GYM', durationMonths: 3, sessions: null, price: 1350000, description: 'Tập không giới hạn trong giờ mở cửa.', imageUrl: null, status: 'ON_SALE' },
+  { packageId: 2, name: 'Gym 12 tháng', type: 'GYM', durationMonths: 12, sessions: null, price: 4800000, description: 'Tiết kiệm 20% so với gói 3 tháng.', imageUrl: null, status: 'ON_SALE' },
+  { packageId: 3, name: 'PT Foundation 12 buổi', type: 'PT', durationMonths: 3, sessions: 12, price: 4800000, description: 'Huấn luyện 1 kèm 1 với PT của chi nhánh.', imageUrl: null, status: 'ON_SALE' },
+  { packageId: 4, name: 'Yoga 6 tháng', type: 'YOGA', durationMonths: 6, sessions: null, price: 3600000, description: 'Lớp Yoga theo lịch của chi nhánh.', imageUrl: null, status: 'ON_SALE' },
+  { packageId: 5, name: 'Spa thư giãn 4 lượt', type: 'SPA', durationMonths: null, sessions: 4, price: 1200000, description: '', imageUrl: null, status: 'ON_SALE' },
 ];
 
-const TYPE_VARIANT = { GYM: 'neutral', YOGA: 'success', SPA: 'warning' };
+const TYPE_VARIANT = { GYM: 'neutral', PT: 'info', YOGA: 'success', SPA: 'warning' };
 const list = document.getElementById('package-list');
 
 function typeLabel(type) {
@@ -74,7 +76,7 @@ async function init() {
   mountShell({ portal: 'public', active: 'packages' });
   renderLoading();
   try {
-    const packages = PUBLIC_MOCK_DATA ? MOCK_PACKAGES : await api.get('/packages', { auth: false });
+    const packages = PUBLIC_MOCK_DATA ? MOCK_PACKAGES : await api.get('/packages', { auth: false, query: { status: 'ON_SALE' } });
     render(packages || []);
   } catch (err) {
     showError(err);

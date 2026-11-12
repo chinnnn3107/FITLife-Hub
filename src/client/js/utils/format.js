@@ -43,3 +43,16 @@ export function formatDateTime(value) {
   const d = toDate(value);
   return d ? `${formatDate(d)} ${formatTime(d)}` : '—';
 }
+
+/** Date -> "2026-11-12" in local time (the API date format, API Contract Table 4). */
+export function toIsoDate(value = new Date()) {
+  const d = toDate(value);
+  return d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : null;
+}
+
+/** New Date moved by n days (n may be negative). */
+export function addDays(value, n) {
+  const d = new Date(toDate(value) || Date.now());
+  d.setDate(d.getDate() + n);
+  return d;
+}
