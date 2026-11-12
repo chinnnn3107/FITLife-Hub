@@ -24,9 +24,9 @@ document.getElementById('f').innerHTML = staffSide('Check-in') + `
 
  <div class="card" style="margin-top:var(--space-5)">
   <label class="label">Find member</label>
-  <div class="row"><div class="input" style="flex:1">${I('search')}<span style="color:var(--color-text)">${m.id}</span></div>
+  <div class="row"><div class="input" style="flex:1">${I('search')}<span style="color:var(--color-text)">${m.phone||'0901 234 128'}</span></div>
    <button class="btn btn-outline">${I('qr')}Scan QR</button><button class="btn btn-primary">Search</button></div>
-  <div class="xs muted" style="margin-top:8px">Scan the member's QR code, or type the member ID or phone number. Both run the same checks.</div>
+  <div class="xs muted" style="margin-top:8px">Scan the member's QR code (it carries the member ID), or type the phone number. Both run the same checks.</div>
  </div>
 
  <div class="body">

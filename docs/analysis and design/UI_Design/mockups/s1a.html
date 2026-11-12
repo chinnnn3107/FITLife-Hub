@@ -21,7 +21,7 @@
   </div>
 
   <div class="grid g-top">
-   <div class="hero">
+   <div class="hero" id="hero">
     <div class="row between"><span class="mono">PT subscription</span><span class="badge b-ok">Valid</span></div>
     <div style="font-size:24px;font-weight:800;margin-top:10px">PT Foundation · 12 sessions</div>
     <div class="row" style="align-items:baseline;gap:8px;margin-top:14px"><span class="stat" style="font-size:52px">8</span><span>/ 12 sessions remaining</span></div>
@@ -35,13 +35,13 @@
    </div>
    <div class="grid" style="gap:var(--space-5)">
     <div class="card"><div class="row between"><span class="mono">Loyalty points this year</span><span data-i="star" class="muted"></span></div><div class="stat" style="margin-top:8px">125</div><div class="row" style="gap:8px;margin-top:6px"><span class="badge b-info">Gold tier</span><span class="sm muted">5% off at the counter</span></div><div class="xs muted" style="margin-top:8px">175 more points to reach Platinum</div></div>
-    <div class="card"><div class="row between"><span class="mono">Gym visits this month</span><span data-i="login" class="muted"></span></div><div class="stat" style="margin-top:8px">9</div><div class="sm muted">Last visit 11/11 · 18:05 – 19:20</div></div>
+    <div class="card"><div class="row between"><span class="mono">Upcoming sessions</span><span data-i="cal" class="muted"></span></div><div class="stat" style="margin-top:8px">3</div><div class="sm muted">2 PT · 1 Yoga · next 14/11 07:00</div></div>
    </div>
    <div class="grid" style="gap:var(--space-5)">
-    <div class="card"><div class="row between"><span class="mono">Upcoming sessions</span><span data-i="cal" class="muted"></span></div><div class="stat" style="margin-top:8px">3</div><div class="sm muted">2 PT · 1 Yoga · next 14/11 07:00</div></div>
     <div class="card"><div class="mono">Branch crowd now</div>
      <div class="stack" style="margin-top:10px">
       <div><div class="row between sm"><b>Thảo Điền</b><span>43 / 80 · Moderate</span></div><div class="bar" style="margin-top:4px"><i style="width:54%"></i></div></div>
+      <div><div class="row between sm"><b>Phú Nhuận</b><span>28 / 70 · Quiet</span></div><div class="bar" style="margin-top:4px"><i style="width:40%"></i></div></div>
       <div><div class="row between sm"><b>Quận 7</b><span>63 / 80 · Busy</span></div><div class="bar" style="margin-top:4px"><i style="width:79%;background:var(--color-warning-border)"></i></div></div>
      </div></div>
    </div>
@@ -50,13 +50,13 @@
   <div class="grid g-mid" style="margin-top:var(--space-5)">
    <div class="card">
     <div class="row between"><h2>My packages</h2><div class="row" style="gap:16px"><span class="sm muted">Bought at the reception counter</span><a class="sm" style="color:var(--color-primary);font-weight:600">Subscription history →</a></div></div>
-    <div style="margin-top:12px">
+    <div style="margin-top:12px" id="pkgs">
      <div class="pkg"><div><b>GYM All Access · 6 months</b><div class="sm muted">All branches · 01/10/2026 – 31/03/2027</div></div><span class="sm muted">Validity period only</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
      <div class="pkg"><div><b>PT Foundation · 12 sessions</b><div class="sm muted">PT Trần Quốc Bảo · 02/10/2026 – 31/12/2026</div></div><span class="sm">4 used · 8 left</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
      <div class="pkg"><div><b>Yoga Unlimited · 3 months</b><div class="sm muted">05/07/2026 – 04/10/2026</div></div><span class="sm muted">Validity period only</span><span class="badge b-err" style="justify-self:end">Expired</span></div>
     </div>
    </div>
-   <div class="card">
+   <div class="card" id="next">
     <div class="row between"><h2>Next session</h2><span class="badge b-info">Booked</span></div>
     <div class="row" style="margin-top:14px"><div class="avatar">QB</div><div><b>PT Trần Quốc Bảo</b><div class="sm muted">PT Foundation · Thảo Điền</div></div></div>
     <div class="tile" style="margin-top:14px"><div style="font-weight:800;font-size:18px">Sat 14/11/2026 · 07:00 – 08:00</div><div class="sm muted" style="margin-top:4px">Note: squat technique and breathing</div></div>
@@ -66,4 +66,19 @@
   </div>
  </div>
  <div class="fab" data-i="chat"></div>
-</div></body></html>
+</div>
+<script>
+if (STATE==='empty'){ // UC 2.8 alternative flow 1
+ document.getElementById('hero').outerHTML='<div class="card" style="display:grid;place-items:center;text-align:center;min-height:250px"><div><div class="mono">PT subscription</div><div style="font-size:22px;font-weight:800;margin-top:8px">No registered packages.</div></div></div>';
+ document.getElementById('pkgs').innerHTML='<div class="tile" style="text-align:center;padding:36px"><b>No registered packages.</b></div>';
+ document.getElementById('next').innerHTML='<div class="row between"><h2>Next session</h2></div><div class="tile" style="margin-top:14px;text-align:center;padding:36px"><b>No upcoming sessions</b></div>';
+ const st=document.querySelectorAll('.stat');st[0].textContent='0';st[1].textContent='0';
+ st[1].nextElementSibling.textContent='No sessions booked';
+ const lc=st[0].parentElement;lc.querySelector('.badge').textContent='Silver tier';lc.querySelector('.sm.muted').textContent='0% discount';lc.querySelector('.xs.muted').textContent='100 more points to reach Gold';
+}
+if (STATE==='started'){ // UC 2.12 alternative flow 1
+ const n=document.getElementById('next');
+ n.querySelector('.tile').innerHTML='<div style="font-weight:800;font-size:18px">Sat 14/11/2026 · 07:00 – 08:00</div><div class="sm muted" style="margin-top:4px">Note: squat technique and breathing</div>';
+ n.querySelector('p.xs').outerHTML='<div class="alert a-err" style="margin-top:12px">'+I('x')+'<div><b>Cancellation rejected</b>The scheduled start time (07:00) has been reached. Contact the Receptionist for a no-show cancellation.</div></div>';
+}
+</script></body></html>

@@ -15,7 +15,7 @@
 </style></head><body>
 <div class="wrap" id="w"></div>
 <script>
-const taken = STATE==='taken';
+const taken = STATE==='taken', noq = STATE==='noquota';
 const slots=[['06:00','07:00',''],['07:00','08:00',''],['08:00','09:00','off','PT busy'],['09:00','10:00',''],['17:00','18:00',''],['18:00','19:00',taken?'off':'sel',taken?'Just taken':''],['19:00','20:00',''],['20:00','21:00','off','You have another booking']];
 document.getElementById('w').innerHTML=`
 <div class="topbar"><div class="logo">FIT<span>LIFE</span></div>
@@ -27,7 +27,7 @@ document.getElementById('w').innerHTML=`
   <div style="background:rgba(255,255,255,.12);border-radius:var(--radius-md);padding:16px">
    <label class="mono">Subscription</label>
    <div class="input" style="margin-top:6px;justify-content:space-between;color:var(--color-text)"><b>PT Foundation · 12 sessions</b><span>▾</span></div>
-   <div class="row between" style="margin-top:10px;font-size:13px"><span>4 completed · 2 booked</span><b>6 can be booked</b></div></div>
+   <div class="row between" style="margin-top:10px;font-size:13px"><span>${noq?'10 completed · 2 booked':'4 completed · 2 booked'}</span><b>${noq?'0 can be booked':'6 can be booked'}</b></div></div>
  </div>
  <div class="lay">
   <div>
@@ -53,11 +53,12 @@ document.getElementById('w').innerHTML=`
     <div class="r"><span class="muted">Date</span><b>Mon 16/11/2026</b></div>
     <div class="r"><span class="muted">Time</span><b>${taken?'— choose a slot':'18:00 – 19:00'}</b></div>
     <div class="r"><span class="muted">Branch</span><b>Thảo Điền (PT's branch)</b></div>
-    <div class="r"><span class="muted">Sessions left after this</span><b>${taken?'6 can be booked':'5 can be booked'}</b></div>
+    <div class="r"><span class="muted">Sessions left after this</span><b>${taken?'6 can be booked':noq?'—':'5 can be booked'}</b></div>
    </div>
+   ${noq?`<div class="alert a-err" style="margin-top:14px">${I('x')}<div><b>Booking rejected — insufficient quota</b>Used sessions plus booked appointments already equal the 12 sessions of this subscription. Select another eligible subscription.</div></div>`:''}
    <div class="alert a-info" style="margin-top:14px">${I('info')}<div>A session is used only when your PT confirms it is completed. You can cancel until the start time; to change time, cancel and book again.</div></div>
    <div class="row" style="margin-top:16px;flex-direction:column;align-items:stretch;gap:10px">
-    ${taken?`<button class="btn btn-lg" disabled>Confirm booking</button>`:`<button class="btn btn-primary btn-lg">Confirm booking</button>`}
+    ${taken||noq?`<button class="btn btn-lg" disabled>Confirm booking</button>`:`<button class="btn btn-primary btn-lg">Confirm booking</button>`}
     <button class="btn btn-ghost">Edit selection</button>
    </div>
   </div>

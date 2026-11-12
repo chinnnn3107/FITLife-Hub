@@ -14,18 +14,24 @@
 .cam{height:360px;border-radius:var(--radius-md);background:#1c2b33;color:#cfe3ea;display:grid;place-items:center;text-align:center;position:relative;border:2px dashed var(--color-warning-border)}
 .cam .ico{width:44px;height:44px}
 </style></head><body>
-<div class="wrap" id="w"></div>
+<div class="wrap" id="w" style="position:relative"></div>
 <script>
-const st = STATE; // default | nophoto | inside
-const nophoto = st==='nophoto', inside = st==='inside';
-const name = nophoto?'Phan Thị Ngọc Hân':'Nguyễn Minh Anh', id = nophoto?'FL-00451':'FL-00128';
-const checks = nophoto ? [['ok','Branch Thảo Điền is open','05:30 – 22:00'],['ok','Package valid today','GYM Basic · 3 months · until 11/02/2027'],['ok','No open check-in',''],['no','Profile photo missing','Take a photo before check-in can be accepted']]
+const st = STATE; // default | nophoto | inside | expired | nomatch | noopen
+const nophoto = st==='nophoto', inside = st==='inside', expired = st==='expired', nomatch = st==='nomatch', noopen = st==='noopen';
+const name = nophoto?'Phan Thị Ngọc Hân':expired?'Trần Bảo Linh':'Nguyễn Minh Anh', id = nophoto?'FL-00451':expired?'FL-00201':'FL-00128';
+const checks = expired ? [['ok','Branch Thảo Điền is open','05:30 – 22:00'],['no','No package valid today','GYM Basic · 1 month · expired 22/10/2026'],['ok','No open check-in','']]
+ : noopen ? [['no','No active check-in','Last visit 11/11 · 18:05 – 19:20 (already checked out)']]
+ : nophoto ? [['ok','Branch Thảo Điền is open','05:30 – 22:00'],['ok','Package valid today','GYM Basic · 3 months · until 11/02/2027'],['ok','No open check-in',''],['no','Profile photo missing','Take a photo before check-in can be accepted']]
  : inside ? [['ok','Branch Thảo Điền is open','05:30 – 22:00'],['ok','Package valid today','GYM All Access · until 31/03/2027'],['no','Member already has an open check-in','Checked in at 08:40 · 1 h 35 min ago']]
  : [['ok','Branch Thảo Điền is open','05:30 – 22:00'],['ok','Package valid today','GYM All Access · until 31/03/2027'],['ok','No open check-in','Last visit 11/11 · 18:05 – 19:20']];
 const left = nophoto ? `<div class="cam">${''}<div>${I('camera')}<div style="font-weight:700;margin-top:10px">Camera ready</div><div class="sm" style="opacity:.8;margin-top:4px">Ask the member to face the camera</div></div></div>
    <button class="btn btn-dark btn-lg" style="width:100%;margin-top:12px">${I('camera')}Take photo</button>`
  : `<div class="photo big">${PHOTO()}</div><div class="xs muted" style="text-align:center;margin-top:8px">Photo on file · updated 01/10/2026</div>`;
-const action = nophoto ? `<div class="alert a-warn" style="margin-top:18px">${I('camera')}<div><b>First visit without a photo</b>Take the member's photo now. Check-in is accepted after the photo is saved.</div></div>
+const action = expired ? `<div class="alert a-err" style="margin-top:18px">${I('x')}<div><b>Expired membership — check-in refused</b>The member has no package that is valid today. No check-in record is created. The member can renew at the counter.</div></div>
+   <div class="row" style="margin-top:18px"><button class="btn btn-lg" disabled style="flex:1">${I('lock')}Check in (no valid package)</button><button class="btn btn-dark btn-lg">${I('receipt')}Renew at counter</button></div><div class="xs muted" style="margin-top:8px"><span class="kbd">Esc</span> back to scan for the next member</div>`
+ : noopen ? `<div class="alert a-info" style="margin-top:18px">${I('info')}<div><b>No active check-in exists</b>This member has no open check-in, so no exit time is recorded.</div></div>
+   <div class="row" style="margin-top:18px"><button class="btn btn-outline btn-lg" style="flex:1">Back to scan <span class="kbd">Esc</span></button></div>`
+ : nophoto ? `<div class="alert a-warn" style="margin-top:18px">${I('camera')}<div><b>First visit without a photo</b>Take the member's photo now. Check-in is accepted after the photo is saved.</div></div>
    <div class="row" style="margin-top:18px"><button class="btn btn-lg" disabled style="flex:1">${I('lock')}Check in (needs photo)</button><button class="btn btn-outline btn-lg">Not this person <span class="kbd">Esc</span></button></div>`
  : inside ? `<div class="alert a-info" style="margin-top:18px">${I('info')}<div><b>Check out first</b>A new check-in is blocked while one is open. Scanning the QR code again when leaving records the exit time.</div></div>
    <div class="row" style="margin-top:18px"><button class="btn btn-dark btn-lg" style="flex:1">${I('logout')}Check out now <span class="kbd" style="background:transparent;color:#fff">Enter</span></button><button class="btn btn-outline btn-lg">Cancel <span class="kbd">Esc</span></button></div>`
@@ -35,28 +41,29 @@ document.getElementById('w').innerHTML = `
  <div class="row" style="margin-left:auto;gap:28px;font-size:14px"><span>Thảo Điền · open until 22:00</span><span><b style="font-size:18px">43</b> / 80 in gym</span><span>Lê Thu Hà</span><button class="btn btn-outline" style="height:36px;background:transparent;color:#fff;border-color:#3B4A52">Exit counter mode</button></div></div>
 <div class="lay">
  <div>
-  <div class="scan">${I('qr')}<div style="flex:1"><div style="font-weight:800;font-size:18px">Scan QR or type phone / member ID</div><div class="sm muted">Scanner input lands here automatically · last read: <b>${id}</b></div></div><div class="input" style="width:280px">${I('search')}<span>090…</span></div></div>
-  <div class="card" style="margin-top:var(--space-6)">
-   <div class="row between"><div><div class="mono">Step 2 · Verify identity</div><div style="font-size:26px;font-weight:800;margin-top:4px">${name}</div><div class="sm muted">${id} · ${nophoto?'Silver':'Gold'} tier</div></div>
-    ${nophoto?'<span class="badge b-warn">Photo required</span>':inside?'<span class="badge b-info">Currently in gym</span>':'<span class="badge b-ok">Ready to check in</span>'}</div>
+  <div class="scan">${I('qr')}<div style="flex:1"><div style="font-weight:800;font-size:18px">Scan QR or type phone number</div><div class="sm muted">The QR code carries the member ID · ${nomatch?'ready for the next member':'last read: <b>'+id+'</b>'}</div></div><button class="btn btn-outline" style="height:40px">${I('logout')}Record exit</button><div class="input" style="width:180px">${I('search')}<span>090…</span></div></div>
+  ${nomatch?`<div class="card" style="margin-top:var(--space-6);text-align:center;padding:64px"><div class="mono">Step 1 · Scan</div><div style="font-size:22px;font-weight:800;margin-top:8px">Waiting for the next member</div><div class="sm muted" style="margin-top:6px">Scan a QR code or type a phone number above.</div></div>
+  <div class="alert a-err" style="position:absolute;left:50%;top:420px;transform:translateX(-50%);width:560px;box-shadow:var(--shadow-pop)">${I('x')}<div><b>Check-in rejected — not the same person</b>Nguyễn Minh Anh (FL-00128) was not checked in. No record created.</div></div>`:''}
+  <div class="card" style="margin-top:var(--space-6)${nomatch?';display:none':''}">
+   <div class="row between"><div><div class="mono">${noopen?'Record exit':'Step 2 · Verify identity'}</div><div style="font-size:26px;font-weight:800;margin-top:4px">${name}</div><div class="sm muted">${id} · ${nophoto||expired?'Silver':'Gold'} tier</div></div>
+    ${expired?'<span class="badge b-err">Check-in refused</span>':noopen?'<span class="badge">Record exit</span>':nophoto?'<span class="badge b-warn">Photo required</span>':inside?'<span class="badge b-info">Currently in gym</span>':'<span class="badge b-ok">Ready to check in</span>'}</div>
    <div class="verify">
-    <div>${left}</div>
+    <div>${noopen?`<div class="photo big">${PHOTO()}</div><div class="xs muted" style="text-align:center;margin-top:8px">Nguyễn Minh Anh · FL-00128</div>`:left}</div>
     <div>
      <div class="mono" style="margin-bottom:6px">Automatic checks</div>
-     ${checks.map(([s,t,d])=>`<div class="check"><span class="dot ${s}">${s==='ok'?'✓':'!'}</span><div><b>${t}</b>${d?`<div class="xs muted">${d}</div>`:''}</div></div>`).join('')}
-     ${nophoto||inside?'':`<div class="tile" style="margin-top:12px"><b class="sm">Look at the face, then confirm.</b><div class="xs muted">Photos are only used to verify identity at check-in.</div></div>`}
+     ${checks.map(([s,t,d])=>`<div class="check"><span class="dot ${s}">${s==='ok'?'✓':'✗'}</span><div><b>${t}</b>${d?`<div class="xs muted">${d}</div>`:''}</div></div>`).join('')}
+     ${nophoto||inside||expired||noopen?'':`<div class="tile" style="margin-top:12px"><b class="sm">Look at the face, then confirm.</b><div class="xs muted">Photos are only used to verify identity at check-in.</div></div>`}
      ${action}
     </div>
    </div>
   </div>
  </div>
  <div class="card feed">
-  <div class="row between"><h2>Live feed</h2><span class="xs muted">last 15 min</span></div>
+  <div class="row between"><h2>Live feed</h2><span class="xs muted">entries &amp; exits · last 15 min</span></div>
   <div style="margin-top:10px">
    <div class="ev"><span class="io in">IN</span><div><b>Phạm Đức Huy</b><div class="xs muted">FL-00342</div></div><span class="xs muted">10:12</span></div>
    <div class="ev"><span class="io out">OUT</span><div><b>Võ Gia Bảo</b><div class="xs muted">FL-00077</div></div><span class="xs muted">10:09</span></div>
    <div class="ev"><span class="io in">IN</span><div><b>Lê Thu Trang</b><div class="xs muted">FL-00202</div></div><span class="xs muted">10:04</span></div>
-   <div class="ev"><span class="io rej">REFUSED</span><div><b>Trần Bảo Linh</b><div class="xs muted">Package expired</div></div><span class="xs muted">10:02</span></div>
    <div class="ev"><span class="io out">OUT</span><div><b>Hồ Nhật Nam</b><div class="xs muted">FL-00019</div></div><span class="xs muted">10:01</span></div>
    <div class="ev"><span class="io in">IN</span><div><b>Đặng Mỹ Linh</b><div class="xs muted">FL-00415</div></div><span class="xs muted">09:30</span></div>
   </div>
