@@ -1,7 +1,8 @@
 ﻿-- =========================================================================
 -- FITLife | schema/02-unique-indexed-views.sql
--- Rang buoc UNIQUE lien bang bang indexed view + UNIQUE CLUSTERED INDEX
--- -> chong trung lich (an toan khi nhieu nguoi dat cung luc).
+-- Indexed view (WITH SCHEMABINDING + UNIQUE CLUSTERED INDEX):
+--   A. rang buoc UNIQUE lien bang (an toan khi nhieu nguoi dat cung luc)
+--   B. tong hop doanh thu nhanh theo ngay (REV-03), thay cho bang tong hop
 -- Chay SAU schema/01-create-tables.sql. Chay lai nhieu lan duoc.
 -- Luu y: moi phien ghi du lieu vao cac bang co indexed view phai bat ARITHABORT ON
 --        (driver mssql/tedious: de enableArithAbort = true; sqlcmd/SSMS: cac SET ben duoi).
@@ -18,61 +19,43 @@ SET NUMERIC_ROUNDABORT OFF;
 GO
 
 -- =========================================================================
--- A. INDEXED VIEW CHONG TRUNG LICH
+-- A. CHONG TRUNG LICH
+--    PT trung lich (cung WorkSchedule + TimeSlot) da duoc chan bang filtered unique index
+--    UQ_PTAP_Slot tren PT_APPOINTMENT (schema/01).
 -- =========================================================================
 
--- A1. Mot PT khong co 2 lich hen (chua huy) cung ngay + cung khung gio (PT-05)
-DROP VIEW IF EXISTS dbo.vw_PT_BookedSlots;
+-- A1. Mot hoi vien khong co 2 lich hen PT chua huy cung ngay + cung khung gio (PT-03)
+--     Chu goi lay qua INVOICE.MemberID, ngay lay qua WORK_SCHEDULE.WorkDate.
+DROP VIEW IF EXISTS dbo.vw_Member_PTSlot;
 GO
-CREATE VIEW dbo.vw_PT_BookedSlots WITH SCHEMABINDING AS
-SELECT pc.TrainerID                 AS PTID,
-       CAST(l.AppointmentDate AS DATE) AS SlotDate,
-       l.TimeSlotID                    AS TimeSlotID
-FROM dbo.PT_APPOINTMENT l
-JOIN dbo.PT_ASSIGNMENT pc ON pc.PTAssignmentID = l.PTAssignmentID
-WHERE l.Status <> 'Cancelled';
+CREATE VIEW dbo.vw_Member_PTSlot WITH SCHEMABINDING AS
+SELECT i.MemberID      AS MemberID,
+       ws.WorkDate     AS WorkDate,
+       a.TimeSlotID    AS TimeSlotID,
+       a.AppointmentID AS AppointmentID
+FROM dbo.PT_APPOINTMENT a
+JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = a.PurchasedPackageID
+JOIN dbo.INVOICE i            ON i.InvoiceID = pp.InvoiceID
+JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = a.WorkScheduleID
+WHERE a.Status <> 'Cancelled';
 GO
-CREATE UNIQUE CLUSTERED INDEX UQ_vw_PT_BookedSlots ON dbo.vw_PT_BookedSlots(PTID, SlotDate, TimeSlotID);
-GO
-
--- A2. Mot hoi vien khong co 2 lich hen PT (chua huy) cung ngay + cung khung gio
-DROP VIEW IF EXISTS dbo.vw_Member_PTSchedule;
-GO
-CREATE VIEW dbo.vw_Member_PTSchedule WITH SCHEMABINDING AS
-SELECT dk.MemberID                     AS MemberID,
-       CAST(l.AppointmentDate AS DATE) AS SlotDate,
-       l.TimeSlotID                    AS TimeSlotID
-FROM dbo.PT_APPOINTMENT l
-JOIN dbo.PT_ASSIGNMENT pc ON pc.PTAssignmentID = l.PTAssignmentID
-JOIN dbo.SUBSCRIPTION dk  ON dk.SubscriptionID = pc.SubscriptionID
-WHERE l.Status <> 'Cancelled';
-GO
-CREATE UNIQUE CLUSTERED INDEX UQ_vw_Member_PTSchedule ON dbo.vw_Member_PTSchedule(MemberID, SlotDate, TimeSlotID);
+CREATE UNIQUE CLUSTERED INDEX UQ_vw_Member_PTSlot ON dbo.vw_Member_PTSlot(MemberID, WorkDate, TimeSlotID);
 GO
 
--- A3. Mot giao vien Yoga khong day 2 buoi (chua huy) cung ngay + cung khung gio
-DROP VIEW IF EXISTS dbo.vw_YogaCoach_TeachSchedule;
+-- =========================================================================
+-- B. DOANH THU THEO CHI NHANH + NGAY (REV-01, REV-03)
+--    INVOICE la nguon su that; view duoc SQL Server tu cap nhat khi them hoa don.
+--    Doc bang WITH (NOEXPAND) (ban Express/Standard khong tu dung indexed view): xem views/04.
+-- =========================================================================
+DROP VIEW IF EXISTS dbo.vw_BranchDailyRevenue;
 GO
-CREATE VIEW dbo.vw_YogaCoach_TeachSchedule WITH SCHEMABINDING AS
-SELECT b.CoachID AS CoachID,
-       b.SessionDate  AS SlotDate,
-       l.TimeSlotID   AS TimeSlotID
-FROM dbo.YOGA_SESSION b
-JOIN dbo.YOGA_CLASS_SCHEDULE l ON l.YogaClassScheduleID = b.YogaClassScheduleID
-WHERE b.Status <> 'Cancelled';
+CREATE VIEW dbo.vw_BranchDailyRevenue WITH SCHEMABINDING AS
+SELECT i.BranchID                  AS BranchID,
+       CAST(i.IssuedAt AS DATE)    AS RevenueDate,
+       SUM(i.TotalAmount)          AS TotalRevenue,
+       COUNT_BIG(*)                AS InvoiceCount
+FROM dbo.INVOICE i
+GROUP BY i.BranchID, CAST(i.IssuedAt AS DATE);
 GO
-CREATE UNIQUE CLUSTERED INDEX UQ_vw_YogaCoach_TeachSchedule ON dbo.vw_YogaCoach_TeachSchedule(CoachID, SlotDate, TimeSlotID);
-GO
-
--- A4. Mot hoi vien chi dang ky 1 lan cho moi buoi Yoga (YGA-03), du co nhieu goi
-DROP VIEW IF EXISTS dbo.vw_Member_YogaRegistration;
-GO
-CREATE VIEW dbo.vw_Member_YogaRegistration WITH SCHEMABINDING AS
-SELECT dk.MemberID     AS MemberID,
-       t.YogaSessionID AS YogaSessionID
-FROM dbo.YOGA_PARTICIPATION t
-JOIN dbo.SUBSCRIPTION dk ON dk.SubscriptionID = t.SubscriptionID
-WHERE t.Status = 'Registered';
-GO
-CREATE UNIQUE CLUSTERED INDEX UQ_vw_Member_YogaRegistration ON dbo.vw_Member_YogaRegistration(MemberID, YogaSessionID);
+CREATE UNIQUE CLUSTERED INDEX UQ_vw_BranchDailyRevenue ON dbo.vw_BranchDailyRevenue(BranchID, RevenueDate);
 GO
