@@ -46,9 +46,8 @@ export const NAV = {
     { id: 'invoices', href: 'pages/staff/invoices.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.32
     { id: 'inventory', href: 'pages/staff/inventory.html', icon: 'box', roles: [RECEPTIONIST] }, // UC 2.30, read only
     { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
-    { id: 'pt-absence', href: 'pages/staff/pt-absence.html', icon: 'calendar', roles: [RECEPTIONIST] }, // UC 2.14
-    // Trainers / coaches
-    { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PT, YOGA_COACH] },   // UC 2.16, 2.18
+    // PT sessions: PT (own: cancel, complete - UC 2.12, 2.17) and Receptionist (branch: no-show - UC 2.13, 2.15)
+    { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PT, RECEPTIONIST] },
     // Everyone on staff
     { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock' },                              // UC 2.17
     { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT, YOGA_COACH, SALES_STAFF] }, // UC 2.38
