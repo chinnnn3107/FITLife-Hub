@@ -1,8 +1,10 @@
+import retail from './retail.vi.js';
 /**
  * Từ điển tiếng Việt (ngôn ngữ mặc định). Cùng key với en.js - thêm key mới
  * vào CẢ HAI file. Menu, nút, badge, tiêu đề cột: giữ chữ NGẮN (không xuống dòng).
  */
 export default {
+  retail,
   common: {
     close: 'Đóng',
     cancel: 'Hủy',
@@ -62,6 +64,8 @@ export default {
       membership: 'Gói tập',
     },
     staff: {
+      inventory: retail.inventory,
+      invoices: retail.invoices,
       home: 'Hôm nay',
       checkin: 'Check-in',
       checkout: 'Thanh toán quầy',
@@ -72,6 +76,7 @@ export default {
       earnings: 'Thu nhập',
     },
     management: {
+      inventory: retail.inventory,
       dashboard: 'Bảng điều khiển',
       reports: 'Báo cáo',
       members: 'Hội viên',
