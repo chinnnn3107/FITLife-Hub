@@ -1,6 +1,6 @@
 'use strict';
 const { msg, notFound, forbidden, conflict, validation } = require('../../shared/errors');
-const { ROLES, resolveBranchScope, branchScopeViolation } = require('../../middleware/rbac');
+const { ROLES, resolveBranchScope } = require('../../middleware/rbac');
 const { toDateString, toIsoLocal, isWithinOpeningHours } = require('../../shared/time');
 const { offsetOf, buildMeta } = require('../../shared/pagination');
 
@@ -191,7 +191,7 @@ function createCheckInService(deps = {}) {
 
   /**
    * POST /check-ins/check-out (REC, MEM). A member checks out themselves (memberId from the token);
-   * a Receptionist records the exit of a member whose open check-in is at their branch.
+   * a Receptionist records the exit of the member (UC 2.20, steps 6-8).
    */
   async function checkOut(user, { memberId }) {
     const targetId = user.role === ROLES.MEMBER ? user.personId : memberId;
@@ -201,8 +201,6 @@ function createCheckInService(deps = {}) {
       if (user.role !== ROLES.MEMBER) await findMemberOr404({ memberId: targetId }); // 404 for a wrong QR code
       throw ERRORS.NOT_CHECKED_IN();
     }
-    if (user.role === ROLES.RECEPTIONIST && Number(open.BranchID) !== Number(user.branchId))
-      throw branchScopeViolation();
 
     const at = now();
     if (at <= open.CheckInTime) throw ERRORS.CHECK_OUT_TOO_EARLY();

@@ -118,7 +118,7 @@ New feature = new folder in `modules/` with the same four files (`<name>.routes.
 | `modules/membership/` | `check-in.*`, `package-validity.js` | `GET /check-ins/eligibility`, `POST /check-ins`, `POST /check-ins/check-out`, `GET /check-ins`, `GET /branches/{id}/occupancy` | UC 2.20, 2.21, 2.22 |
 | `modules/sales/` | `loyalty.*` | `GET/POST /member-tiers`, `PATCH/DELETE /member-tiers/{id}`, `GET /members/{id}/loyalty` | UC 2.8, 2.40, 2.41 |
 
-A module may hold several feature files (`check-in.*`, later `member.*` in `membership/`), each with the same four layers.
+The module folders follow the components of SAD v1.0 (Membership & Check-in, Sales, Inventory & Loyalty, Branch & Catalogue).
 Other modules call a feature only through its **service**:
 
 - `modules/sales/loyalty.service.js` is the tier rule service of the invoice transaction (S3-17): inside the
@@ -142,7 +142,7 @@ npm test          # node:test, no database needed (in-memory repositories + HTTP
 ```
 
 The tests cover the service rules (check-in checks, double check-in, 500 check-ins at peak, check-out, auto check-out,
-occupancy and scope, tier ladder, points and upgrade, year-start rule) and the role and validation checks of every new
+occupancy and scope, tier rules, points and upgrade, year-start rule) and the role and validation checks of every new
 endpoint. The test cases and results are listed in `docs/test/FITLife_S3-18_Module_Test_Cases.md`.
 
 ### 6.3 Calling the API before the authentication task exists (`DEV_AUTH`)

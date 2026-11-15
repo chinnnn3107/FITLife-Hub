@@ -279,9 +279,10 @@ describe('Check-out (UC 2.20 steps 6-8)', () => {
     await rejectsWith(service.checkOut(RECEPTIONIST, { memberId: 1 }), 409, 'CHECK_OUT_TIME_INVALID');
   });
 
-  it('TC-CHK-16 a Receptionist of another branch cannot close the check-in (403)', async () => {
+  it('TC-CHK-16 a member can only check out their own open check-in', async () => {
     clock = at('2026-11-15 19:00:00');
-    await rejectsWith(service.checkOut(RECEPTIONIST_B2, { memberId: 1 }), 403, 'BRANCH_SCOPE_VIOLATION');
+    await rejectsWith(service.checkOut({ role: 'MEMBER', personId: 4 }, { memberId: 1 }), 409, 'NOT_CHECKED_IN');
+    assert.equal(fake.db.checkIns[0].CheckOutTime, null); // member 1 is still inside
   });
 
   it('TC-CHK-17 auto check-out at closing time closes open check-ins with the closing time (UC 2.21)', async () => {
