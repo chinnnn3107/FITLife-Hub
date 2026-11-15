@@ -24,6 +24,11 @@ const schema = z.object({
 
   JWT_SECRET: z.string().default(''),
   JWT_EXPIRES_IN: z.string().default('1h'),
+
+  // Background jobs (auto check-out, loyalty year). Only ONE API instance may run them (SAD Table 2).
+  SCHEDULER_ENABLED: bool.default(true),
+  // DEV ONLY: accept the X-Dev-User header instead of a JWT until the S3-15 AuthMiddleware is merged.
+  DEV_AUTH: bool.default(false),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -34,6 +39,10 @@ if (!parsed.success) {
 }
 
 const e = parsed.data;
+if (e.DEV_AUTH && e.NODE_ENV === 'production') {
+  console.error('Invalid environment configuration: DEV_AUTH=true is not allowed in production.');
+  process.exit(1);
+}
 module.exports = Object.freeze({
   nodeEnv: e.NODE_ENV,
   isProd: e.NODE_ENV === 'production',
@@ -53,4 +62,6 @@ module.exports = Object.freeze({
     poolMin: e.DB_POOL_MIN,
   },
   jwt: { secret: e.JWT_SECRET, expiresIn: e.JWT_EXPIRES_IN },
+  schedulerEnabled: e.SCHEDULER_ENABLED,
+  devAuth: e.DEV_AUTH,
 });

@@ -6,6 +6,7 @@ const requestId = require('./middleware/requestId');
 const language = require('./middleware/language');
 const { corsMiddleware, helmetMiddleware, apiLimiter } = require('./middleware/security');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const env = require('./config/env');
 const routes = require('./routes');
 
 const app = express();
@@ -27,6 +28,8 @@ app.use(express.json({ limit: '1mb' }));
 
 // Public health check used by Render (API Contract, Table 1): GET /health
 app.use('/health', require('./modules/health/health.routes'));
+// DEV ONLY: req.user from the X-Dev-User header until the JWT AuthMiddleware of S3-15 is merged.
+if (env.devAuth) app.use('/api/v1', require('./middleware/devAuth'));
 app.use('/api/v1', apiLimiter, routes);
 
 app.use(notFoundHandler);

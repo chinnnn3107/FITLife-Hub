@@ -12,7 +12,14 @@ const corsMiddleware = cors({
     cb(new AppError(403, 'FORBIDDEN', msg('Origin không được phép.', 'Origin not allowed.')));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Accept-Language', 'Idempotency-Key', 'X-Request-Id'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'Accept-Language',
+    'Idempotency-Key',
+    'X-Request-Id',
+    ...(env.devAuth ? ['X-Dev-User'] : []), // DEV ONLY, see middleware/devAuth.js
+  ],
   exposedHeaders: ['X-Request-Id', 'Location', 'Retry-After'],
   maxAge: 600,
 });
