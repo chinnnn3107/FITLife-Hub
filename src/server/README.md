@@ -56,6 +56,8 @@ Check it works: <http://localhost:3000/health> (public, outside `/api/v1`, used 
 | `DB_ENCRYPT` / `DB_TRUST_SERVER_CERT` | `true` / `true` | `true`/`true` for local SQL Server (self-signed certificate). **When deploying to Azure SQL, set `DB_TRUST_SERVER_CERT=false`** so the server certificate is checked; keep `DB_ENCRYPT=true` |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | `10` / `0` | Connection pool size |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | empty / `1h` | Used by the authentication task |
+| `SCHEDULER_ENABLED` | `true` | Runs the background jobs (section 6.1). Only **one** API instance may run them |
+| `DEV_AUTH` | `false` | **Development only.** Accepts the `X-Dev-User` header instead of a JWT until the authentication task (S3-15) is merged (section 6.3). Refused when `NODE_ENV=production` |
 
 The server validates these at startup and prints which variable is wrong.
 
@@ -108,7 +110,54 @@ New feature = new folder in `modules/` with the same four files (`<name>.routes.
 - Structured logs with `pino` (pretty in development, JSON in production). Every request gets an `X-Request-Id`, which is also returned in error bodies. The `Authorization` header and password fields are redacted.
 - Authentication (JWT), RBAC and branch scope are added in the identity module task.
 
-## 6. Troubleshooting
+## 6. Modules, scheduled jobs and tests (S3-18, SCRUM-75)
+
+| Module folder | Files | Endpoints (API Contract v1.2) | Use cases |
+|---|---|---|---|
+| `modules/branch/` | `branch.*` | `GET/POST /branches`, `GET/PATCH /branches/{id}`, `PUT /branches/{id}/amenities`, `GET/POST /amenities`, `PATCH /amenities/{id}` | UC 2.6, 2.23 |
+| `modules/membership/` | `check-in.*`, `package-validity.js` | `GET /check-ins/eligibility`, `POST /check-ins`, `POST /check-ins/check-out`, `GET /check-ins`, `GET /branches/{id}/occupancy` | UC 2.20, 2.21, 2.22 |
+| `modules/sales/` | `loyalty.*` | `GET/POST /member-tiers`, `PATCH/DELETE /member-tiers/{id}`, `GET /members/{id}/loyalty` | UC 2.8, 2.40, 2.41 |
+
+A module may hold several feature files (`check-in.*`, later `member.*` in `membership/`), each with the same four layers.
+Other modules call a feature only through its **service**:
+
+- `modules/sales/loyalty.service.js` is the tier rule service of the invoice transaction (S3-17): inside the
+  checkout `withTransaction`, call `prepareMemberForInvoice(tx, memberId, issuedAt)` before inserting the invoice
+  (tier discount, INV-09) and `addInvoicePoints(tx, { memberId, totalAmount, issuedAt })` after it (points and tier
+  upgrade, LOY-02/04/05). The year-start rule (LOY-06) is applied first when the member's points year is old.
+- `modules/membership/package-validity.js` is a temporary adapter for the purchased-package validity check of S3-16;
+  replace its body with a call to that service when it is merged.
+
+### 6.1 Scheduled jobs (`src/jobs/`, node-cron, time zone Asia/Ho_Chi_Minh)
+
+| Job | When | What |
+|---|---|---|
+| `auto-check-out` (UC 2.21, F1) | every minute, and at start-up | Closes every open check-in whose branch has closed, with the closing time as exit time (`sp_CloseOpenCheckIns`). Branches close at different times that the Admin can change, so one per-minute job replaces one schedule per branch |
+| `loyalty-cycle` (UC 2.41, F2) | 1 January 00:05, and at start-up | Tier from last year's points, points to 0, new points year (`sp_ApplyLoyaltyYearStart`). Members already processed are skipped; retried 3 times after a failure |
+
+### 6.2 Tests
+
+```bash
+npm test          # node:test, no database needed (in-memory repositories + HTTP checks before the database)
+```
+
+The tests cover the service rules (check-in checks, double check-in, 500 check-ins at peak, check-out, auto check-out,
+occupancy and scope, tier ladder, points and upgrade, year-start rule) and the role and validation checks of every new
+endpoint. The test cases and results are listed in `docs/test/FITLife_S3-18_Module_Test_Cases.md`.
+
+### 6.3 Calling the API before the authentication task exists (`DEV_AUTH`)
+
+Until the JWT `AuthMiddleware` of S3-15 is merged, start the API with `DEV_AUTH=true` in `.env` and send the caller
+in a header (same fields as the JWT claims). Seed data: Receptionist Emily Carter = employee 2 at branch 1; Admin = employee 6.
+
+```bash
+curl -H 'X-Dev-User: {"role":"RECEPTIONIST","personId":2,"branchId":1}' "http://localhost:3000/api/v1/check-ins/eligibility?phone=0901234567"
+```
+
+The frontend sends this header automatically for a developer mock session (`js/core/devSession.js`).
+`middleware/rbac.js` (`requireRole`, branch scope) reads `req.user` and does not change when the real middleware arrives.
+
+## 7. Troubleshooting
 
 When the server cannot start it logs `Cannot start server (check .env and that SQL Server is running)` followed by the error `code` and `message`. Common cases:
 
