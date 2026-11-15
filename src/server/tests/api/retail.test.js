@@ -9,6 +9,7 @@ test('retail HTTP contracts and authorization',async t=>{
   const catalog=require('../../src/modules/catalog/catalog.repository');
   const catalogService=require('../../src/modules/catalog/catalog.service');
   const inventory=require('../../src/modules/inventory/inventory.repository');
+  const inventoryService=require('../../src/modules/inventory/inventory.service');
   const sales=require('../../src/modules/sales/sales.service');
   const reporting=require('../../src/modules/reporting/reporting.repository');
   const s=require('../../src/shared/salesSchemas');
@@ -23,10 +24,12 @@ test('retail HTTP contracts and authorization',async t=>{
   t.mock.method(catalog,'products',async()=>({data:[],total:0}));
   t.mock.method(catalogService,'createProduct',async()=>({productId:1}));
   t.mock.method(inventory,'list',async()=>({data:[],total:0}));
+  t.mock.method(inventoryService,'change',async(_user,_branch,_variant,body,restock)=>({previousQuantity:1,newQuantity:restock?1+body.quantity:body.quantityOnHand}));
   t.mock.method(reporting,'daily',async f=>({branchId:f.branchId,date:f.from,totalRevenue:0,invoiceCount:0}));
   t.mock.method(reporting,'comparison',async()=>[]);
+  t.mock.method(reporting,'topPackages',async()=>[{packageId:1,packageName:'Gym',quantity:1,revenue:100000}]);
   let checkouts=0;
-  t.mock.method(sales,'checkout',async()=>{checkouts++;await new Promise(r=>setTimeout(r,15));return {invoice:{invoiceId:99,totalAmount:108000},productLines:[],purchasedPackages:[]};});
+  t.mock.method(sales,'checkout',async()=>{checkouts++;await new Promise(r=>setTimeout(r,15));return {invoice:{invoiceId:99,totalAmount:100000},productLines:[],purchasedPackages:[]};});
   const app=require('../../src/app');
   const server=await new Promise(resolve=>{const x=app.listen(0,'127.0.0.1',()=>resolve(x));});
   t.after(()=>new Promise(resolve=>{server.closeAllConnections();server.close(resolve);}));
@@ -39,7 +42,7 @@ test('retail HTTP contracts and authorization',async t=>{
     const res=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
     return {status:res.status,body:await res.json()};
   }
-  const body={paymentMethod:'CASH',discountAmount:0,expectedTotalAmount:108000,lines:[{type:'PRODUCT',variantId:1,quantity:1}]};
+  const body={paymentMethod:'CASH',discountAmount:0,expectedTotalAmount:100000,lines:[{type:'PRODUCT',variantId:1,quantity:1}]};
   await t.test('browser can load login modules with its same-origin Origin header',async()=>{
     const origin='http://127.0.0.1:'+server.address().port;
     for(const file of ['/js/pages/login.js','/js/config.js','/js/i18n/index.js']) {
@@ -82,6 +85,9 @@ test('retail HTTP contracts and authorization',async t=>{
   await t.test('only Branch Manager can adjust stock',async()=>{
     for(const user of [1,3])assert.equal((await request('POST','/branches/1/inventory/1/restock',{user,body:{quantity:1}})).status,403);
     assert.equal((await request('POST','/branches/1/inventory/1/restock',{user:2,body:{quantity:0}})).status,422);
+    assert.equal((await request('POST','/branches/1/inventory/1/restock',{user:2,body:{quantity:2}})).status,200);
+    assert.equal((await request('POST','/branches/2/inventory/1/restock',{user:3,body:{quantity:2}})).status,200);
+    assert.equal((await request('PUT','/branches/2/inventory/1',{user:3,body:{quantityOnHand:0,minimumQuantity:0}})).status,200);
   });
   await t.test('Admin alone manages products and compares branches',async()=>{
     const product={productName:'Bottle',productType:'WaterBottle',variants:[{price:100000}]};
@@ -89,6 +95,11 @@ test('retail HTTP contracts and authorization',async t=>{
     assert.equal((await request('POST','/products',{user:3,body:product})).status,201);
     assert.equal((await request('GET','/reports/revenue/branch-comparison',{user:2})).status,403);
     assert.equal((await request('GET','/reports/revenue/branch-comparison',{user:3})).status,200);
+  });
+  await t.test('top packages is Admin-only and validates its period',async()=>{
+    assert.equal((await request('GET','/reports/top-packages',{user:2})).status,403);
+    const r=await request('GET','/reports/top-packages',{user:3});assert.equal(r.status,200);assert.equal(r.body.data[0].packageId,1);
+    assert.equal((await request('GET','/reports/top-packages?months=0',{user:3})).status,422);
   });
   await t.test('partial price update never silently reopens an off-sale variant',()=>{
     assert.deepEqual(s.variantPatch.parse({price:200000}),{price:200000});assert.equal(s.variantPatch.safeParse({}).success,false);

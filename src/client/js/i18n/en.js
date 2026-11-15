@@ -383,6 +383,7 @@ export default {
       keyEnter: 'confirm',
       keyEsc: 'cancel',
       keyF2: 'focus scan',
+    },
     sessions: {
       pageTitle: 'PT sessions · FITLife Staff',
       eyebrowPt: 'Training · My PT sessions',

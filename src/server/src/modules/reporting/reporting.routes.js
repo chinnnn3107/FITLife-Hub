@@ -11,4 +11,5 @@ router.use('/reports',authenticate,allow('BRANCH_MANAGER','ADMIN'));
 router.get('/reports/revenue',validate({query:s.reportQuery}),async(req,res)=>ok(res,await service.revenue(req.user,req.validatedQuery)));
 router.get('/reports/revenue/branch-comparison',allow('ADMIN'),validate({query:s.reportQuery}),async(req,res)=>ok(res,await service.comparison(req.user,req.validatedQuery)));
 router.get('/reports/best-sellers',validate({query:s.reportQuery}),async(req,res)=>ok(res,await service.bestSellers(req.user,req.validatedQuery)));
+router.get('/reports/top-packages',allow('ADMIN'),validate({query:s.z.object({months:s.z.coerce.number().int().min(1).max(120).default(6),limit:s.z.coerce.number().int().min(1).max(100).default(10)})}),async(req,res)=>ok(res,await service.topPackages(req.user,req.validatedQuery)));
 module.exports=router;

@@ -4,7 +4,7 @@ const fail = (status, code, vi, en = vi) => { throw new AppError(status, code, {
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 // SQL BIGINT may be returned as a string. Never coerce identifiers such as NationalID.
 const integerValues = new Set(['Price','UnitPrice','PricePaid','TotalAmount','TotalRevenue','Revenue','Subtotal',
-  'TierDiscountAmount','DiscountAmount','VatAmount','AmountBeforeVat','ComputedTotal','PackageSubtotal',
+  'TierDiscountAmount','DiscountAmount','ComputedTotal','PackageSubtotal',
   'ProductSubtotal','LineAmount','InvoiceCount','PointsFromInvoices','Difference']);
 function camel(row) {
   if (!row) return row;

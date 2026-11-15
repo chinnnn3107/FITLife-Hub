@@ -43,15 +43,15 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       (SELECT COUNT(*) FROM dbo.ACCOUNT) AS Accounts,(SELECT COUNT(*) FROM dbo.MEMBER) AS Members,
       (SELECT SUM(CAST(QuantityOnHand AS bigint)) FROM dbo.BRANCH_INVENTORY) AS Stock,
       (SELECT SUM(CAST(LoyaltyPoints AS bigint)) FROM dbo.MEMBER) AS Points`)).recordset);
-    await t.test('seed retains historical zero-VAT invoices and preview writes nothing',async()=>{
-      assert.equal((await pool.request().query('SELECT SUM(VatAmount) AS VAT FROM dbo.INVOICE')).recordset[0].VAT,0);
+    await t.test('approved schema needs no VAT columns and preview writes nothing',async()=>{
+      assert.equal((await pool.request().query("SELECT COL_LENGTH('dbo.INVOICE','VatAmount') AS VatColumn")).recordset[0].VatColumn,null);
       const before=await state();await service.preview(rec,cart);assert.equal(await state(),before);
     });
     let issued;
-    await t.test('successful checkout saves VAT, stock, points and price snapshots',async()=>{
+    await t.test('successful checkout saves stock, points and price snapshots without tax',async()=>{
       const before=(await pool.request().query('SELECT QuantityOnHand FROM dbo.BRANCH_INVENTORY WHERE BranchID=1 AND VariantID=5')).recordset[0].QuantityOnHand;
-      issued=await checkout();assert.equal(issued.invoice.vatPercent,8);assert.ok(issued.invoice.vatAmount>0);
-      assert.equal(issued.invoice.totalAmount,issued.invoice.amountBeforeVat+issued.invoice.vatAmount);
+      issued=await checkout();assert.equal('vatPercent' in issued.invoice,false);assert.equal('vatAmount' in issued.invoice,false);
+      assert.equal(issued.invoice.totalAmount,issued.invoice.subtotal-issued.invoice.tierDiscountAmount-issued.invoice.discountAmount);
       assert.equal(issued.pointsEarned,Math.floor(issued.invoice.totalAmount/100000));
       assert.equal((await pool.request().query('SELECT QuantityOnHand FROM dbo.BRANCH_INVENTORY WHERE BranchID=1 AND VariantID=5')).recordset[0].QuantityOnHand,before-1);
       const old=issued.productLines[0].unitPrice;
@@ -74,7 +74,7 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
     });
     await t.test('last product sold concurrently succeeds exactly once and never goes negative',async()=>{
       await inventory.change(manager,1,5,{quantityOnHand:1,minimumQuantity:0},false);
-      const body={...cart,memberId:undefined,paymentMethod:'CASH',expectedTotalAmount:162000};
+      const body={...cart,memberId:undefined,paymentMethod:'CASH',expectedTotalAmount:150000};
       const results=await Promise.allSettled([service.checkout(rec,body),service.checkout(rec,body)]);
       assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
       assert.equal((await pool.request().query('SELECT QuantityOnHand FROM dbo.BRANCH_INVENTORY WHERE BranchID=1 AND VariantID=5')).recordset[0].QuantityOnHand,0);
@@ -89,8 +89,8 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
     });
     await t.test('new member, PT purchased package and points commit together',async()=>{
       const result=await checkout({discountAmount:0,newMember:{fullName:'Checkout candidate',phoneNumber:'0909999001',nationalId:'079999999001',gender:'FEMALE',dateOfBirth:'2000-01-01',email:'new@example.test'},lines:[{type:'PACKAGE',packageId:4,trainerId:3,startDate:today()}]});
-      assert.ok(result.newMember.memberId);assert.ok(result.newMember.initialPassword);assert.equal(result.purchasedPackages[0].remainingSessions,10);assert.equal(result.purchasedPackages[0].pricePaid,4000000);
-      assert.equal(result.pointsEarned,43);
+      assert.ok(result.newMember.memberId);assert.deepEqual(Object.keys(result.newMember).sort(),['accountId','memberId']);assert.equal(result.purchasedPackages[0].remainingSessions,10);assert.equal(result.purchasedPackages[0].pricePaid,4000000);
+      assert.equal(result.pointsEarned,40);
     });
     await t.test('invoice, product line and package price snapshots cannot be rewritten',async()=>{
       await assert.rejects(pool.request().query(`UPDATE dbo.INVOICE SET TotalAmount=1 WHERE InvoiceID=${issued.invoice.invoiceId}`));
@@ -100,13 +100,15 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
     await t.test('real database day revenue and best sellers reconcile with final invoice totals',async()=>{
       const r=await reporting.daily(rec,1,today());
       const expected=(await pool.request().query('SELECT ISNULL(SUM(TotalAmount),0) AS Revenue FROM dbo.INVOICE WHERE BranchID=1 AND CAST(IssuedAt AS date)=CAST(GETDATE() AS date)')).recordset[0].Revenue;
-      assert.equal(r.totalRevenue,expected);
-      const best=await reporting.bestSellers(manager,{date:today(),limit:100});assert.equal(best.reduce((sum,i)=>sum+Number(i.revenue),0),expected);
+      assert.equal(r.totalRevenue,Number(expected));
+      const best=await reporting.bestSellers(manager,{date:today(),limit:100});assert.equal(best.reduce((sum,i)=>sum+Number(i.revenue),0),Number(expected));
     });
     await t.test('HTTP checkout response completes below one second with warmed SQL connection pool',async()=>{
       const app=require('../../src/app');
       httpServer=await new Promise(resolve=>{const server=app.listen(0,'127.0.0.1',()=>resolve(server));});
-      const token=require('jsonwebtoken').sign({},env.jwt.secret,{subject:'2',expiresIn:'10m'});
+      const identity=require('../../src/modules/identity/identity.repository');
+      const actor=await identity.findAccountById(2);
+      const token=require('../../src/modules/identity/tokenService').signAccessToken({accountId:2,personId:2,role:'RECEPTIONIST',branchId:1,passwordHash:actor.PasswordHash}).accessToken;
       const draft=await service.preview(rec,cart);
       const httpCheckout=async()=>{
         const response=await fetch(`http://127.0.0.1:${httpServer.address().port}/api/v1/invoices`,{method:'POST',headers:{

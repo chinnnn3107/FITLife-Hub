@@ -52,8 +52,9 @@ function makeService({repository,transaction=(work,opts)=>require('../../db/unit
     checkout:async(user,input)=>{
       const body=normalize(input);
       // Hash before opening the transaction; no mail/network calls inside a retryable transaction.
-      const initialPassword=body.newMember?randomBytes(15).toString('base64url'):null;
-      const passwordHash=initialPassword?await hash(initialPassword):null;
+      // Only the hash of an unknown random password is persisted. No password is returned or logged.
+      // New members set their password through the shared recovery flow.
+      const passwordHash=body.newMember?await hash(randomBytes(32).toString('base64url')):null;
       return transaction(async tx=>{
         const locked=body.memberId?await repository.member(tx,body.memberId,true):null;
         const draft=await prepare(tx,user,body,locked);
@@ -62,9 +63,11 @@ function makeService({repository,transaction=(work,opts)=>require('../../db/unit
         if(body.newMember) newMember=await repository.createMember(tx,body.newMember,passwordHash);
         const invoiceId=await repository.createInvoice(tx,user,{...body,memberId:newMember?.memberId??body.memberId});
         const detail=await repository.detail(tx,invoiceId);
+        // Validate the persisted result before commit without extending the SQL procedure contract.
+        if(detail.invoice.totalAmount!==draft.totalAmount)fail(409,'PRICE_CHANGED','Số tiền đã thay đổi. Hãy tính lại và xác nhận thanh toán.','The total changed. Preview and reconfirm payment.');
         const after=(newMember||body.memberId)?await repository.member(tx,newMember?.memberId??body.memberId):null;
         return {...detail,pointsEarned:draft.pointsToEarn,memberTierAfter:after?{tierId:after.tierId,tierName:after.tierName,loyaltyPoints:after.loyaltyPoints}:null,
-          ...(newMember?{newMember:{...newMember,initialPassword}}:{})};
+          ...(newMember?{newMember:{memberId:newMember.memberId,accountId:newMember.accountId}}:{})};
       });
     },
     detail:async(user,id)=>{

@@ -382,6 +382,7 @@ export default {
       keyEnter: 'xác nhận',
       keyEsc: 'hủy',
       keyF2: 'về ô quét',
+    },
     sessions: {
       pageTitle: 'Buổi tập PT · FITLife Staff',
       eyebrowPt: 'Huấn luyện · Buổi PT của tôi',

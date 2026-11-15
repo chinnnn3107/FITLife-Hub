@@ -7,7 +7,7 @@ if(ctx) {
   async function load() {
     const data=await all(`/branches/${branch.value}/inventory`,{q:search.value,belowMinimum:low.checked});
     replaceChildren(list,table([['name',r=>[r.productName,r.size,r.flavour,r.colour].filter(Boolean).join(' · ')],['quantity',r=>r.quantityOnHand],['minimum',r=>r.minimumQuantity],['lowStock',r=>el('span',{class:r.isBelowMinimum?'retail-low':''},r.isBelowMinimum?'●':'')],
-      ...(ctx.user.role==='BRANCH_MANAGER'?[['restock',r=>button('restock',()=>edit(r,true))],['correctStock',r=>button('correctStock',()=>edit(r,false))]]:[])],data));
+      ...(['BRANCH_MANAGER','ADMIN'].includes(ctx.user.role)?[['restock',r=>button('restock',()=>edit(r,true))],['correctStock',r=>button('correctStock',()=>edit(r,false))]]:[])],data));
   }
   async function edit(row,restock) {
     try {
@@ -23,5 +23,5 @@ if(ctx) {
       });});replaceChildren(editor,section(restock?'restock':'correctStock',form));
     }catch(e){showError(e);}
   }
-  (async()=>{try{branch=await branchSelector(ctx.user);toolbar.append(field('branch',branch),field('search',search),field('onlyLow',low),refresh);if(ctx.user.role==='BRANCH_MANAGER')toolbar.append(button('restock',()=>edit(null,true)));branch.addEventListener('change',()=>{replaceChildren(editor);action(refresh,load);});await load();}catch(e){showError(e);}})();
+  (async()=>{try{branch=await branchSelector(ctx.user);toolbar.append(field('branch',branch),field('search',search),field('onlyLow',low),refresh);if(['BRANCH_MANAGER','ADMIN'].includes(ctx.user.role))toolbar.append(button('restock',()=>edit(null,true)));branch.addEventListener('change',()=>{replaceChildren(editor);action(refresh,load);});await load();}catch(e){showError(e);}})();
 }

@@ -13,4 +13,16 @@ function filters(user,q={}) {
   return {branchId,from,to};
 }
 const repo=()=>require('./reporting.repository');
-module.exports={filters,daily:(u,b,d)=>repo().daily(filters(u,{branchId:b,date:d})),revenue:(u,q)=>repo().revenue(filters(u,q),q),comparison:(u,q)=>repo().comparison(filters(u,q)),bestSellers:(u,q)=>repo().bestSellers(filters(u,q),q)};
+function monthsAgo(date,months) {
+  const d=new Date(date+'T00:00:00Z'),day=d.getUTCDate();
+  d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);
+  const lastDay=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+  d.setUTCDate(Math.min(day,lastDay));
+  return d.toISOString().slice(0,10);
+}
+function topPackages(user,q={}) {
+  if(user.role!=='ADMIN')fail(403,'FORBIDDEN','Chỉ Admin được xem báo cáo này.','Only Admin can view top packages.');
+  const to=today(),from=monthsAgo(to,q.months??6);
+  return repo().topPackages({branchId:null,from,to},q);
+}
+module.exports={filters,monthsAgo,topPackages,daily:(u,b,d)=>repo().daily(filters(u,{branchId:b,date:d})),revenue:(u,q)=>repo().revenue(filters(u,q),q),comparison:(u,q)=>repo().comparison(filters(u,q)),bestSellers:(u,q)=>repo().bestSellers(filters(u,q),q)};

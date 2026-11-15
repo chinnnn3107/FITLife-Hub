@@ -183,7 +183,7 @@ SET IDENTITY_INSERT dbo.MEMBER OFF;
 -- -------------------------------------------------------------------------
 DECLARE @inv INT, @appt INT;
 
-EXEC dbo.sp_CreateInvoice @VatPercent = 0, @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @PaymentMethod = 'Card',
+EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @PaymentMethod = 'Card',
      @Packages = N'[{"packageId":4,"trainerId":3}]', @Products = N'[{"variantId":3,"quantity":1}]',
      @IssuedAt = '2026-01-10T10:15:00', @InvoiceID = @inv OUTPUT;                      -- HD1
 
@@ -237,23 +237,23 @@ END
 -- -------------------------------------------------------------------------
 -- 7. CAC HOA DON TIEP THEO
 -- -------------------------------------------------------------------------
-EXEC dbo.sp_CreateInvoice @VatPercent = 0, @BranchID = 2, @EmployeeID = 7, @MemberID = 3, @PaymentMethod = 'VNPay',
+EXEC dbo.sp_CreateInvoice @BranchID = 2, @EmployeeID = 7, @MemberID = 3, @PaymentMethod = 'VNPay',
      @Packages = N'[{"packageId":1},{"packageId":5}]',
      @IssuedAt = '2026-03-05T18:40:00', @InvoiceID = @inv OUTPUT;                      -- HD2
 
-EXEC dbo.sp_CreateInvoice @VatPercent = 0, @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @PaymentMethod = 'VNPay',
+EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @PaymentMethod = 'VNPay',
      @Packages = N'[{"packageId":2}]',
      @IssuedAt = '2026-06-15T19:05:00', @InvoiceID = @inv OUTPUT;                      -- HD3: Adam 136 diem -> Gold
 
-EXEC dbo.sp_CreateInvoice @VatPercent = 0, @BranchID = 1, @EmployeeID = 2, @MemberID = 2, @PaymentMethod = 'Cash',
+EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = 2, @PaymentMethod = 'Cash',
      @Packages = N'[{"packageId":3}]', @Products = N'[{"variantId":6,"quantity":1}]',
      @IssuedAt = '2026-08-01T09:20:00', @InvoiceID = @inv OUTPUT;                      -- HD4
 
-EXEC dbo.sp_CreateInvoice @VatPercent = 0, @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @PaymentMethod = 'Cash',
+EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @PaymentMethod = 'Cash',
      @Products = N'[{"variantId":5,"quantity":2}]',
      @IssuedAt = '2026-09-02T17:50:00', @InvoiceID = @inv OUTPUT;                      -- HD5: Gold 5% = 15,000
 
-EXEC dbo.sp_CreateInvoice @VatPercent = 0, @BranchID = 2, @EmployeeID = 7, @MemberID = 4, @PaymentMethod = 'Card',
+EXEC dbo.sp_CreateInvoice @BranchID = 2, @EmployeeID = 7, @MemberID = 4, @PaymentMethod = 'Card',
      @Packages = N'[{"packageId":2},{"packageId":4,"trainerId":8}]', @Products = N'[{"variantId":1,"quantity":1}]',
      @IssuedAt = '2026-09-20T18:30:00', @InvoiceID = @inv OUTPUT;                      -- HD6: Mia 122 diem -> Gold
 
@@ -282,7 +282,7 @@ EXEC dbo.sp_CompletePTAppointment @AppointmentID = @appt, @TrainerID = 8, @Now =
 EXEC dbo.sp_BookPTAppointment @MemberID = 4, @PurchasedPackageID = 7, @WorkScheduleID = 14, @TimeSlotID = 12,
      @Now = '2026-10-03T09:00:00', @AppointmentID = @appt OUTPUT;
 
-EXEC dbo.sp_CreateInvoice @VatPercent = 0, @BranchID = 2, @EmployeeID = 7, @MemberID = NULL, @PaymentMethod = 'Cash',
+EXEC dbo.sp_CreateInvoice @BranchID = 2, @EmployeeID = 7, @MemberID = NULL, @PaymentMethod = 'Cash',
      @Products = N'[{"variantId":5,"quantity":1}]',
      @IssuedAt = '2026-10-12T08:10:00', @InvoiceID = @inv OUTPUT;                      -- HD7: khach vang lai
 

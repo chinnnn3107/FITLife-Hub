@@ -13,13 +13,11 @@ function calculate(lines, tierDiscountPercent = 0, discountAmount = 0, isMember 
     return sum + money(line.unitPrice) * BigInt(line.quantity);
   },0n);
   const tierDiscountAmount = roundedPercent(subtotal, isMember ? tierDiscountPercent : 0);
-  const amountBeforeVat = subtotal - tierDiscountAmount - money(discountAmount);
-  if (amountBeforeVat < 0n) fail(422,'DISCOUNT_EXCEEDS_SUBTOTAL','Giảm giá vượt quá số tiền phải trả.','Discount exceeds the amount due.');
-  const vatAmount = roundedPercent(amountBeforeVat,8);
-  const totalAmount = amountBeforeVat + vatAmount;
+  const totalAmount = subtotal - tierDiscountAmount - money(discountAmount);
+  if (totalAmount < 0n) fail(422,'DISCOUNT_EXCEEDS_SUBTOTAL','Giảm giá vượt quá số tiền phải trả.','Discount exceeds the amount due.');
   if (totalAmount > 1000000000000n) fail(422,'VALIDATION_ERROR','Giá trị hóa đơn quá lớn.','Invoice exceeds the supported VND limit.');
   return { subtotal:Number(subtotal), tierDiscountPercent:isMember?tierDiscountPercent:0,
-    tierDiscountAmount:Number(tierDiscountAmount), discountAmount, amountBeforeVat:Number(amountBeforeVat),
-    vatPercent:8,vatAmount:Number(vatAmount),totalAmount:Number(totalAmount),pointsToEarn:isMember?Number(totalAmount/100000n):0 };
+    tierDiscountAmount:Number(tierDiscountAmount), discountAmount,
+    totalAmount:Number(totalAmount),pointsToEarn:isMember?Number(totalAmount/100000n):0 };
 }
 module.exports = { calculate };

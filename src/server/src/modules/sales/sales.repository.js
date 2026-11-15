@@ -35,14 +35,16 @@ async function createMember(tx,data,passwordHash) {
 async function createInvoice(tx,user,body) {
   return rows(await query(tx,`DECLARE @id int; EXEC dbo.sp_CreateInvoice @BranchID=@branchId,@EmployeeID=@employeeId,@MemberID=@memberId,
     @PaymentMethod=@paymentMethod,@DiscountAmount=@discountAmount,@Products=@products,@Packages=@packages,
-    @ExpectedTotalAmount=@expectedTotalAmount,@InvoiceID=@id OUTPUT;
+    @InvoiceID=@id OUTPUT;
     SELECT @id AS InvoiceID;`,{branchId:user.branchId,employeeId:user.personId,memberId:body.memberId??null,
     paymentMethod:{CASH:'Cash',VNPAY:'VNPay',CARD:'Card'}[body.paymentMethod],discountAmount:body.discountAmount,
-    expectedTotalAmount:body.expectedTotalAmount,products:JSON.stringify(body.lines.filter(l=>l.type==='PRODUCT')),
+    products:JSON.stringify(body.lines.filter(l=>l.type==='PRODUCT')),
     packages:JSON.stringify(body.lines.filter(l=>l.type==='PACKAGE'))}))[0].invoiceId;
 }
 async function detail(tx,id) {
-  const result=await query(tx,`SELECT * FROM dbo.vw_Invoice_Totals WHERE InvoiceID=@id;
+  const result=await query(tx,`SELECT InvoiceID,BranchID,EmployeeID,MemberID,IssuedAt,PaymentMethod,
+    PackageSubtotal,ProductSubtotal,Subtotal,TierDiscountPercent,TierDiscountAmount,DiscountAmount,
+    TotalAmount,ComputedTotal,LineCount,PointsEarned FROM dbo.vw_Invoice_Totals WHERE InvoiceID=@id;
     SELECT * FROM dbo.vw_InvoiceProductLine WHERE InvoiceID=@id;
     SELECT * FROM dbo.vw_PurchasedPackage WHERE InvoiceID=@id;`,{id});
   if(!result.recordsets[0].length)return null;
@@ -52,7 +54,8 @@ async function list(tx,{branchId=null,memberId=null,from,to,page=1,pageSize=20})
   const filter='(@branchId IS NULL OR i.BranchID=@branchId) AND (@memberId IS NULL OR i.MemberID=@memberId) AND i.IssuedAt>=@from AND i.IssuedAt<DATEADD(day,1,CAST(@to AS date))';
   const params={branchId,memberId,from,to,skip:(page-1)*pageSize,pageSize};
   const result=await query(tx,`SELECT COUNT(*) AS Total FROM dbo.INVOICE i WHERE ${filter};
-    SELECT i.*,m.FullName AS MemberName,e.FullName AS CreatedBy,b.BranchName FROM dbo.INVOICE i
+    SELECT i.InvoiceID,i.BranchID,i.EmployeeID,i.MemberID,i.IssuedAt,i.TierDiscountPercent,
+    i.DiscountAmount,i.TotalAmount,i.PaymentMethod,m.FullName AS MemberName,e.FullName AS CreatedBy,b.BranchName FROM dbo.INVOICE i
     LEFT JOIN dbo.MEMBER m ON m.MemberID=i.MemberID JOIN dbo.EMPLOYEE e ON e.EmployeeID=i.EmployeeID
     JOIN dbo.BRANCH b ON b.BranchID=i.BranchID WHERE ${filter}
     ORDER BY i.IssuedAt DESC,i.InvoiceID DESC OFFSET @skip ROWS FETCH NEXT @pageSize ROWS ONLY`,params);

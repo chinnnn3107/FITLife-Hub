@@ -161,9 +161,7 @@ CREATE OR ALTER PROCEDURE dbo.sp_CreateInvoice
     @Products       NVARCHAR(MAX) = NULL,
     @Packages       NVARCHAR(MAX) = NULL,
     @IssuedAt       DATETIME      = NULL,
-    @InvoiceID      INT           = NULL OUTPUT,
-    @ExpectedTotalAmount BIGINT   = NULL,
-    @VatPercent     INT           = 8  -- internal only: historical seeds explicitly pass 0
+    @InvoiceID      INT           = NULL OUTPUT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -171,8 +169,6 @@ BEGIN
     BEGIN TRY
         SET @IssuedAt       = ISNULL(@IssuedAt, GETDATE());
         SET @DiscountAmount = ISNULL(@DiscountAmount, 0);
-        IF @DiscountAmount < 0 OR @VatPercent NOT BETWEEN 0 AND 100
-            THROW 50103, 'Discount and VAT are invalid.', 1;
 
         IF (@Products IS NOT NULL AND ISJSON(@Products) = 0) OR (@Packages IS NOT NULL AND ISJSON(@Packages) = 0)
             THROW 50105, 'Products and Packages must be JSON arrays.', 1;
@@ -182,8 +178,6 @@ BEGIN
         SELECT j.variantId, SUM(j.quantity)
         FROM OPENJSON(ISNULL(@Products, N'[]')) WITH (variantId INT '$.variantId', quantity INT '$.quantity') j
         GROUP BY j.variantId;
-        IF EXISTS (SELECT 1 FROM @lines WHERE Quantity <= 0)
-            THROW 50105, 'Product quantity must be positive.', 1;
 
         DECLARE @pkgs TABLE (Ord INT PRIMARY KEY, PackageID INT NOT NULL, TrainerID INT NULL, StartDate DATE NULL,
                              Price BIGINT NULL, TotalSessions INT NULL, PackageType VARCHAR(10) NULL);
@@ -219,11 +213,11 @@ BEGIN
 
         -- Gia hien tai (PRC-01..03)
         UPDATE l SET UnitPrice = v.Price
-        FROM @lines l JOIN dbo.PRODUCT_VARIANT v WITH (HOLDLOCK) ON v.VariantID = l.VariantID AND v.IsOnSale = 1;
+        FROM @lines l JOIN dbo.PRODUCT_VARIANT v ON v.VariantID = l.VariantID AND v.IsOnSale = 1;
 
         UPDATE k SET Price = p.Price, TotalSessions = p.TotalSessions, PackageType = p.PackageType,
                      StartDate = ISNULL(k.StartDate, CAST(@IssuedAt AS DATE))
-        FROM @pkgs k JOIN dbo.PACKAGE p WITH (HOLDLOCK) ON p.PackageID = k.PackageID AND p.IsOnSale = 1;
+        FROM @pkgs k JOIN dbo.PACKAGE p ON p.PackageID = k.PackageID AND p.IsOnSale = 1;
 
         IF EXISTS (SELECT 1 FROM @lines WHERE UnitPrice IS NULL) OR EXISTS (SELECT 1 FROM @pkgs WHERE Price IS NULL)
             THROW 50102, 'A package or product variant does not exist or is not on sale (PRC-03).', 1;
@@ -235,13 +229,9 @@ BEGIN
         DECLARE @TotalAmount BIGINT = @Subtotal - dbo.fn_TierDiscountAmount(@Subtotal, @TierDiscountPercent) - @DiscountAmount;
         IF @TotalAmount < 0
             THROW 50103, 'TotalAmount must not be negative (INV-08).', 1;
-        DECLARE @VatAmount BIGINT = CAST(ROUND(@TotalAmount * CAST(@VatPercent AS DECIMAL(5,2)) / 100, 0) AS BIGINT);
-        SET @TotalAmount = @TotalAmount + @VatAmount;
-        IF @ExpectedTotalAmount IS NOT NULL AND @ExpectedTotalAmount <> @TotalAmount
-            THROW 50106, 'Prices or the applied tier changed. Preview and reconfirm payment.', 1;
 
-        INSERT INTO dbo.INVOICE (BranchID, EmployeeID, MemberID, IssuedAt, TierDiscountPercent, DiscountAmount, VatPercent, VatAmount, TotalAmount, PaymentMethod)
-        VALUES (@BranchID, @EmployeeID, @MemberID, @IssuedAt, @TierDiscountPercent, @DiscountAmount, @VatPercent, @VatAmount, @TotalAmount, @PaymentMethod);
+        INSERT INTO dbo.INVOICE (BranchID, EmployeeID, MemberID, IssuedAt, TierDiscountPercent, DiscountAmount, TotalAmount, PaymentMethod)
+        VALUES (@BranchID, @EmployeeID, @MemberID, @IssuedAt, @TierDiscountPercent, @DiscountAmount, @TotalAmount, @PaymentMethod);
         SET @InvoiceID = SCOPE_IDENTITY();
 
         INSERT INTO dbo.INVOICE_PRODUCT_LINE (InvoiceID, VariantID, Quantity, UnitPrice)

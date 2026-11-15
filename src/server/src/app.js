@@ -34,10 +34,13 @@ app.use('/api/v1', require('./middleware/auth').attachUser);
 // DEV ONLY: req.user from the X-Dev-User header when no Bearer token is sent (local testing).
 if (env.devAuth) app.use('/api/v1', require('./middleware/devAuth'));
 app.use('/api/v1', apiLimiter, routes);
-app.use('/uploads', (_req,res,next) => { res.set('Cross-Origin-Resource-Policy','cross-origin'); next(); },
-  express.static(require('./modules/catalog/images').uploadDir, { dotfiles: 'deny' }));
-// Same-origin UI for local development; production may serve the client separately.
-app.use(express.static(path.resolve(__dirname, '../../client')));
+// Development convenience only. Production serves the frontend separately.
+if (!env.isProd) app.use(express.static(path.resolve(__dirname, '../../client')));
+// Never serve an ephemeral default upload directory in production.
+if (!env.isProd || process.env.IMAGE_UPLOAD_DIR) {
+  app.use('/uploads', (_req,res,next) => { res.set('Cross-Origin-Resource-Policy','cross-origin'); next(); },
+    express.static(require('./modules/catalog/images').uploadDir, { dotfiles: 'deny' }));
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);

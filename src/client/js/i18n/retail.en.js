@@ -61,9 +61,6 @@ export default {
   "tierDiscountPercent": "Tier discount (%)",
   "tierDiscountAmount": "Tier discount",
   "discountAmount": "Additional discount",
-  "amountBeforeVat": "Amount before VAT",
-  "vatPercent": "VAT (%)",
-  "vatAmount": "VAT",
   "totalAmount": "Total payment",
   "pointsToEarn": "Points earned",
   "preview": "Calculate draft",
@@ -83,7 +80,6 @@ export default {
   "invoiceId": "Invoice number",
   "issuedAt": "Issued at",
   "memberTierAfter": "Tier after checkout",
-  "temporaryPassword": "Initial member password (give it privately to the customer)",
   "networkPending": "The result is unknown. Retry the same checkout to avoid a duplicate invoice.",
   "priceChanged": "The amount changed. Calculate again and reconfirm payment.",
   "date": "Date",
@@ -94,7 +90,7 @@ export default {
   "MONTH": "Month",
   "QUARTER": "Quarter",
   "YEAR": "Year",
-  "totalRevenue": "Revenue (VAT included)",
+  "totalRevenue": "Revenue",
   "invoiceCount": "Invoice count",
   "view": "View details",
   "details": "Invoice details",
@@ -117,5 +113,7 @@ export default {
   "selectMember": "Select this member",
   "page": "Page",
   "next": "Next",
-  "back": "Back"
+  "back": "Back",
+  "passwordRecovery": "Account created. The member uses Forgot password to choose a password through email recovery.",
+  "topPackages": "Top packages across all branches (last 6 months)"
 };

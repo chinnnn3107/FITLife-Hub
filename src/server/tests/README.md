@@ -1,23 +1,25 @@
-# Retail test evidence
+# Retail verification
 
-Verified on 15 November 2026, Node.js 24.11.0, Windows.
+The reviewed implementation follows INV-08 without VAT. New-member responses contain account/member identifiers only. Stock writes allow Branch Manager and Admin, with branch scoping enforced for managers.
 
-| Check | Result | Evidence and limits |
+## Current results
+
+| Check | Result | Limit |
 | --- | --- | --- |
-| JavaScript syntax | Passed | 87 backend, test and frontend JavaScript files parsed using the correct CommonJS/ESM mode |
-| Unit and service tests | Passed | 50 tests, 0 failures; includes same-origin module requests, external-origin rejection, VND rounding, VAT, loyalty, branch scope, idempotency and retry state |
-| Browser POS smoke check | Passed with fixture API | Real page code: receptionist login, Member QR lookup, package + product cart, preview, payment confirmation guard, one checkout POST, receipt and walk-in restrictions |
-| HTTP suite | Blocked by local socket access | Dependencies now load. The suite was attempted, but loopback connections fail with EACCES in this execution environment; the schema-only subtest passes. Do not count this as an HTTP pass. |
-| SQL integration and performance | Not run | Opt-in suite is skipped without SQL_TEST_ENABLED=1. No working SQL login / application .env is available; no under-one-second claim has been verified. |
-| Git whitespace check | Passed | git diff --check |
+| JavaScript syntax | Passed: 136 files | Includes frontend dictionaries repaired after merge |
+| Retail unit tests | Passed: 60 tests | Transaction adapters and repositories are simulated |
+| Existing Branch, Check-in and Loyalty service tests | Passed: 46 tests | No real SQL connection is used |
+| HTTP suite | Blocked: missing nodemailer | Merged Auth dependencies need npm install; not counted as passed |
+| Real SQL and timing | Not run | Requires SQL_TEST_ENABLED=1 and CREATE DATABASE permission |
+| Browser UI after this correction | Not rerun | Previous VAT-era fixture checks do not verify this version |
 
-The browser fixture used a 1,800,000 VND Gym package and a 150,000 VND product. The page showed subtotal 1,950,000, VAT 156,000, total 2,106,000 and 21 points. Clicking Issue before confirming payment sent no checkout request; confirming payment produced one request and a receipt. This is UI evidence only, not a real SQL checkout.
+Unit coverage includes no-tax invoice totals and rounding, point boundaries, duplicate-request handling, unchanged data after injected failures, password/hash exclusion from new-member responses, rollback when the database total differs, Admin stock writes without an assignment, manager branch boundaries, inactive accounts and rolling six-month reporting.
 
-The transaction adapter in unit tests is intentionally simulated. The real SQL suite independently injects a failing MEMBER update trigger after account/invoice/package/stock writes and checks all counts, stock and points are rolled back. It also tests simultaneous last-stock sales, price snapshots, immutability, direct inventory updates, new-member PT purchases, revenue reconciliation and warmed-pool checkout timing. That suite must pass before declaring SQL atomicity or the performance acceptance criterion verified.
+The SQL suite bootstraps the approved schema without VAT columns and calls the original sp_CreateInvoice signature. It checks successful checkout, real rollback after an injected loyalty failure, simultaneous last-stock sales, immutable prices, new-member PT package creation, inventory correction and invoice/revenue reconciliation. It also measures full HTTP invoice creation with a warmed pool. No timing result or real-database atomicity claim is made until that suite runs successfully.
 
-## Commands
+## Run
 
-Run from src/server after installing the locked dependencies:
+From src/server:
 
 ```powershell
 npm install
@@ -28,10 +30,6 @@ $env:SQL_TEST_ENABLED = '1'
 npm run test:sql
 ```
 
-For SQL tests, configure DB_SERVER, DB_INSTANCE/DB_PORT, DB_USER and DB_PASSWORD locally in .env. Use a test login permitted to CREATE DATABASE. The suite ignores the application DB_NAME and creates a unique FITLifeRetail_Test_<pid>_<timestamp> database, bootstraps it and removes only that database in cleanup. It never resets FITLifeDB.
+The last suite uses a unique FITLifeRetail_Test_<pid>_<timestamp> database and removes only the database it created. It does not reset FITLifeDB. The shared root-level pt-booking.api.test.js separately targets the configured FITLifeDB and adds demo rows; run that broader suite only against an intended test database.
 
-Initial npm installation was blocked by ENOTFOUND and missing cached dependencies. Those dependencies are now installed by the user; the remaining automated HTTP limitation is EACCES on loopback connections. Existing dependency versions were preserved. No credentials were written by the agent and no application database migration was executed by the agent.
-
-## Login module loading regression
-
-The user confirmed the real SQL-backed login API succeeds. A browser screenshot then showed native GET form submission with credentials in the URL. Direct middleware reproduction returned 403 for Origin http://localhost:3000 because only separate frontend origins were allowlisted. CORS now permits the request's exact same origin while retaining the allowlist for other origins. Five direct middleware tests pass. The login form uses POST, starts with its submit button disabled until its JavaScript handler attaches, and clears legacy email/password query parameters when the module loads. The HTTP suite includes a regression test for loading the login module graph with a same-origin Origin header; browser confirmation against the user's running server remains pending.
+No application database update, credentials change or commit was performed as part of this correction. See the backend README if the earlier VAT extension was already installed locally.

@@ -50,7 +50,7 @@ export async function branchSelector(user,{allowAll=false}={}) {
   ],own?{disabled:true}:{});
 }
 export function totals(data) {
-  return el('dl',{class:'retail-totals'},['subtotal','tierDiscountPercent','tierDiscountAmount','discountAmount','amountBeforeVat','vatPercent','vatAmount','totalAmount','pointsToEarn'].map(key=>[
+  return el('dl',{class:'retail-totals'},['subtotal','tierDiscountPercent','tierDiscountAmount','discountAmount','totalAmount','pointsToEarn'].map(key=>[
     el('dt',{},text(key)),el('dd',{},key.endsWith('Percent')?data[key]+'%':key==='pointsToEarn'?data[key]:formatCurrency(data[key]))
   ]));
 }
@@ -62,5 +62,5 @@ export function invoiceView(result) {
       ...result.purchasedPackages.map(p=>({name:p.packageName,quantity:1,price:p.pricePaid}))
     ]),totals({...i,pointsToEarn:i.pointsEarned}),
     result.memberTierAfter?el('p',{},text('memberTierAfter')+': '+(result.memberTierAfter.tierName||result.memberTierAfter.tierId)):null,
-    result.newMember?.initialPassword?el('p',{class:'retail-password'},text('temporaryPassword')+': '+result.newMember.initialPassword):null);
+    result.newMember?el('p',{},text('passwordRecovery')):null);
 }

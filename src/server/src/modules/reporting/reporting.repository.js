@@ -19,8 +19,8 @@ async function comparison(f) {
     FROM dbo.BRANCH b LEFT JOIN dbo.INVOICE i ON i.BranchID=b.BranchID AND i.IssuedAt>=@from AND i.IssuedAt<DATEADD(day,1,CAST(@to AS date))
     GROUP BY b.BranchID,b.BranchName ORDER BY TotalRevenue DESC`,f));
 }
-async function bestSellers(f,q) {
-  // Allocate the final amount (discounts + VAT included), assigning rounding residue
+async function bestSellers(f,q,itemType=null) {
+  // Allocate the final amount after discounts, assigning rounding residue
   // to the first line so item revenues reconcile exactly with invoice totals.
   return rows(await query(null,`WITH lines AS (
     SELECT i.InvoiceID,i.TotalAmount,'PRODUCT' AS ItemType,v.VariantID AS ItemID,p.ProductName AS ItemName,l.Quantity,
@@ -35,6 +35,11 @@ async function bestSellers(f,q) {
     allocated AS (SELECT *,CAST(FLOOR(CAST(TotalAmount AS decimal(30,6))*GrossAmount/NULLIF(Subtotal,0)) AS bigint) AS Part FROM base),
     final AS (SELECT *,Part+CASE WHEN rn=1 THEN TotalAmount-SUM(Part) OVER(PARTITION BY InvoiceID) ELSE 0 END AS NetRevenue FROM allocated)
     SELECT TOP(@limit) ItemType,ItemID,ItemName,SUM(Quantity) AS Quantity,SUM(NetRevenue) AS Revenue
-    FROM final GROUP BY ItemType,ItemID,ItemName ORDER BY Revenue DESC,ItemType,ItemID`,{...f,limit:q.limit||10}));
+    FROM final WHERE (@itemType IS NULL OR ItemType=@itemType)
+    GROUP BY ItemType,ItemID,ItemName ORDER BY Revenue DESC,ItemType,ItemID`,{...f,limit:q.limit||10,itemType}));
 }
-module.exports={daily,revenue,comparison,bestSellers};
+async function topPackages(f,q) {
+  const data=await bestSellers(f,q,'PACKAGE');
+  return data.map(r=>({packageId:r.itemId,packageName:r.itemName,quantity:r.quantity,revenue:r.revenue}));
+}
+module.exports={daily,revenue,comparison,bestSellers,topPackages};

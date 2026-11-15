@@ -15,6 +15,5 @@
 .retail-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:1rem; }
 .retail-image { width:100%; height:150px; object-fit:contain; border-radius:.5rem; margin-bottom:.8rem; }
 .retail-low { color:var(--color-warning); font-weight:600; }
-.retail-password { overflow-wrap:anywhere; }
 .retail-section button { margin:.25rem .4rem .25rem 0; }
 @media(max-width:760px) { .retail-grid,.retail-fields { grid-template-columns:1fr; } .retail-section { padding:1rem; } }

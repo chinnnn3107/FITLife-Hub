@@ -61,9 +61,6 @@ export default {
   "tierDiscountPercent": "Giảm theo hạng (%)",
   "tierDiscountAmount": "Giảm theo hạng",
   "discountAmount": "Giảm thêm",
-  "amountBeforeVat": "Tiền trước VAT",
-  "vatPercent": "VAT (%)",
-  "vatAmount": "Tiền VAT",
   "totalAmount": "Tổng thanh toán",
   "pointsToEarn": "Điểm được cộng",
   "preview": "Tính hóa đơn nháp",
@@ -83,7 +80,6 @@ export default {
   "invoiceId": "Mã hóa đơn",
   "issuedAt": "Thời gian",
   "memberTierAfter": "Hạng sau giao dịch",
-  "temporaryPassword": "Mật khẩu ban đầu (gửi riêng cho khách)",
   "networkPending": "Chưa xác định được kết quả. Thử lại cùng giao dịch để tránh hóa đơn trùng.",
   "priceChanged": "Số tiền đã thay đổi. Hãy tính lại và xác nhận thanh toán.",
   "date": "Ngày",
@@ -94,7 +90,7 @@ export default {
   "MONTH": "Tháng",
   "QUARTER": "Quý",
   "YEAR": "Năm",
-  "totalRevenue": "Doanh thu (gồm VAT)",
+  "totalRevenue": "Doanh thu",
   "invoiceCount": "Số hóa đơn",
   "view": "Xem chi tiết",
   "details": "Chi tiết hóa đơn",
@@ -117,5 +113,7 @@ export default {
   "selectMember": "Chọn hội viên này",
   "page": "Trang",
   "next": "Tiếp",
-  "back": "Trước"
+  "back": "Trước",
+  "passwordRecovery": "Đã tạo tài khoản. Hội viên dùng chức năng Quên mật khẩu để đặt mật khẩu qua email.",
+  "topPackages": "Gói tập doanh thu cao nhất toàn chuỗi (6 tháng gần nhất)"
 };
