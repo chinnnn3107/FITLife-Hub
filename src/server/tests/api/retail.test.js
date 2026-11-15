@@ -12,8 +12,13 @@ test('retail HTTP contracts and authorization',async t=>{
   const sales=require('../../src/modules/sales/sales.service');
   const reporting=require('../../src/modules/reporting/reporting.repository');
   const s=require('../../src/shared/salesSchemas');
-  const users={1:{dbRole:'Receptionist',branchId:1},2:{dbRole:'BranchManager',branchId:1},3:{dbRole:'Admin',branchId:null},4:{dbRole:'Member'},5:{dbRole:'Receptionist',accountStatus:'Disabled'},6:{dbRole:'PT',branchId:1}};
-  t.mock.method(identity,'byId',async id=>users[id]?{accountId:id,personId:id,fullName:'Test',accountStatus:'Active',employeeStatus:'Working',...users[id]}:null);
+  const tokenService=require('../../src/modules/identity/tokenService');
+  // Accounts as the S3-15 repository returns them (PascalCase); the real AuthMiddleware reads them on every request.
+  const users={1:{Role:'Receptionist',BranchID:1},2:{Role:'BranchManager',BranchID:1},3:{Role:'Admin',BranchID:null},4:{Role:'Member'},5:{Role:'Receptionist',BranchID:1,AccountStatus:'Disabled'},6:{Role:'PT',BranchID:1}};
+  const apiRole={Member:'MEMBER',Receptionist:'RECEPTIONIST',PT:'PT',BranchManager:'BRANCH_MANAGER',Admin:'ADMIN'};
+  const account=id=>users[id]?{AccountID:id,Email:'u'+id+'@test',PasswordHash:'hash-'+id,AccountStatus:'Active',EmployeeStatus:users[id].Role==='Member'?null:'Working',FullName:'Test',BranchName:users[id].BranchID?'Branch':null,MemberID:users[id].Role==='Member'?id:null,EmployeeID:users[id].Role==='Member'?null:id,...users[id]}:null;
+  const tokenFor=id=>{const a=account(id);return tokenService.signAccessToken({accountId:id,role:apiRole[a.Role],personId:id,branchId:a.BranchID??null,passwordHash:a.PasswordHash}).accessToken;};
+  t.mock.method(identity,'findAccountById',async id=>account(id));
   t.mock.method(catalog,'packages',async()=>[{packageId:1,packageName:'Gym',price:100000,isOnSale:true}]);
   t.mock.method(catalog,'products',async()=>({data:[],total:0}));
   t.mock.method(catalogService,'createProduct',async()=>({productId:1}));
@@ -28,7 +33,7 @@ test('retail HTTP contracts and authorization',async t=>{
   const url='http://127.0.0.1:'+server.address().port+'/api/v1';
   async function request(method,path,{user,body,key,token}={}) {
     const headers={'Content-Type':'application/json','Accept-Language':'en'};
-    if(user)headers.Authorization='Bearer '+jwt.sign({},process.env.JWT_SECRET,{subject:String(user),expiresIn:'1h'});
+    if(user)headers.Authorization='Bearer '+tokenFor(user);
     if(token)headers.Authorization='Bearer '+token;
     if(key)headers['Idempotency-Key']=key;
     const res=await fetch(url+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
@@ -44,7 +49,7 @@ test('retail HTTP contracts and authorization',async t=>{
     const rejected=await fetch(origin+'/js/pages/login.js',{headers:{Origin:'https://untrusted.example'}});
     assert.equal(rejected.status,403);
   });
-  await t.test('public catalog is readable without authentication',async()=>assert.equal((await request('GET','/packages')).status,200));
+  await t.test('public catalog is readable without authentication',async()=>assert.equal((await request('GET','/products')).status,200)); // /packages belongs to the catalogue module of S3-16 and is tested in pt-booking.api.test.js
   await t.test('off-sale catalog requires Admin authentication',async()=>{
     assert.equal((await request('GET','/products?includeOffSale=true')).status,401);
     assert.equal((await request('GET','/products?includeOffSale=true',{user:2})).status,403);
