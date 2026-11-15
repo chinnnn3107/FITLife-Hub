@@ -15,7 +15,7 @@ export function mountChatWidget({ mock = false } = {}) {
   let conversationId = null;
   let busy = false;
   let suggestionButtons = [];
-  const suggestionKeys = ['packages', 'remaining', 'points', 'pt', 'yoga', 'branches', 'products', 'tiers', 'promotions'];
+  const suggestionKeys = ['packages', 'remaining', 'points', 'pt', 'branches', 'products', 'tiers', 'promotions'];
 
   const list = el('ol', { class: 'chat-widget__messages', 'aria-live': 'polite' });
   const input = el('input', {
@@ -65,9 +65,10 @@ export function mountChatWidget({ mock = false } = {}) {
     }
     replaceChildren(list, history.map((m) => el('li', { class: `chat-widget__msg chat-widget__msg--${m.role}` },
       el('div', {}, m.text),
-      m.source ? el('small', {}, t('chat.source', { source: m.source }), ' · ',
-        t(m.isRefused ? 'chat.refused' : m.source === 'FALLBACK' ? 'chat.fallback' : 'chat.answered')) : null,
-      m.suggestedAction ? el('p', {}, t('chat.action')) : null,
+      m.mode ? el('small', {}, t('chat.mode', { mode: m.mode }), ' · ',
+        t(m.isRefused ? 'chat.refused' : m.mode === 'FALLBACK' ? 'chat.fallback' : 'chat.answered')) : null,
+      m.sources?.length ? el('small', {}, t('chat.source', { source: m.sources.join(', ') })) : null,
+      m.suggestedScreen ? el('p', {}, t('chat.action')) : null,
     )), renderSuggestions());
     list.scrollTop = list.scrollHeight;
   }
@@ -81,7 +82,7 @@ export function mountChatWidget({ mock = false } = {}) {
     renderHistory();
     try {
       const data = mock
-        ? { answer: t('chat.mockAnswer'), source: 'FALLBACK', isRefused: false }
+        ? { answer: t('chat.mockAnswer'), mode: 'FALLBACK', sources: [], isRefused: false }
         : await api.post('/ai/chat', { body: { message, conversationId: conversationId ?? undefined, language: getLang() } });
       if (data?.conversationId) conversationId = data.conversationId;
       history.push({ ...data, role: 'assistant', text: data?.answer || '' });
