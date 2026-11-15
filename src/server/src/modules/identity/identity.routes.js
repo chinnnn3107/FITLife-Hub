@@ -13,4 +13,9 @@ router.post('/login', loginLimiter, validate({ body: schemas.loginBody }), contr
 router.post('/logout', authenticate, controller.logout);
 router.get('/me', authenticate, controller.me);
 
+// Passwords (UC 2.3, UC 2.4). The two public calls share the login limit (10 per minute per IP).
+router.post('/password/change', authenticate, validate({ body: schemas.changePasswordBody }), controller.changePassword);
+router.post('/password/forgot', loginLimiter, validate({ body: schemas.forgotPasswordBody }), controller.forgotPassword);
+router.post('/password/reset', loginLimiter, validate({ body: schemas.resetPasswordBody }), controller.resetPassword);
+
 module.exports = router;

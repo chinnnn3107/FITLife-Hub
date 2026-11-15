@@ -31,4 +31,32 @@ function signAccessToken(user) {
   return { accessToken, expiresIn: exp - iat };
 }
 
-module.exports = { passwordFingerprint, signAccessToken };
+// Reset tokens use their own key, derived from JWT_SECRET, so a reset token can never be
+// used as a login token and a login token can never be used as a reset token.
+const RESET_KEY = crypto.createHmac('sha256', env.jwt.secret).update('fitlife-password-reset').digest();
+
+/**
+ * Signs the token of the reset link (UC 2.3), valid for RESET_TOKEN_EXPIRES_IN (30 minutes).
+ * It carries the fingerprint of the current password: once the password changes, the link is used up.
+ */
+function signResetToken({ accountId, passwordHash }) {
+  return jwt.sign({ pwdFp: passwordFingerprint(passwordHash) }, RESET_KEY, {
+    algorithm: 'HS256',
+    subject: String(accountId),
+    expiresIn: env.jwt.resetExpiresIn,
+  });
+}
+
+/** Returns { accountId, pwdFp }, or null when the token is invalid or expired. */
+function verifyResetToken(token) {
+  try {
+    const claims = jwt.verify(token, RESET_KEY, { algorithms: ['HS256'] });
+    const accountId = Number(claims.sub);
+    if (!Number.isInteger(accountId) || accountId <= 0) return null;
+    return { accountId, pwdFp: claims.pwdFp };
+  } catch (_err) {
+    return null;
+  }
+}
+
+module.exports = { passwordFingerprint, signAccessToken, signResetToken, verifyResetToken };

@@ -32,6 +32,15 @@ const schema = z.object({
   CLIENT_URL: z.string().default('http://localhost:5500'),
   // bcrypt cost: 10 is the value of the seed hashes
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
+
+  // SMTP mail server for password reset emails (SAD Table 5). Empty SMTP_HOST in development:
+  // the reset link is written to the server log instead of being sent.
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: bool.default(false),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASSWORD: z.string().default(''),
+  MAIL_FROM: z.string().default('FITLife <no-reply@fitlife.local>'),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -63,4 +72,12 @@ module.exports = Object.freeze({
   jwt: { secret: e.JWT_SECRET, expiresIn: e.JWT_EXPIRES_IN, resetExpiresIn: e.RESET_TOKEN_EXPIRES_IN },
   clientUrl: e.CLIENT_URL.replace(/\/+$/, ''),
   bcryptRounds: e.BCRYPT_ROUNDS,
+  smtp: {
+    host: e.SMTP_HOST,
+    port: e.SMTP_PORT,
+    secure: e.SMTP_SECURE,
+    user: e.SMTP_USER,
+    password: e.SMTP_PASSWORD,
+    from: e.MAIL_FROM,
+  },
 });

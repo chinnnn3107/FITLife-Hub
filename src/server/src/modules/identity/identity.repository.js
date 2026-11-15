@@ -31,4 +31,19 @@ async function findAccountById(accountId) {
   return r.recordset[0] || null;
 }
 
-module.exports = { findAccountByEmail, findAccountById };
+/**
+ * Stores a new password hash, only if the hash is still the one that was checked (conditional update).
+ * If two requests change the password at the same moment, only the first one succeeds.
+ * Returns true when the row was updated.
+ */
+async function updatePasswordHash(accountId, oldHash, newHash) {
+  const r = await query(
+    null,
+    `UPDATE dbo.ACCOUNT SET PasswordHash = @newHash
+     WHERE AccountID = @accountId AND PasswordHash = @oldHash`,
+    { accountId, oldHash, newHash },
+  );
+  return r.rowsAffected[0] === 1;
+}
+
+module.exports = { findAccountByEmail, findAccountById, updatePasswordHash };

@@ -19,4 +19,27 @@ async function me(req, res) {
   ok(res, req.user);
 }
 
-module.exports = { login, logout, me };
+async function changePassword(req, res) {
+  const result = await service.changePassword(req.user, req.body);
+  req.log.info({ accountId: req.user.accountId }, 'Password changed');
+  ok(res, result);
+}
+
+const FORGOT_MESSAGE = {
+  vi: 'Nếu email thuộc một tài khoản đang hoạt động, liên kết đặt lại mật khẩu đã được gửi.',
+  en: 'If the email belongs to an active account, a reset link has been sent.',
+};
+
+/** Always 202 with the same message, so nobody can tell which emails exist (UC 2.3). */
+async function forgotPassword(req, res) {
+  await service.requestPasswordReset(req.body, req.lang, req.log);
+  res.status(202).json({ data: { message: FORGOT_MESSAGE[req.lang] || FORGOT_MESSAGE.vi } });
+}
+
+async function resetPassword(req, res) {
+  await service.resetPassword(req.body);
+  req.log.info('Password reset with an email link');
+  noContent(res);
+}
+
+module.exports = { login, logout, me, changePassword, forgotPassword, resetPassword };

@@ -2,6 +2,8 @@
 const repo = require('./identity.repository');
 const passwordHasher = require('./passwordHasher');
 const tokenService = require('./tokenService');
+const mailService = require('./mailService');
+const env = require('../../config/env');
 const { AppError, msg } = require('../../shared/errors');
 const { Role } = require('../../shared/enums');
 
@@ -47,6 +49,78 @@ async function login({ email, password }) {
   return { accessToken, tokenType: 'Bearer', expiresIn, user };
 }
 
+const resetLinkInvalid = () =>
+  new AppError(
+    401,
+    'TOKEN_EXPIRED',
+    msg('Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được dùng.', 'The reset link has expired or was already used.'),
+  );
+
+/**
+ * UC 2.4 Change password. Checks the current password, stores the new hash and returns a new token
+ * for this device. The old tokens (other devices) stop working because pwdFp changes.
+ */
+async function changePassword(user, { currentPassword, newPassword }) {
+  const row = await repo.findAccountById(user.accountId);
+  if (!(await passwordHasher.verify(currentPassword, row?.PasswordHash))) {
+    throw new AppError(
+      401,
+      'INVALID_CREDENTIALS',
+      msg('Mật khẩu hiện tại không đúng.', 'The current password is wrong.'),
+      [{ field: 'currentPassword', code: 'INVALID_VALUE', message: 'The current password is wrong.' }],
+    );
+  }
+  const newHash = await passwordHasher.hash(newPassword);
+  // Fails only if the password was changed in the meantime on another device: this session has ended.
+  if (!(await repo.updatePasswordHash(row.AccountID, row.PasswordHash, newHash))) {
+    throw new AppError(401, 'SESSION_REVOKED', msg('Phiên đăng nhập không còn hiệu lực.', 'The session is no longer valid.'));
+  }
+
+  const { accessToken, expiresIn } = tokenService.signAccessToken({ ...user, passwordHash: newHash });
+  return { accessToken, tokenType: 'Bearer', expiresIn };
+}
+
+/**
+ * UC 2.3 step 3. Always ends the same way for every email (the controller answers 202 with one message).
+ * Only for an active account a reset token is signed and the link is sent.
+ */
+async function requestPasswordReset({ email }, lang, log) {
+  // Alternative flow 4: the mail server is checked before the email is looked up, so the answer
+  // "try again later" is also the same for every email.
+  if (!(await mailService.isAvailable())) {
+    throw new AppError(
+      503,
+      'SERVICE_UNAVAILABLE',
+      msg('Không gửi được email lúc này, vui lòng thử lại sau.', 'The email cannot be sent now, try again later.'),
+    );
+  }
+
+  const row = await repo.findAccountByEmail(email);
+  if (!isUsable(row)) return; // alternative flow 1: unknown or inactive email, nothing is sent
+
+  const token = tokenService.signResetToken({ accountId: row.AccountID, passwordHash: row.PasswordHash });
+  // The token is in the fragment (#), which the browser never sends to a server or writes to a log.
+  const link = `${env.clientUrl}/pages/public/reset-password.html#token=${encodeURIComponent(token)}`;
+
+  // Not awaited: the answer must not take longer for a registered email than for an unknown one.
+  mailService
+    .sendPasswordReset({ to: row.Email, fullName: row.FullName, link, lang })
+    .catch((err) => log.error({ err, accountId: row.AccountID }, 'Password reset email failed'));
+}
+
+/** UC 2.3 step 5. The link works once: after the change the fingerprint no longer matches. */
+async function resetPassword({ resetToken, newPassword }) {
+  const claims = tokenService.verifyResetToken(resetToken);
+  if (!claims) throw resetLinkInvalid();
+
+  const row = await repo.findAccountById(claims.accountId);
+  if (!isUsable(row)) throw resetLinkInvalid();
+  if (claims.pwdFp !== tokenService.passwordFingerprint(row.PasswordHash)) throw resetLinkInvalid();
+
+  const newHash = await passwordHasher.hash(newPassword);
+  if (!(await repo.updatePasswordHash(row.AccountID, row.PasswordHash, newHash))) throw resetLinkInvalid();
+}
+
 /** true when the account may still use the API: Active and, for staff, Working (UC 2.2, alt. flow 4). */
 function isUsable(row) {
   if (!row || (!row.MemberID && !row.EmployeeID)) return false;
@@ -55,4 +129,4 @@ function isUsable(row) {
   return true;
 }
 
-module.exports = { login, toUser, isUsable };
+module.exports = { login, changePassword, requestPasswordReset, resetPassword, toUser, isUsable };
