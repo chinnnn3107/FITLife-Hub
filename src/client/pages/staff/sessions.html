@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="staff.sessions.pageTitle">Buổi tập PT · FITLife Staff</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/pt-booking.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title u-display" id="title"></h1>
+          <p class="u-muted" id="subtitle"></p>
+        </div>
+      </header>
+
+      <div class="page__split">
+        <section class="card" aria-labelledby="list-title">
+          <form class="pt-filters" id="filters">
+            <div class="field">
+              <label class="field__label" for="from" data-i18n="staff.sessions.from">Từ ngày</label>
+              <input class="field__input" type="date" id="from" name="from" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="days" data-i18n="staff.sessions.range">Hiển thị</label>
+              <select class="field__select" id="days" name="days"></select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="status" data-i18n="staff.sessions.status">Trạng thái</label>
+              <select class="field__select" id="status" name="status"></select>
+            </div>
+          </form>
+          <h2 class="card__title" id="list-title"></h2>
+          <ul class="pt-timeline" id="list" aria-live="polite"></ul>
+        </section>
+
+        <aside class="card" aria-labelledby="rules-title">
+          <h2 class="card__title" id="rules-title" data-i18n="staff.sessions.rules">Quy tắc</h2>
+          <div class="alert alert--info"><p class="alert__text" id="rules"></p></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/staff/sessions.js"></script>
+</body>
+</html>
