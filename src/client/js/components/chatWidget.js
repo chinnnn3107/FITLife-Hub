@@ -1,15 +1,3 @@
-/**
- * AI assistant chat widget - stub (SAD v0.3 4.7 and Figure 5: a PortalPage has
- * 0..1 ChatWidget { history, send(text) }, and the widget calls the API through
- * ApiClient). Member portal only: mountShell() mounts it when portal === 'member'.
- *
- * Backend: POST /api/v1/ai/chat. The full UI is EP-06's job; this gives the
- * structure to build on: a floating button bottom-right that opens a simple panel.
- *
- *   const chat = mountChatWidget();
- *   await chat.send('Giờ mở cửa chi nhánh Quận 5?');
- *   chat.history  // [{ role: 'user', text }, { role: 'assistant', text }]
- */
 import { api } from '../api/apiClient.js';
 import { icon } from './icons.js';
 import { el, replaceChildren } from '../utils/dom.js';
@@ -25,6 +13,9 @@ export function mountChatWidget({ mock = false } = {}) {
   /** Messages of this page only (in memory, gone on reload). */
   const history = [];
   let conversationId = null;
+  let busy = false;
+  let suggestionButtons = [];
+  const suggestionKeys = ['packages', 'remaining', 'points', 'pt', 'branches', 'products', 'tiers', 'promotions'];
 
   const list = el('ol', { class: 'chat-widget__messages', 'aria-live': 'polite' });
   const input = el('input', {
@@ -45,33 +36,93 @@ export function mountChatWidget({ mock = false } = {}) {
     sendBtn,
   );
 
+  function renderSuggestions() {
+    suggestionButtons = suggestionKeys.map((key) => {
+      const question = t(`chat.suggestions.${key}`);
+      const button = el('button', {
+        class: 'btn btn--outline btn--sm chat-widget__suggestion',
+        type: 'button',
+        onClick: async () => {
+          await send(question);
+          if (!panel.hidden) input.focus();
+        },
+      }, question);
+      button.disabled = busy;
+      return button;
+    });
+    return el('li', { class: 'chat-widget__suggestions' },
+      el('details', { open: !history.length },
+        el('summary', {}, t('chat.suggestionsTitle')),
+        el('div', { class: 'chat-widget__suggestion-list' }, suggestionButtons),
+      ),
+    );
+  }
+
   function renderHistory() {
     if (!history.length) {
-      replaceChildren(list, el('li', { class: 'chat-widget__hint' }, t('chat.intro')));
+      replaceChildren(list, el('li', { class: 'chat-widget__hint' }, t('chat.intro')), renderSuggestions());
       return;
     }
-    replaceChildren(list, history.map((m) => el('li', { class: `chat-widget__msg chat-widget__msg--${m.role}` }, m.text)));
+    replaceChildren(list, history.map((m) => el('li', { class: `chat-widget__msg chat-widget__msg--${m.role}` },
+      el('div', {}, m.text),
+      m.mode ? el('small', {}, t('chat.mode', { mode: m.mode }), ' · ',
+        t(m.isRefused ? 'chat.refused' : m.mode === 'FALLBACK' ? 'chat.fallback' : 'chat.answered')) : null,
+      m.sources?.length ? el('small', {}, t('chat.source', { source: m.sources.join(', ') })) : null,
+      m.suggestedScreen ? el('p', {}, t('chat.action')) : null,
+    )), renderSuggestions());
     list.scrollTop = list.scrollHeight;
   }
 
   /** Send one question; returns the API data, or null on error (already shown by showError). */
   async function send(text) {
     const message = String(text || '').trim();
-    if (!message) return null;
+    if (!message || busy || message.length > 500) return null;
+    setBusy(true);
     history.push({ role: 'user', text: message });
     renderHistory();
     try {
       const data = mock
-        ? { answer: t('chat.mockAnswer') }
+        ? { answer: t('chat.mockAnswer'), mode: 'FALLBACK', sources: [], isRefused: false }
         : await api.post('/ai/chat', { body: { message, conversationId: conversationId ?? undefined, language: getLang() } });
       if (data?.conversationId) conversationId = data.conversationId;
-      history.push({ role: 'assistant', text: data?.answer || '' });
+      history.push({ ...data, role: 'assistant', text: data?.answer || '' });
       renderHistory();
       return data;
     } catch (err) {
       showError(err);
+      if (err.status === 404) conversationId = null;
       return null;
+    } finally {
+      setBusy(false);
     }
+  }
+
+  const status = el('p', { role: 'status', class: 'chat-widget__hint', hidden: true }, t('chat.loading'));
+  const clearBtn = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', onClick: clearConversation }, t('chat.clear'));
+  function setBusy(value) {
+    busy = value;
+    input.disabled = value;
+    clearBtn.disabled = value;
+    suggestionButtons.forEach((button) => { button.disabled = value; });
+    setLoading(sendBtn, value);
+    status.hidden = !value;
+    list.setAttribute('aria-busy', String(value));
+  }
+  async function clearConversation() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (!mock && conversationId !== null) await api.delete(`/ai/conversations/${conversationId}`);
+      conversationId = null;
+      history.length = 0;
+      renderHistory();
+    } catch (err) {
+      if (err.status === 404) {
+        conversationId = null;
+        history.length = 0;
+        renderHistory();
+      } else showError(err);
+    } finally { setBusy(false); }
   }
 
   const panel = el(
@@ -81,9 +132,11 @@ export function mountChatWidget({ mock = false } = {}) {
       'header',
       { class: 'chat-widget__header' },
       el('strong', {}, t('chat.title')),
+      clearBtn,
       el('button', { class: 'btn btn--ghost btn--icon', type: 'button', 'aria-label': t('common.close'), onClick: () => setOpen(false) }, icon('close')),
     ),
     list,
+    status,
     form,
   );
   const toggle = el(
@@ -109,11 +162,9 @@ export function mountChatWidget({ mock = false } = {}) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const text = input.value;
-    if (!text.trim()) return;
+    if (!text.trim() || busy) return;
     input.value = '';
-    setLoading(sendBtn, true);
     await send(text);
-    setLoading(sendBtn, false);
     input.focus();
   });
   root.addEventListener('keydown', (event) => {
@@ -125,5 +176,5 @@ export function mountChatWidget({ mock = false } = {}) {
 
   renderHistory();
   document.body.append(root);
-  return { history, send, open: () => setOpen(true), close: () => setOpen(false), element: root };
+  return { history, send, clear: clearConversation, open: () => setOpen(true), close: () => setOpen(false), element: root };
 }

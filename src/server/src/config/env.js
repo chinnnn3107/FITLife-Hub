@@ -41,6 +41,11 @@ const schema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
   MAIL_FROM: z.string().default('FITLife <no-reply@fitlife.local>'),
+
+  // Background jobs (auto check-out, loyalty year). Only ONE API instance may run them (SAD Table 2).
+  SCHEDULER_ENABLED: bool.default(true),
+  // DEV ONLY: accept the X-Dev-User header when no Bearer token is sent (kept for local tests of other modules).
+  DEV_AUTH: bool.default(false),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -51,6 +56,10 @@ if (!parsed.success) {
 }
 
 const e = parsed.data;
+if (e.DEV_AUTH && e.NODE_ENV === 'production') {
+  console.error('Invalid environment configuration: DEV_AUTH=true is not allowed in production.');
+  process.exit(1);
+}
 module.exports = Object.freeze({
   nodeEnv: e.NODE_ENV,
   isProd: e.NODE_ENV === 'production',
@@ -80,4 +89,6 @@ module.exports = Object.freeze({
     password: e.SMTP_PASSWORD,
     from: e.MAIL_FROM,
   },
+  schedulerEnabled: e.SCHEDULER_ENABLED,
+  devAuth: e.DEV_AUTH,
 });

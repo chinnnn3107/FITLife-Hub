@@ -41,7 +41,7 @@ export const NAV = {
   staff: [
     { id: 'home', href: 'pages/staff/home.html', icon: 'home' },
     // Front desk
-    { id: 'checkin', href: 'pages/staff/checkin.html', icon: 'checkin', roles: [RECEPTIONIST] },    // UC 2.26
+    { id: 'checkin', href: 'pages/staff/checkin.html', icon: 'checkin', roles: [RECEPTIONIST] },    // UC 2.20, 2.22
     { id: 'checkout', href: 'pages/staff/checkout.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.41 (POS: Receptionist only, API Contract Table 11)
     { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
     { id: 'pt-absence', href: 'pages/staff/pt-absence.html', icon: 'calendar', roles: [RECEPTIONIST] }, // UC 2.14
