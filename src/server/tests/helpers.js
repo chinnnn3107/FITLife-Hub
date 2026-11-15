@@ -13,6 +13,7 @@ process.env.DB_SERVER = process.env.DB_SERVER || 'test-only';
 process.env.DB_USER = process.env.DB_USER || 'test-only';
 process.env.DB_PASSWORD = process.env.DB_PASSWORD || 'test-only';
 process.env.SCHEDULER_ENABLED = 'false';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-with-at-least-32-characters';
 
 const assert = require('node:assert/strict');
 
