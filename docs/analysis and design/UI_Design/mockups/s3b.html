@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><script src="icons.js"></script>
+<style>
+body{background:#E6ECEE}
+.canvas{width:1440px;padding:40px 48px 48px;display:grid;grid-template-columns:repeat(4,1fr);gap:32px}
+.cap{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-muted);margin-bottom:10px}
+.phone{width:300px;height:640px;background:var(--color-bg);border-radius:36px;border:8px solid #0E1B22;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:var(--shadow-pop)}
+.ph-top{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--color-surface);border-bottom:1px solid var(--color-border);font-weight:700;font-size:15px}
+.ph-top .ico{width:20px;height:20px}
+.steps{display:flex;gap:6px;padding:12px 16px 0}.steps i{flex:1;height:4px;border-radius:4px;background:var(--color-border)}.steps i.on{background:var(--color-primary)}
+.ph-body{padding:14px 16px;flex:1;overflow:hidden;font-size:13px}
+.ph-foot{padding:12px 16px 18px;background:var(--color-surface);border-top:1px solid var(--color-border)}
+.ph-foot .btn{width:100%}
+.opt{border:1px solid var(--color-border-strong);border-radius:14px;padding:12px;background:var(--color-surface);margin-bottom:10px}
+.opt.on{border:2px solid var(--color-primary);background:var(--color-primary-soft)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.cal span{padding:7px 0;border-radius:8px}
+.cal .h{color:var(--color-text-muted);font-size:10px}
+.cal .x{color:var(--color-text-subtle)}
+.cal .s{background:var(--color-text);color:#fff;font-weight:700}
+.cal .b{position:relative}.cal .b:after{content:"";position:absolute;bottom:2px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--color-primary)}
+.tl{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border:1px solid var(--color-border-strong);border-radius:12px;margin-bottom:8px;background:var(--color-surface);font-weight:600}
+.tl.off{background:var(--color-surface-muted);color:var(--color-text-subtle);border-style:dashed;font-weight:500}
+.tl.on{background:var(--color-primary);color:#fff;border-color:var(--color-primary)}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--color-border)}
+.done{display:grid;place-items:center;text-align:center;height:100%}
+.ring{width:84px;height:84px;border-radius:50%;background:var(--color-success);display:grid;place-items:center;margin:0 auto 14px}
+.ring .ico{width:40px;height:40px;color:var(--color-on-success);stroke-width:2.4}
+</style></head><body>
+<div class="canvas" id="c"></div>
+<script>
+const head=(t,n)=>`<div class="ph-top">${I('back')}${t}</div><div class="steps">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+const days=['M','T','W','T','F','S','S'];
+const calendar = () => {let h=days.map(d=>`<span class="h">${d}</span>`).join('');
+ const start=6; // Nov 2026 starts on Sunday -> offset 6
+ for(let i=0;i<start;i++)h+='<span></span>';
+ for(let d=1;d<=30;d++){let c=d<12?'x':''; if(d===16)c='s'; if(d===14||d===17)c+=' b'; h+=`<span class="${c}">${d}</span>`;}
+ return `<div class="cal">${h}</div>`;};
+document.getElementById('c').innerHTML = `
+<div><div class="cap">1 · Package &amp; day</div><div class="phone">${head('Book PT',1)}
+ <div class="ph-body">
+  <div class="mono" style="margin-bottom:8px">Which package?</div>
+  <div class="opt on"><div class="row between"><b>PT Foundation</b><span class="badge b-ok">Valid</span></div><div class="xs muted" style="margin-top:4px">PT Trần Quốc Bảo · 7 sessions left</div></div>
+  <div class="xs muted" style="margin:-2px 0 4px">Only valid PT packages with sessions left can be chosen. Slots come from the PT's work shifts.</div>
+  <div class="row between" style="margin:14px 0 8px"><span class="mono">November 2026</span><span class="xs muted">‹ ›</span></div>
+  ${calendar()}
+  <div class="xs muted" style="margin-top:8px">• days with a booked session</div>
+ </div>
+ <div class="ph-foot"><button class="btn btn-primary">Next: choose time</button></div></div></div>
+
+<div><div class="cap">2 · Time slot</div><div class="phone">${head('Mon 16/11 · Trần Quốc Bảo',2)}
+ <div class="ph-body">
+  <div class="mono" style="margin-bottom:8px">Morning</div>
+  <div class="tl"><span>06:00 – 07:00</span><span class="xs muted">Free</span></div>
+  <div class="tl"><span>07:00 – 08:00</span><span class="xs muted">Free</span></div>
+  <div class="tl off"><span>08:00 – 09:00</span><span class="xs">Already booked</span></div>
+  <div class="mono" style="margin:12px 0 8px">Evening</div>
+  <div class="tl"><span>17:00 – 18:00</span><span class="xs muted">Free</span></div>
+  <div class="tl on"><span>18:00 – 19:00</span><span>✓</span></div>
+  <div class="tl"><span>19:00 – 20:00</span><span class="xs muted">Free</span></div>
+  <div class="tl off"><span>20:00 – 21:00</span><span class="xs">Your other booking</span></div>
+ </div>
+ <div class="ph-foot"><button class="btn btn-primary">Next: review</button></div></div></div>
+
+<div><div class="cap">3 · Review &amp; confirm</div><div class="phone">${head('Review booking',3)}
+ <div class="ph-body">
+  <div class="tile"><div class="row"><div class="avatar">QB</div><div><b>Trần Quốc Bảo</b><div class="xs muted">PT Foundation · Thảo Điền</div></div></div>
+   <div style="font-size:18px;font-weight:800;margin-top:12px">Mon 16/11 · 18:00 – 19:00</div></div>
+  <div style="margin-top:10px"><div class="kv"><span class="muted">Left after booking</span><b>6 sessions</b></div><div class="kv"><span class="muted">Session deducted</span><b>now · returned if cancelled</b></div></div>
+  <div class="alert a-info" style="margin-top:10px;padding:10px 12px;font-size:12px">${I('info')}<div>Cancel any time before 18:00 on 16/11. To change the time, cancel and book again.</div></div>
+ </div>
+ <div class="ph-foot"><button class="btn btn-primary">Confirm booking</button><button class="btn btn-ghost" style="margin-top:4px">Edit</button></div></div></div>
+
+<div><div class="cap">4 · Result</div><div class="phone"><div class="ph-top">Booking</div>
+ <div class="ph-body"><div class="done"><div>
+  <div class="ring">${I('ok')}</div>
+  <div style="font-size:20px;font-weight:800">You're booked!</div>
+  <div class="muted" style="margin-top:6px">Mon 16/11 · 18:00 – 19:00<br>with Trần Quốc Bảo</div>
+  <span class="badge b-info" style="margin-top:12px">Status: Booked</span>
+  <div class="alert a-err" style="margin-top:22px;text-align:left;padding:10px 12px;font-size:12px">${I('x')}<div><b style="font-size:13px">If it fails</b>e.g. "This slot was just taken" → you return to step 2 with slots refreshed.</div></div>
+ </div></div></div>
+ <div class="ph-foot"><button class="btn btn-dark">See my bookings</button></div></div></div>`;
+</script></body></html>
