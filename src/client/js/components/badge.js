@@ -36,9 +36,6 @@ export const STATUS_VARIANTS = {
   DRAFT: 'warning',
   SUSPENDED: 'warning',
   DISABLED: 'neutral',
-  // Purchased package state (API Contract v1.2, Table 7)
-  NOT_STARTED: 'info',
-  USED_UP: 'warning',
 };
 
 export function badge(text, variant = 'neutral') {
