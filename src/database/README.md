@@ -1,6 +1,6 @@
 # FITLife – Database
 
-Microsoft SQL Server scripts for the FITLife database (`FITLifeDB`): the 30 tables of the Master Logical Schema, integrity rules, derived-attribute views and demo data. The folder layout follows Figure 28 of the Software Architecture Document (`src/database`, next to `src/client` and `src/server`).
+Microsoft SQL Server scripts for the FITLife database (`FITLifeDB`): the 20 tables of *FITLife Conceptual and Logical Design v1.0*, integrity triggers, derived-data views, business stored procedures and demo data. The folder layout follows Figure 28 of the Software Architecture Document (`src/database`, next to `src/client` and `src/server`).
 
 ## 1. Requirements
 
@@ -15,21 +15,25 @@ src/database/
 ├── run-all.ps1                          Rebuilds the whole database in the right order
 ├── schema/                              tables, keys, constraints
 │   ├── 00-create-database.sql           Creates FITLifeDB if it does not exist
-│   ├── 01-create-tables.sql             30 tables, PK/FK/UNIQUE/CHECK, filtered unique indexes. DROPS all tables first
-│   └── 02-unique-indexed-views.sql      Indexed views with UNIQUE indexes: no PT / member / Yoga coach double booking
+│   ├── 01-create-tables.sql             20 tables, PK/FK/UNIQUE/CHECK, filtered unique indexes. DROPS all tables first
+│   └── 02-unique-indexed-views.sql      Indexed views: no member PT double booking; daily revenue per branch
 ├── triggers/
-│   └── 03-integrity-triggers.sql        Cross-table rules (roles, package type, stock, paid payroll), errors 50001–50014
+│   └── 03-integrity-triggers.sql        Cross-table rules of Table 22 (roles, assignments, schedules, PT, invoices,
+│                                        stock, check-in); keeps RemainingSessions and stock up to date; errors 50001–50099
 ├── views/
-│   └── 04-derived-views.sql             Derived attributes (status, totals, points, net pay, commission)
-├── procedures/                          Stored procedures for critical transactions (none yet)
+│   └── 04-derived-views.sql             Derived data (package EndDate/state, invoice totals, points, occupancy,
+│                                        commission, gross pay, revenue)
+├── procedures/
+│   └── 05-business-procedures.sql       One-transaction business operations (invoice, PT booking, transfer, leave,
+│                                        jobs); errors 50100–50199
 ├── migrations/                          Change scripts for an already deployed database (none yet, see section 6)
 └── seed/
-    └── 05-demo-seed.sql                 Demo data from the FITLife Mock Data + verification queries
+    └── 06-demo-seed.sql                 Demo data (run through the procedures) + verification queries
 ```
 
 The number in each file name is the global run order. Files are kebab-case, as required by the SAD naming conventions.
 
-Related design documents in `docs/analysis and design/`: *FITLife Conceptual And Logical Design v1.1* (Table 24 schema, Table 25 constraints) and `FITLife_Logical_ERD.html` (page "logical v2.0"). The seed comes from the FITLife Mock Data document (snapshot 2026-11-04), which is not yet stored in the repository.
+Related design documents in `docs/analysis and design/`: *FITLife Conceptual And Logical Design v1.0* (Table 21 relational schema, Table 22 integrity constraints, business rules in section 3.4), `FITLife_Conceptual_ERD.html` (page "erd ver 1.0") and `FITLife_Logical_ERD.html` (page "logical ver 1.0"). The seed is adapted from the FITLife Mock Data document (snapshot 2026-11-04), which is not yet stored in the repository.
 
 ## 3. Connection settings
 
@@ -76,7 +80,7 @@ ALTER ROLE db_datawriter ADD MEMBER fitlife_app;
 GRANT EXECUTE TO fitlife_app;   -- stored procedures in procedures/
 ```
 
-The AI assistant will get its own SELECT-only login on approved views (created with the AI module). Table and column names follow *FITLife Conceptual and Logical Design v1.1*, Table 24 (UPPER_SNAKE tables, PascalCase columns).
+The AI assistant will get its own SELECT-only login on approved views (created with the AI module). Table and column names follow *FITLife Conceptual and Logical Design v1.0*, Table 21 (UPPER_SNAKE tables, PascalCase columns).
 
 ## 4. Build or rebuild the database
 
@@ -102,11 +106,11 @@ Open PowerShell in `src/database`:
 sqlcmd -S "localhost" -U sa -P "<password>" -C -f 65001 -b -i schema\00-create-database.sql
 ```
 
-Repeat for each file, in this order: `schema\00`, `schema\01`, `schema\02`, `triggers\03`, `views\04`, `seed\05`. `-f 65001` reads the files as UTF-8; `-b` stops on error.
+Repeat for each file, in this order: `schema\00`, `schema\01`, `schema\02`, `triggers\03`, `views\04`, `procedures\05`, `seed\06`. `-f 65001` reads the files as UTF-8; `-b` stops on error.
 
 ### Option 3 – SSMS / Azure Data Studio
 
-Open and execute the six files in the same order. If Vietnamese text looks broken, reopen the file with UTF-8 encoding.
+Open and execute the seven files in the same order. If Vietnamese text looks broken, reopen the file with UTF-8 encoding.
 
 ### Common errors when building
 
@@ -121,35 +125,41 @@ Open and execute the six files in the same order. If Vietnamese text looks broke
 
 ### Re-running a single part
 
-- `triggers/03` and `views/04` use `CREATE OR ALTER`: you can re-run them alone after editing, without losing data.
+- `triggers/03`, `views/04` and `procedures/05` use `CREATE OR ALTER`: you can re-run them alone after editing, without losing data.
 - `schema/02` drops and recreates its indexed views; it is safe to re-run on existing data **only if** the data has no double booking.
 - `schema/01` deletes everything: run the whole chain again (`run-all.ps1`).
-- `seed/05` only runs on an empty database; otherwise it stops with error 50100.
+- `seed/06` only runs on an empty database; otherwise it stops with error 50999.
 
 ## 5. Verifying the seed
 
-The end of `seed/05-demo-seed.sql` prints verification queries. Expected results:
+The seed creates invoices, PT appointments, the transfer of James Parker and the leave of Andrew Collins through the stored procedures, so stock, points, tiers, remaining sessions and commissions are computed by the database itself. The end of `seed/06-demo-seed.sql` prints verification queries. Expected results:
 
 | Check | Expected |
 |---|---|
-| 2026 cycle points, members 1–4 (`vw_Member_CurrentCyclePoints`) | 138 / 40 / 21 / 122 |
-| Amount due, invoices 1–7 (`vw_Invoice_Totals.TotalPayable`) | 8,845,200 / 2,322,000 / 5,940,000 / 4,374,000 / 307,800 / 13,273,200 / 162,000 |
-| Net pay, payrolls 1–4 (`vw_Payroll_NetPay`) | 10,065,700 / 8,833,700 / 300,000 / 10,000,000 |
-| Commission reconciliation (`vw_Payroll_Reconciliation`) | `Difference = 0` for all 4 payrolls |
-| Subscription status on 2026-11-04 (`fn_Subscription_Status`) | 1 OutOfSessions, 2 Expired, 3 OutOfSessions (Spa ticket), 4–7 Valid |
-| Used sessions check (`vw_Subscription_UsedSessionsCheck`) | `Difference = 0` (subscription 1 = 10, subscription 7 = 2) |
+| Points 2026 and tier, members 1–4 (`vw_Member_Loyalty`) | 138 Gold / 40 Silver / 21 Silver / 122 Gold, `Difference = 0` |
+| `TotalAmount`, invoices 1–7 (`vw_Invoice_Totals`) | 8,190,000 / 2,150,000 / 5,500,000 / 4,050,000 / 285,000 (Gold 5% = 15,000) / 12,290,000 / 150,000 |
+| Problems (`vw_Invoice_Inconsistent`, `vw_Account_Owner`) | no rows |
+| Package state on 2026-11-15 (`fn_PurchasedPackage_State`) | 1–3 Expired, 4–7 Valid; `RemainingSessions` 1 = 0, 7 = 7; package 7 now coached by PT 3 |
+| Stock (`vw_Inventory_Status`) | (1,1) 20, (1,3) 7, (1,5) 46, (1,6) 0, (2,1) 11, (2,5) 29 |
+| PT commission (`vw_PT_MonthlyCommission`) | James, branch 1: Jan 200,000, Feb 800,000, Mar 800,000, Apr 200,000; Andrew, branch 2: Sep 180,000, Oct 180,000 |
+| Revenue by day (`vw_Revenue_ByDay`) | branch 1: 8,190,000 / 5,500,000 / 4,050,000 / 285,000; branch 2: 2,150,000 / 12,290,000 / 150,000 |
+| Branch managers (`vw_Branch_Manager`) | 1 Michael Turner, 2 Hannah Reed |
 
 ## 6. Changing the schema
 
 - **During development** (before the first deployment): edit the files in `schema/`, `triggers/` or `views/` directly and rebuild with `run-all.ps1`. Tell the team, because everyone has to rebuild.
 - **After deployment** (Azure SQL with real data): never rebuild. Add a script to `migrations/` named `NNN-short-description.sql` (`001-add-member-photo-url.sql`) that changes the existing database without losing data, and update the files in `schema/` too so a fresh build gives the same result.
-- New stored procedures go to `procedures/` with the next free number, e.g. `06-...sql`; `run-all.ps1` picks them up automatically.
+- New stored procedures go to `procedures/` (files run in name order); `run-all.ps1` always runs `procedures/` before `seed/`.
 
 ## 7. Notes
 
 - **Demo password:** all 14 seeded accounts use `abc123` (stored as bcrypt). Development only.
-- **Derived attributes** are computed by views, not stored: subscription status (`fn_Subscription_Status(@AsOfDate)`, `vw_Subscription_Status`), invoice line amount and sales commission (`vw_InvoiceLine`), invoice totals and points (`vw_Invoice_Totals`), cycle points and tier (`vw_Member_CyclePoints`, `vw_Member_CurrentCyclePoints`), net pay (`vw_Payroll_NetPay`), check-in and stock status (`vw_CheckIn_Status`, `vw_Stock_Status`), commission sources (`vw_Commission_Detail`, `vw_Commission_ByMonth`).
-- **Stored but service-maintained values:** `SUBSCRIPTION.UsedSessions` (+1 when a PT appointment is completed or a Spa ticket is used; checked by `vw_Subscription_UsedSessionsCheck`) and `PAYROLL.TotalCommission` (fixed when payroll is calculated; checked by `vw_Payroll_Reconciliation`). **Known deviation:** Logical Design v1.1 (Tables 24 and 26) treats `TotalCommission` as derived; storing it is a team decision so a paid payroll never changes, and the design document still needs to be updated to match. A payroll with status `Paid` cannot be changed (trigger, error 50014).
-- **Month of PT/Yoga commission** comes from `AppointmentDate` / `SessionDate`, because there is no confirmation-time column.
-- **Rules left to the backend service layer** (not expressible as constraints): Yoga capacity, updating `BRANCH_STOCK.QuantityOnHand` together with `STOCK_TRANSACTION`, a branch manager being assigned to that branch, no overlapping assignments/agreements, no two time slots with the same start and end time. The full list is at the end of `triggers/03-integrity-triggers.sql`.
+- **Roles:** `Admin`, `BranchManager`, `PT`, `Receptionist` for employees and `Member` (EMP-01, ACC-03). The branch manager is not a column of `BRANCH`: it is the working employee with `Role = BranchManager` whose open assignment is at that branch (`vw_Branch_Manager`, at most one per branch, BRA-03).
+- **Branch assignments are half-open** `[StartDate, EndDate)`: a transfer on day D closes the old assignment with `EndDate = D` and opens the new one with `StartDate = D` (ASG-01). The branch of a work schedule or PT session is the assignment that covers its date (ASG-03, PT-08).
+- **Derived data is not stored** (section 4.4): package `EndDate`, owner and state (`vw_PurchasedPackage`, `fn_PurchasedPackage_State(@AsOfDate)`), invoice subtotal and tier discount (`vw_Invoice_Totals`), occupancy (`fn_Branch_Occupancy`, `vw_Branch_CurrentOccupancy`), session date/branch (`vw_PTAppointment_Detail`), free PT slots (`vw_PT_FreeSlot`), commission and gross pay (`vw_PT_MonthlyCommission`, `fn_Employee_MonthlyGrossPay`), revenue (`vw_Revenue_ByDay`, `vw_Revenue_ByMonth`).
+- **Stored on purpose:** `INVOICE.TotalAmount`, `MEMBER.LoyaltyPoints` / `PointsYear` (written by `sp_CreateInvoice`, checked by `vw_Member_Loyalty`) and `PURCHASED_PACKAGE.RemainingSessions` (kept by the `PT_APPOINTMENT` trigger with a conditional update: booking −1, cancelling a booked session +1).
+- **Stock** decreases in the `INVOICE_PRODUCT_LINE` trigger with a conditional update (never negative, STK-02). Restocking is a direct `UPDATE` of `BRANCH_INVENTORY` by the branch manager (STK-03).
+- **Business operations** should go through `procedures/` (one transaction each): `sp_CreateMember`, `sp_CreateEmployee`, `sp_CreateInvoice` (products/packages as JSON), `sp_BookPTAppointment`, `sp_CancelPTAppointment`, `sp_CompletePTAppointment`, `sp_RatePTAppointment`, `sp_ChangePackageTrainer`, `sp_TransferEmployee`, `sp_EmployeeLeave`, `sp_CloseOpenCheckIns` (job F1), `sp_ApplyLoyaltyYearStart` (job F2). Their `@Now` parameter is only for seed and tests.
+- **Changing an employee's role:** update `ACCOUNT.Role` first, then `EMPLOYEE.Role` (and `SessionCommission`), in one transaction.
+- **Left to the service layer:** permissions (who may call what), ACC-02 "every account has an owner" (create account and profile together; `vw_Account_Owner` shows orphans), choosing whether a transferred PT keeps their packages (ASG-04: call `sp_ChangePackageTrainer` before `sp_TransferEmployee` otherwise).
 - **`ARITHABORT ON`** is required for every session that writes to tables used by the indexed views. The scripts set it; the backend sets `enableArithAbort: true`.
