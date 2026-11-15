@@ -12,7 +12,7 @@ if(ctx) {
     for(const [name,key,type,value] of [['packageName','name','text',p?.packageName||''],['price','price','number',p?.price||''],['durationDays','durationDays','number',p?.durationDays||30],['totalSessions','totalSessions','number',p?.totalSessions||'']]) {
       controls[name]=input(name,type,{value,required:name!=='totalSessions',...(type==='number'?{min:1,step:1}:{} )});f.append(field(key,controls[name]));
     }
-    const type=select('packageType',['Gym','Yoga','PT','Spa'].map(k=>[k,k]));type.value=p?.packageType||'Gym';f.append(field('packageType',type));
+    const type=select('packageType',[['GYM','Gym'],['YOGA','Yoga'],['PT','PT'],['SPA','Spa']]);type.value=p?.packageType||'GYM';f.append(field('packageType',type));
     const sale=input('isOnSale','checkbox');sale.checked=p?.isOnSale??true;f.append(field('onSale',sale));
     const save=el('button',{type:'submit',class:'btn btn--primary'},text('save'));f.append(save);
     f.addEventListener('submit',e=>{e.preventDefault();action(save,async()=>{
