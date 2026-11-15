@@ -45,11 +45,13 @@ async function query(executor, text, params = {}) {
   const request = new sql.Request(target);
   for (const [name, p] of Object.entries(params)) {
     if (Array.isArray(p)) request.input(name, p[0], p[1]);
+    else if (typeof p === 'number' && Number.isSafeInteger(p) && (p > 2147483647 || p < -2147483648)) request.input(name, sql.BigInt, p);
     else request.input(name, p);
   }
   try {
     return await request.query(text);
   } catch (err) {
+    if (isDeadlock(err)) throw err; // withTransaction must see the SQL number to retry
     throw mapDbError(err) || err;
   }
 }
