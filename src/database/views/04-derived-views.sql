@@ -102,10 +102,13 @@ SELECT i.InvoiceID,
        i.TierDiscountPercent,
        dbo.fn_TierDiscountAmount(s.PackageSubtotal + s.ProductSubtotal, i.TierDiscountPercent) AS TierDiscountAmount,
        i.DiscountAmount,
+       i.VatPercent,
+       i.VatAmount,
+       i.TotalAmount - i.VatAmount AS AmountBeforeVat,
        i.TotalAmount,
        s.PackageSubtotal + s.ProductSubtotal
          - dbo.fn_TierDiscountAmount(s.PackageSubtotal + s.ProductSubtotal, i.TierDiscountPercent)
-         - i.DiscountAmount                                                              AS ComputedTotal,
+         - i.DiscountAmount + i.VatAmount                                                AS ComputedTotal,
        s.LineCount,
        CASE WHEN i.MemberID IS NULL THEN 0 ELSE dbo.fn_InvoicePoints(i.TotalAmount) END  AS PointsEarned
 FROM dbo.INVOICE i
@@ -120,7 +123,8 @@ GO
 -- Hoa don sai: TotalAmount khac cong thuc hoac khong co dong nao (INV-07, INV-08). Phai rong.
 CREATE OR ALTER VIEW dbo.vw_Invoice_Inconsistent AS
 SELECT * FROM dbo.vw_Invoice_Totals
-WHERE TotalAmount <> ComputedTotal OR LineCount = 0;
+WHERE TotalAmount <> ComputedTotal OR LineCount = 0
+   OR VatAmount <> CAST(ROUND(AmountBeforeVat * CAST(VatPercent AS DECIMAL(5,2)) / 100, 0) AS BIGINT);
 GO
 
 -- -------------------------------------------------------------------------

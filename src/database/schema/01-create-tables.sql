@@ -326,6 +326,8 @@ CREATE TABLE dbo.INVOICE (
     IssuedAt            DATETIME    NOT NULL CONSTRAINT DF_Invoice_IssuedAt DEFAULT GETDATE(),
     TierDiscountPercent INT         NOT NULL CONSTRAINT DF_Invoice_TierDiscount DEFAULT 0,
     DiscountAmount      BIGINT      NOT NULL CONSTRAINT DF_Invoice_Discount DEFAULT 0,
+    VatPercent          INT         NOT NULL CONSTRAINT DF_Invoice_VatPercent DEFAULT 0,
+    VatAmount           BIGINT      NOT NULL CONSTRAINT DF_Invoice_VatAmount DEFAULT 0,
     TotalAmount         BIGINT      NOT NULL,
     PaymentMethod       VARCHAR(10) NOT NULL,
     CONSTRAINT PK_Invoice              PRIMARY KEY (InvoiceID),
@@ -334,6 +336,8 @@ CREATE TABLE dbo.INVOICE (
     CONSTRAINT FK_Invoice_Member       FOREIGN KEY (MemberID)   REFERENCES dbo.MEMBER(MemberID),
     CONSTRAINT CK_Invoice_TierDiscount CHECK (TierDiscountPercent BETWEEN 0 AND 100),
     CONSTRAINT CK_Invoice_Discount     CHECK (DiscountAmount >= 0),
+    CONSTRAINT CK_Invoice_VatPercent   CHECK (VatPercent BETWEEN 0 AND 100),
+    CONSTRAINT CK_Invoice_VatAmount    CHECK (VatAmount >= 0),
     CONSTRAINT CK_Invoice_Total        CHECK (TotalAmount >= 0),
     CONSTRAINT CK_Invoice_Method       CHECK (PaymentMethod IN ('Cash','VNPay','Card')),   -- INV-04
     CONSTRAINT CK_Invoice_Walkin       CHECK (MemberID IS NOT NULL OR TierDiscountPercent = 0)
