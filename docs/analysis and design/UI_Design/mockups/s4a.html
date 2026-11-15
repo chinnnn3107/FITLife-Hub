@@ -1,0 +1,90 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="staffside.js"></script>
+<style>
+.tabs{display:flex;gap:8px}.tabs .t{height:40px;padding:0 18px;border-radius:var(--radius-pill);border:1px solid var(--color-border-strong);display:flex;align-items:center;font-weight:600;font-size:14px;background:var(--color-surface)}.tabs .t.on{background:var(--color-text);color:#fff;border-color:var(--color-text)}
+.lay{display:grid;grid-template-columns:1fr 410px;gap:var(--space-5);margin-top:var(--space-5);align-items:start}
+.cat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.item{border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:16px;background:var(--color-surface)}
+.item .p{font-size:20px;font-weight:800;margin:6px 0}
+.item .btn{height:38px;width:100%;margin-top:8px}
+.chip{display:inline-block;border:1px solid var(--color-border-strong);border-radius:999px;padding:4px 10px;font-size:12px;margin:2px 4px 2px 0}.chip.on{background:var(--color-text);color:#fff;border-color:var(--color-text)}
+.rcp .r{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--color-border);font-size:14px}
+.seg{display:flex;gap:6px;margin:6px 0 12px}.seg .s{flex:1;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid var(--color-border-strong);font-size:13px;font-weight:600;background:var(--color-surface)}.seg .s.on{border:2px solid var(--color-primary);background:var(--color-primary-soft);color:var(--color-primary)}
+.fld{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inv{position:absolute;left:50%;top:150px;transform:translateX(-50%);width:640px;background:#fff;border-radius:20px;box-shadow:var(--shadow-pop);padding:28px;border:1px solid var(--color-border)}
+</style></head><body>
+<div class="frame" id="f" style="position:relative"></div>
+<script>
+const st=STATE; // default | new | stock | nomember | invoice
+const isNew=st==='new', stock=st==='stock', nom=st==='nomember', inv=st==='invoice';
+const products=stock;
+const cartRows = products ? [['Whey Protein · 2lb · Socola','1.200.000 ₫',5,'6.000.000 ₫']]
+ : isNew ? [['PT Foundation · 12 sessions','4.800.000 ₫',1,'4.800.000 ₫']]
+ : nom ? [['GYM All Access · 180 days','3.600.000 ₫',1,'3.600.000 ₫']]
+ : [['GYM All Access · 180 days','3.600.000 ₫',1,'3.600.000 ₫'],['PT Foundation · 12 sessions','4.800.000 ₫',1,'4.800.000 ₫']];
+const sub = products?'6.000.000 ₫':isNew?'4.800.000 ₫':nom?'3.600.000 ₫':'8.400.000 ₫';
+const disc = isNew||nom||products&&false?'0 ₫':'420.000 ₫';
+const tot = products?'6.000.000 ₫':isNew?'4.800.000 ₫':nom?'3.600.000 ₫':'7.980.000 ₫';
+const catPk=`<div class="cat">
+ ${[['Gym','GYM All Access · 180 days','3.600.000 ₫','180 days'],['Gym','GYM All Access · 365 days','6.000.000 ₫','365 days'],['Yoga','Yoga Unlimited · 90 days','2.400.000 ₫','90 days'],['PT','PT Foundation · 12 sessions','4.800.000 ₫','90 days · 12 PT sessions'],['Spa','Spa ticket · 1 day','300.000 ₫','1 day']].map(([t,n,p,d])=>`<div class="item"><span class="mono">${t} package</span><b style="display:block;margin-top:4px">${n}</b><div class="p">${p}</div><div class="xs muted">${d}</div><button class="btn btn-primary">+ Add to invoice</button></div>`).join('')}</div>`;
+const catPr=`<div class="cat">
+ <div class="item"><div class="row between"><span class="mono">WaterBottle</span><span class="badge b-ok">24 in stock</span></div><b style="display:block;margin-top:4px">FITLife bottle</b><div style="margin:8px 0"><span class="chip on">750ml · Black</span><span class="chip">750ml · White</span></div><div class="p">150.000 ₫</div><button class="btn btn-primary">+ Add to invoice</button></div>
+ <div class="item"><div class="row between"><span class="mono">YogaMat</span><span class="badge b-ok">10 in stock</span></div><b style="display:block;margin-top:4px">FITLife yoga mat</b><div style="margin:8px 0"><span class="chip on">6mm · Purple</span></div><div class="p">450.000 ₫</div><button class="btn btn-primary">+ Add to invoice</button></div>
+ <div class="item"><div class="row between"><span class="mono">WheyProtein</span><span class="badge b-warn">4 in stock</span></div><b style="display:block;margin-top:4px">Whey Protein</b><div style="margin:8px 0"><span class="chip on">2lb · Chocolate</span><span class="chip" style="text-decoration:line-through;opacity:.5">2lb · Vanilla</span></div><div class="p">1.200.000 ₫</div><button class="btn btn-primary">+ Add to invoice</button></div></div>`;
+const cust = isNew ? `<div class="seg"><div class="s">Existing member</div><div class="s on">New customer</div><div class="s">Walk-in</div></div>
+  <div class="fld"><div><label class="label">Full name</label><div class="input"><span>Phan Thị Ngọc Hân</span></div></div><div><label class="label">Phone</label><div class="input"><span>0988 111 222</span></div></div>
+  <div><label class="label">National ID (CCCD)</label><div class="input"><span>079300009999</span></div></div><div><label class="label">Gender · Date of birth</label><div class="input"><span>Female · 03/02/2001</span></div></div></div>
+  <div style="margin-top:8px"><label class="label">Email (login name)</label><div class="input"><span>han.phan@example.com</span></div></div>
+  <div class="xs muted" style="margin-top:6px">The account is created after full payment is confirmed · starts as Silver with 0 points.</div>
+  <label class="label" style="margin-top:10px">PT chosen by the customer (role PT, Working)</label><div class="input" style="justify-content:space-between"><span>Trần Quốc Bảo · PT-0007</span><span>▾</span></div>
+  <label class="label" style="margin-top:10px">Package start date</label><div class="input"><span>20/11/2026</span></div>`
+ : products ? `<div class="seg"><div class="s">Existing member</div><div class="s">New customer</div><div class="s on">Walk-in</div></div><div class="xs muted">Walk-in customers buy products only: no tier discount and no loyalty points.</div>`
+ : nom ? `<div class="seg"><div class="s on">Existing member</div><div class="s">New customer</div></div><label class="label">Member ID (QR) or phone</label><div class="input"><span style="color:var(--color-text-subtle)">Scan or type…</span></div>
+  <div class="alert a-warn" style="margin-top:10px">${I('alert')}<div><b>No customer identified</b>The cart contains a package. Identify the Member or record a new customer before continuing.</div></div>`
+ : `<div class="seg"><div class="s on">Existing member</div><div class="s">New customer</div></div><label class="label">Member ID (QR) or phone</label><div class="input"><span>FL-00128</span></div>
+  <div class="row" style="margin-top:10px"><div class="avatar">MA</div><div><b>Nguyễn Minh Anh</b><div class="xs muted">Gold tier · 112 points · 5% off</div></div></div>
+  <label class="label" style="margin-top:10px">PT chosen by the customer (role PT, Working)</label><div class="input" style="justify-content:space-between"><span>Trần Quốc Bảo · PT-0007</span><span>▾</span></div>
+  <label class="label" style="margin-top:10px">Package start date</label><div class="input"><span>18/11/2026</span></div>`;
+const stockAlert = stock ? `<div class="alert a-err" style="margin-top:12px">${I('x')}<div><b>Insufficient stock — Whey Protein 2lb Chocolate</b>Only 4 are in stock at Thảo Điền; the line asks for 5. Reduce the quantity before the sale can be finalized.</div></div>` : '';
+const blocked = stock||nom;
+document.getElementById('f').innerHTML = staffSide('Counter checkout (POS)') + `
+<main class="main">
+ <div class="row between"><div><div class="mono">Front desk · Thảo Điền · Thu 12/11/2026 · 10:15</div><h1 style="margin-top:6px">Counter checkout (POS)</h1></div>
+  <div class="tabs"><div class="t ${products?'':'on'}">Packages</div><div class="t ${products?'on':''}">Products</div></div></div>
+ <div class="lay">
+  <div>
+   <div class="card"><div class="row between"><h2>${products?'Retail products':'Packages on sale'}</h2><span class="xs muted">Prices apply to this invoice only · IsOnSale = Yes</span></div><div style="margin-top:14px">${products?catPr:catPk}</div></div>
+   <div class="card" style="margin-top:var(--space-5)"><h2>Invoice lines</h2>
+    <table style="margin-top:10px"><tr><th>Line</th><th>Unit price</th><th>Qty</th><th>Amount</th></tr>
+    ${cartRows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</table>
+    ${stockAlert}
+   </div>
+  </div>
+  <div class="card rcp">
+   <h2>Customer &amp; payment</h2>
+   <div style="margin-top:10px">${cust}</div>
+   <div style="margin-top:14px">
+    <label class="label">Manual discount for the invoice (optional)</label><div class="input"><span style="color:var(--color-text-subtle)">0</span></div>
+    <label class="label" style="margin-top:10px">Payment method</label>
+    <div class="seg"><div class="s on">Cash</div><div class="s">VNPay</div><div class="s">Card</div></div>
+   </div>
+   <div class="r"><span class="muted">Subtotal</span><b>${nom?'3.600.000 ₫':sub}</b></div>
+   <div class="r"><span class="muted">Tier discount ${isNew||products||nom?'(—)':'(Gold 5%)'}</span><b>−${isNew||nom||products?'0 ₫':disc}</b></div>
+   <div class="r"><span class="muted">Manual discount</span><b>−0 ₫</b></div>
+   <div class="r" style="font-size:18px"><span><b>Total due</b></span><b>${nom?'—':tot}</b></div>
+   <div class="xs muted">Points earned: ${nom?'—':isNew?'48':products?'0 (walk-in)':'79'} · 1 point per 100.000 ₫</div>
+   <label class="row" style="margin-top:12px;gap:10px;font-size:14px"><span style="width:18px;height:18px;border:2px solid var(--color-border-strong);border-radius:5px;display:inline-block"></span>Full payment of ${nom?'the total':tot} received at the counter</label>
+   <button class="btn btn-primary btn-lg" style="width:100%;margin-top:12px" ${blocked?'disabled':''}>${blocked?I('lock'):''}Confirm &amp; issue invoice</button>
+   <div class="xs muted" style="margin-top:8px">Prices, stock and the branch assignment are checked again before saving. Invoices are never edited, cancelled or refunded.</div>
+  </div>
+ </div>
+ ${inv?`<div style="position:absolute;inset:0;background:rgba(14,27,34,.45)"></div><div class="inv">
+  <div class="row between"><div><div class="mono">Invoice issued</div><div style="font-size:26px;font-weight:800">INV-261112-004</div></div><span class="badge b-ok">Paid in full · Cash</span></div>
+  <div class="sm muted" style="margin-top:4px">Thảo Điền · 12/11/2026 10:21 · Lê Thu Hà · Nguyễn Minh Anh (FL-00128)</div>
+  <table style="margin-top:14px"><tr><th>Line</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr>
+   <tr><td>GYM All Access · 180 days<div class="xs muted">Starts 18/11/2026 · ends 16/05/2027</div></td><td>1</td><td>3.600.000 ₫</td><td>3.600.000 ₫</td></tr>
+   <tr><td>PT Foundation · 12 sessions<div class="xs muted">PT Trần Quốc Bảo · 12 sessions · starts 18/11/2026</div></td><td>1</td><td>4.800.000 ₫</td><td>4.800.000 ₫</td></tr></table>
+  <div class="rcp" style="margin-top:8px"><div class="r"><span class="muted">Subtotal</span><b>8.400.000 ₫</b></div><div class="r"><span class="muted">Tier discount (Gold 5%)</span><b>−420.000 ₫</b></div><div class="r" style="font-size:18px"><b>Total</b><b>7.980.000 ₫</b></div></div>
+  <div class="alert a-ok" style="margin-top:12px">${I('ok')}<div><b>+79 points · tier stays Gold</b>Points are added in the same transaction; a higher tier would apply from the next invoice.</div></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn btn-outline">Print receipt</button><button class="btn btn-primary">New sale</button></div></div>`:''}
+</main>`;
+</script></body></html>

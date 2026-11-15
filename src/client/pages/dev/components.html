@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Component gallery · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/dev-components.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../index.html"><span class="brand__name">FIT<span>LIFE</span></span></a>
+    <span class="topbar__portal u-label">Component gallery</span>
+    <nav class="pill-nav topbar__end" aria-label="Gallery sections">
+      <a class="pill-nav__link" href="#tokens">Tokens</a>
+      <a class="pill-nav__link" href="#buttons">Buttons</a>
+      <a class="pill-nav__link" href="#forms">Forms</a>
+      <a class="pill-nav__link" href="#tables">Tables</a>
+      <a class="pill-nav__link" href="#feedback">Feedback</a>
+      <a class="pill-nav__link" href="#api">API errors</a>
+    </nav>
+    <span id="lang-switch"></span>
+  </header>
+
+  <main id="main" class="page" lang="en">
+    <header class="page__header">
+      <div class="page__heading">
+        <span class="u-label">S3-07 · Shared UI</span>
+        <h1 class="page__title u-display">Components</h1>
+      </div>
+      <p class="u-muted gallery__intro">Live examples of every shared component. Gallery text is English (dev docs); switch language in the top bar to test translated component texts (badges, toasts, errors, dialogs) and long Vietnamese labels.</p>
+    </header>
+
+    <!-- Tokens -->
+    <section class="card" id="tokens" aria-labelledby="t-tokens">
+      <header class="card__header"><h2 class="card__title" id="t-tokens">Colour tokens</h2><code>css/tokens.css</code></header>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <!-- Buttons -->
+    <section class="card" id="buttons" aria-labelledby="t-buttons">
+      <header class="card__header"><h2 class="card__title" id="t-buttons">Buttons</h2><code>.btn</code></header>
+      <div class="u-row">
+        <button class="btn btn--primary" type="button">Primary</button>
+        <button class="btn btn--dark" type="button">Dark</button>
+        <button class="btn btn--outline" type="button">Outline</button>
+        <button class="btn btn--ghost" type="button">Ghost</button>
+        <button class="btn btn--danger" type="button">Danger</button>
+        <button class="btn btn--primary" type="button" disabled>Disabled</button>
+        <button class="btn btn--primary" type="button" id="loading-demo">Click → loading</button>
+      </div>
+      <div class="u-row">
+        <button class="btn btn--primary btn--sm" type="button">Small</button>
+        <button class="btn btn--primary btn--lg" type="button">Large · Check in →</button>
+        <button class="btn btn--outline btn--icon" type="button" aria-label="Notifications" id="icon-btn"></button>
+      </div>
+    </section>
+
+    <!-- Forms -->
+    <section class="card" id="forms" aria-labelledby="t-forms">
+      <header class="card__header"><h2 class="card__title" id="t-forms">Form + validation errors from API</h2><code>.field · showError(err, {form})</code></header>
+      <div class="search">
+        <span class="search__icon" id="search-icon"></span>
+        <label class="u-sr-only" for="demo-search">Search member</label>
+        <input class="search__input" id="demo-search" type="search" placeholder="Name, phone number or member ID">
+        <button class="btn btn--dark" type="button">Search</button>
+      </div>
+      <form class="form" id="demo-form" novalidate>
+        <div class="form__grid">
+          <div class="field">
+            <label class="field__label field__label--required" for="fullName">Full name</label>
+            <input class="field__input" id="fullName" name="fullName" value="Nguyễn An">
+            <p class="field__error"></p>
+          </div>
+          <div class="field">
+            <label class="field__label field__label--required" for="phone">Phone</label>
+            <input class="field__input" id="phone" name="phone" value="09123">
+            <p class="field__hint">10 digits, starts with 0.</p>
+            <p class="field__error"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="package">Package</label>
+            <select class="field__select" id="package" name="package">
+              <option>Silver</option><option>Gold</option><option>Platinum</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="branch">Home branch</label>
+            <input class="field__input" id="branch" value="District 5" disabled>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="note">Note</label>
+          <textarea class="field__textarea" id="note" name="note" placeholder="Optional"></textarea>
+        </div>
+        <label class="check"><input type="checkbox" name="agree" checked> Member agrees to gym rules</label>
+        <div class="form-actions">
+          <button class="btn btn--outline" type="reset">Reset</button>
+          <button class="btn btn--primary" type="submit">Save (simulates 422)</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tables -->
+    <section class="card" id="tables" aria-labelledby="t-tables">
+      <header class="card__header">
+        <h2 class="card__title" id="t-tables">Table</h2>
+        <div class="u-row">
+          <button class="btn btn--outline btn--sm" type="button" data-table="data">Data</button>
+          <button class="btn btn--outline btn--sm" type="button" data-table="loading">Loading</button>
+          <button class="btn btn--outline btn--sm" type="button" data-table="empty">Empty</button>
+        </div>
+      </header>
+      <div class="table-wrap"><table class="table" id="demo-table"></table></div>
+    </section>
+
+    <!-- Feedback -->
+    <section class="card" id="feedback" aria-labelledby="t-feedback">
+      <header class="card__header"><h2 class="card__title" id="t-feedback">Badges, alerts, toasts, modals</h2></header>
+      <div class="u-row" id="badges"></div>
+      <div class="u-grid">
+        <div class="alert alert--danger" role="alert"><strong class="alert__title">Package expired</strong><p class="alert__text">Expired since 01/11/2026. Check-in locked.</p></div>
+        <div class="alert alert--warning"><strong class="alert__title">Other branch</strong><p class="alert__text">Home branch: District 1.</p></div>
+        <div class="alert alert--info"><strong class="alert__title">Info</strong><p class="alert__text">Free cancellation up to 12 h before.</p></div>
+        <div class="alert alert--success"><strong class="alert__title">Checked in</strong><p class="alert__text">At 19:02, District 5.</p></div>
+      </div>
+      <div class="u-row">
+        <button class="btn btn--outline" type="button" data-toast="success">Toast success</button>
+        <button class="btn btn--outline" type="button" data-toast="error">Toast error</button>
+        <button class="btn btn--outline" type="button" data-toast="warning">Toast warning</button>
+        <button class="btn btn--outline" type="button" data-toast="info">Toast info</button>
+        <button class="btn btn--dark" type="button" id="open-modal">Open modal</button>
+        <button class="btn btn--danger" type="button" id="open-confirm">confirmDialog()</button>
+      </div>
+      <div class="u-grid">
+        <div class="stat stat--highlight"><span class="stat__label">Paid revenue</span><strong class="stat__value">186.500.000 ₫</strong><span class="stat__meta">vs prev. period +8.2%</span></div>
+        <div class="stat"><span class="stat__label">Active members</span><strong class="stat__value">1.284</strong><span class="stat__meta">vs prev. period +3.1%</span></div>
+        <div class="card card--muted"><div class="empty-state"><strong class="empty-state__title">No sessions booked</strong><p>Empty state block.</p></div></div>
+      </div>
+    </section>
+
+    <!-- API errors -->
+    <section class="card" id="api" aria-labelledby="t-api">
+      <header class="card__header"><h2 class="card__title" id="t-api">API error display</h2><code>showError(err)</code></header>
+      <p class="u-muted">Each button throws the ApiError that apiClient would create, then calls showError().</p>
+      <div class="u-row">
+        <button class="btn btn--outline btn--sm" type="button" data-err="NETWORK_ERROR">Network down</button>
+        <button class="btn btn--outline btn--sm" type="button" data-err="TIMEOUT">Timeout</button>
+        <button class="btn btn--outline btn--sm" type="button" data-err="FORBIDDEN">403</button>
+        <button class="btn btn--outline btn--sm" type="button" data-err="NOT_FOUND">404</button>
+        <button class="btn btn--outline btn--sm" type="button" data-err="CONFLICT">409</button>
+        <button class="btn btn--outline btn--sm" type="button" data-err="SERVER_ERROR">500</button>
+        <button class="btn btn--primary btn--sm" type="button" id="real-call">Real call: GET /health</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="modal" id="demo-modal" aria-labelledby="demo-modal-title">
+    <form method="dialog" class="modal__panel">
+      <header class="modal__header">
+        <h2 class="modal__title" id="demo-modal-title">Confirm booking</h2>
+        <button class="btn btn--ghost btn--icon modal__close" value="cancel" aria-label="Close" id="modal-x"></button>
+      </header>
+      <div class="modal__body u-stack">
+        <p>Trainer A · Mon 19/10 · <strong>19:00 – 20:00</strong></p>
+        <p>Free cancellation up to 12 h before. Later cancellations count as a used session.</p>
+      </div>
+      <footer class="modal__footer">
+        <button class="btn btn--outline" value="cancel">Back</button>
+        <button class="btn btn--primary" value="confirm">Confirm booking</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script type="module" src="../../js/pages/dev/components.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="staffside.js"></script>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-5)}
+.body{display:grid;grid-template-columns:1.35fr 1fr;gap:var(--space-5);margin-top:var(--space-5);align-items:start}
+.mem{display:grid;grid-template-columns:180px 1fr;gap:var(--space-5)}
+.sub{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--color-border)}
+.only-exp{display:none}
+[data-state=expired] .only-exp{display:flex}
+[data-state=expired] .only-ok{display:none}
+</style></head><body>
+<div class="frame" id="f"></div>
+<script>
+const dis = STATE==='disabled', exp = STATE==='expired' || dis;
+const m = dis ? {name:'Hoàng Gia Bảo',id:'FL-00204',phone:'0977 777 204',tier:'Silver'} : exp ? {name:'Trần Bảo Linh',id:'FL-00201',phone:'0908 552 117',tier:'Silver'} : {name:'Nguyễn Minh Anh',id:'FL-00128',phone:'0901 234 128',tier:'Gold'};
+document.getElementById('f').innerHTML = staffSide('Check-in') + `
+<main class="main">
+ <div class="row between"><div><div class="mono">Front desk · Thu 12/11/2026 · 10:15</div><h1 style="margin-top:6px">Member check-in / check-out</h1></div>
+  <button class="btn btn-outline">${I('receipt')}Sell package / new member</button></div>
+ <div class="kpis" style="margin-top:var(--space-6)">
+  <div class="card"><div class="mono">In the gym now</div><div class="row" style="align-items:baseline;gap:8px"><span class="stat">43</span><span class="muted">/ 80 capacity</span></div><div class="bar" style="margin-top:8px"><i style="width:54%"></i></div></div>
+  <div class="card"><div class="mono">Check-ins today</div><span class="stat">118</span><div class="sm muted">Peak so far 06:00–07:00</div></div>
+  <div class="card"><div class="mono">PT sessions today</div><span class="stat">9</span><div class="sm muted">4 done · 5 booked</div></div>
+ </div>
+
+ <div class="card" style="margin-top:var(--space-5)">
+  <label class="label">Find member</label>
+  <div class="row"><div class="input" style="flex:1">${I('search')}<span style="color:var(--color-text)">${m.phone||'0901 234 128'}</span></div>
+   <button class="btn btn-outline">${I('qr')}Scan QR</button><button class="btn btn-primary">Search</button></div>
+  <div class="xs muted" style="margin-top:8px">Scan the member's QR code (it carries the member ID), or type the phone number. Both run the same checks.</div>
+ </div>
+
+ <div class="body">
+  <div class="card">
+   <div class="row between"><h2>Member</h2>${dis?'<span class="badge b-err">Account disabled</span>':exp?'<span class="badge b-err">No valid package today</span>':'<span class="badge b-ok">Can check in</span>'}</div>
+   <div class="mem" style="margin-top:14px">
+    <div><div class="avatar" style="width:150px;height:150px;font-size:44px;margin:0 auto">${m.name.split(' ').slice(-2).map(x=>x[0]).join('')}</div><div class="xs muted" style="margin-top:10px;text-align:center">Identified by QR code or phone number</div></div>
+    <div>
+     <div style="font-size:22px;font-weight:800">${m.name}</div>
+     <div class="sm muted">${m.id} · ${m.phone}</div>
+     <div class="row" style="gap:8px;margin-top:8px"><span class="badge b-info">${m.tier} tier</span><span class="badge">Not in the gym</span></div>
+     <div style="margin-top:12px">
+      ${exp&&!dis?`
+      <div class="sub"><div><b class="sm">GYM All Access · 90 days</b><div class="xs muted">25/07/2026 – 22/10/2026</div></div><span class="badge b-err">Expired</span></div>
+      <div class="sub"><div><b class="sm">PT Starter · 8 sessions</b><div class="xs muted">0 left · until 30/11/2026</div></div><span class="badge b-err">Used up</span></div>`:`
+      <div class="sub"><div><b class="sm">GYM All Access · 180 days</b><div class="xs muted">01/10/2026 – 29/03/2027</div></div><span class="badge b-ok">Valid</span></div>
+      <div class="sub"><div><b class="sm">PT Foundation · 12 sessions</b><div class="xs muted">7 left · PT Trần Quốc Bảo · until 30/12/2026</div></div><span class="badge b-ok">Valid</span></div>`}
+     </div>
+    </div>
+   </div>
+   ${dis?`<div class="alert a-err" style="margin-top:16px">${I('x')}<div><b>Check-in refused: account is Disabled</b>The Admin has locked this account. No check-in record is created.</div></div>`:exp?`<div class="alert a-err" style="margin-top:16px">${I('x')}<div><b>Check-in refused: no active package valid today</b>The member's packages are expired, used up or not started. Offer a renewal at the counter.</div></div>`:
+     `<div class="alert a-ok" style="margin-top:16px">${I('ok')}<div><b>All checks passed</b>Branch is open · account Active · package valid today · no open check-in.</div></div>`}
+   <div class="row" style="margin-top:16px">
+    ${dis?`<button class="btn btn-lg" disabled style="flex:1">${I('lock')}Check in (account disabled)</button>`:exp?`<button class="btn btn-lg" disabled style="flex:1">${I('lock')}Check in</button><button class="btn btn-primary btn-lg" style="flex:1">${I('receipt')}Renew at counter</button>`:
+     `<button class="btn btn-primary btn-lg" style="flex:1">${I('login')}Check in</button><button class="btn btn-outline btn-lg">${I('logout')}Check out</button>`}
+   </div>
+  </div>
+
+  <div class="card">
+   <div class="row between"><h2>Today's entries</h2><div class="row" style="gap:6px"><span class="badge b-info">All</span><span class="badge">In gym</span><span class="badge">Left</span></div></div>
+   <table style="margin-top:12px"><tr><th>Time in</th><th>Member</th><th>Time out</th><th>Status</th></tr>
+    <tr><td>10:12</td><td><b>Phạm Đức Huy</b><div class="xs muted">FL-00342</div></td><td>—</td><td><span class="badge b-ok">In gym</span></td></tr>
+    <tr><td>10:04</td><td><b>Lê Thu Trang</b><div class="xs muted">FL-00202</div></td><td>—</td><td><span class="badge b-ok">In gym</span></td></tr>
+    <tr><td>09:41</td><td><b>Võ Gia Bảo</b><div class="xs muted">FL-00077</div></td><td>10:09</td><td><span class="badge">Left</span></td></tr>
+    <tr><td>09:30</td><td><b>Đặng Mỹ Linh</b><div class="xs muted">FL-00415</div></td><td>—</td><td><span class="badge b-ok">In gym</span></td></tr>
+    <tr><td>08:55</td><td><b>Hồ Nhật Nam</b><div class="xs muted">FL-00019</div></td><td>10:01</td><td><span class="badge">Left</span></td></tr>
+   </table>
+  </div>
+ </div>
+</main>`;
+</script></body></html>

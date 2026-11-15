@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Chat widget (js/components/chatWidget.js) - Member portal only.
+   Floating button bottom-right; panel opens above it.
+   ========================================================================== */
+
+.chat-widget {
+  position: fixed;
+  z-index: var(--z-nav);
+  right: var(--space-5);
+  bottom: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.chat-widget__toggle {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-pop);
+}
+
+.chat-widget__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(22rem, calc(100vw - 2rem));
+  height: min(28rem, 65vh);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.chat-widget__panel[hidden] {
+  display: none;
+}
+
+.chat-widget__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* ol.… beats the `ol[class]` reset in base.css, which would zero the padding */
+ol.chat-widget__messages {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.chat-widget__hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.chat-widget__msg {
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-widget__msg--user {
+  align-self: flex-end;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.chat-widget__msg--assistant {
+  align-self: flex-start;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.chat-widget__form {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.chat-widget__form .field__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Member bottom nav is shown below 64rem: sit above it */
+@media (max-width: 64rem) {
+  .chat-widget {
+    right: var(--space-3);
+    bottom: 6rem;
+  }
+}
