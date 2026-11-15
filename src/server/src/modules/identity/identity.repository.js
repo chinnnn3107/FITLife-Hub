@@ -1,6 +1,5 @@
 'use strict';
 const { query } = require('../../db/unitOfWork');
-const { camel } = require('../../shared/salesUtils');
 
 /**
  * Reads an account with its owner (member or employee) and, for an employee,
@@ -48,22 +47,4 @@ async function updatePasswordHash(accountId, oldHash, newHash) {
   return r.rowsAffected[0] === 1;
 }
 
-// Compatibility adapters for Retail callers; authentication keeps PascalCase rows.
-function toRetailAccount(account) {
-  if (!account) return null;
-  return {
-    ...camel(account),
-    dbRole: account.Role,
-    personId: account.EmployeeID ?? account.MemberID ?? null,
-  };
-}
-
-async function byId(accountId) {
-  return toRetailAccount(await findAccountById(accountId));
-}
-
-async function byEmail(email) {
-  return toRetailAccount(await findAccountByEmail(email));
-}
-
-module.exports = { findAccountByEmail, findAccountById, updatePasswordHash, byId, byEmail };
+module.exports = { findAccountByEmail, findAccountById, updatePasswordHash };
