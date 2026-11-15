@@ -18,7 +18,7 @@ npm test        # node --test: Node.js built-in test runner, no extra library
 | Service (unit) | `tests/loyalty.service.test.js` | LOY-01 – LOY-06, UC 2.40, UC 2.41 with in-memory MEMBER / MEMBER_TIER (year-start rule = `sp_ApplyLoyaltyYearStart`) | No |
 | Service (unit) | `tests/branch.service.test.js` | BRA-01 – BRA-04, UC 2.6, UC 2.23 | No |
 | HTTP (API) | `tests/api.routes.test.js` | Roles (401/403) and validation (422) of every new endpoint, through Express, stopping before the database | No |
-| Database (integration) | Section 4 below | SQL of the repositories against `FITLifeDB` with the demo seed | Yes – planned in **S3-21** |
+| Database (integration) | Section 4 below | SQL of the repositories against `FITLifeDB` with the demo seed | Yes |
 
 ## 2. Results – 15/11/2026, Node.js 22, Windows/Linux
 
@@ -113,22 +113,29 @@ Checked against the FITLife_UI_UX_Prototype check-in screen, in the developer pr
 | TC-UI-05 | Esc / F2 | Clears the card / focuses the scan box | Pass |
 | TC-UI-06 | 390 px wide | One column, buttons full width, no horizontal scroll | Pass |
 
-## 4. Database integration – to run in S3-21 (needs SQL Server with the demo seed)
+## 4. Database integration – run 15/11/2026 on SQL Server 2025 with the demo seed
 
-Start the API with `DEV_AUTH=true` and use `X-Dev-User: {"role":"RECEPTIONIST","personId":2,"branchId":1}`
-(Emily Carter, FITLife District 1) unless stated. Expected values come from `src/database/seed/06-demo-seed.sql`.
+API started with `DEV_AUTH=true`, callers given with `X-Dev-User`: Receptionist Emily Carter (branch 1) and
+Grace Mitchell (branch 2), Admin William Hayes, Members 1 and 2. Requests sent from the browser at 14:56 – 14:58.
 
-| ID | Request | Expected |
-|---|---|---|
-| DB-01 | `GET /branches` (no header) | 2 branches with amenities and managers Michael Turner / Hannah Reed; amenity 5 not linked |
-| DB-02 | `GET /check-ins/eligibility?phone=0901234567` between 06:00 and 22:00 | Adam Nelson, `reason` depends on his packages today; checks match `vw_PurchasedPackage_Today` |
-| DB-03 | Start the API: auto check-out at start-up | CHECK_IN 4 (open since 04/11) gets CheckOutTime = 2026-11-04 22:00 |
-| DB-04 | `POST /check-ins` twice for the same eligible member, at the same time (two terminals) | One 201, one 409 `ALREADY_CHECKED_IN` (UQ_CheckIn_Open) |
-| DB-05 | `GET /branches/1/occupancy` before / after DB-04 | `currentCount` +1 |
-| DB-06 | `POST /check-ins/check-out` | 200 and `GET /check-ins?date=today` shows CHECKED_OUT |
-| DB-07 | Admin: `POST /member-tiers` Diamond 4 / 600 / 15, then `DELETE` it | 201 then 204; `DELETE /member-tiers/1` gives 409 `TIER_HAS_MEMBERS` |
-| DB-08 | Admin: `POST /branches` with the name of branch 1 | 409 `DUPLICATE_VALUE` (`branchName`) |
-| DB-09 | `GET /members/1/loyalty` as Member 1, then as Member 2 | 200 (Gold, 138 points in seed), then 403 |
+| ID | Request | Expected | Result |
+|---|---|---|---|
+| DB-01 | `GET /branches`, `GET /amenities` (no login) | 2 branches 06:00 – 22:00, managers Michael Turner / Hannah Reed, 3 amenities each; 5 amenities, Boxing Ring linked to none | Pass |
+| DB-02 | `GET /check-ins/eligibility?phone=` for members 1, 2, 3 | Adam Nelson and Betty Thompson eligible (Gym 12 Months, Yoga 6 Months); Peter Lewis `NO_VALID_PACKAGE` | Pass |
+| DB-03 | Start the API (auto check-out job at start-up) | CHECK_IN 4, open since 04/11, closed with 2026-11-04 22:00 | Pass |
+| DB-04 | Two desks (branch 1 and 2) `POST /check-ins` for member 1 at the same moment | One 201, one 409 `ALREADY_CHECKED_IN` (UQ_CheckIn_Open) | Pass (after fix, see below) |
+| DB-05 | `GET /branches/1/occupancy` before / after 3 check-ins / after the exits | 0 → 3 → 0 | Pass |
+| DB-06 | `POST /check-ins/check-out` by the Receptionist, again, and by Member 2 for themselves | 200 with exit time; second call 409 `NOT_CHECKED_IN`; member's own exit 200; history shows CHECKED_OUT | Pass |
+| DB-07 | Admin creates Diamond 4 / 600 / 15 %, duplicate "gold", Ruby rank 5 with 200 points, changes Gold's discount, deletes Diamond and Silver | 201, 409 `DUPLICATE_VALUE`, 422, 200, 204, 409 `TIER_HAS_MEMBERS` | Pass |
+| DB-08 | Admin `POST /branches` with the name of branch 1; valid new branch with 2 amenities; PATCH opening 23:00; Receptionist `POST /branches` | 409 `DUPLICATE_VALUE`; 201 without manager; 422; 403 | Pass |
+| DB-09 | `GET /members/1/loyalty` as Member 1, then as Member 2 | Gold, 138 points, next Platinum in 162; 403 | Pass |
+
+**Defect found and fixed:** the first run of DB-04 returned 500. SQL Server refuses `OUTPUT INSERTED…` without
+`INTO` on a table that has triggers (error 334), and CHECK_IN has `TR_CheckIn_Rules`. The insert and the check-out
+update now return the row through `OUTPUT … INTO @out`. The in-memory unit tests could not catch this.
+
+The test left a branch "FITLife Test Branch" and an amenity "Test Parking" in the local database (branches are never
+deleted); `run-all.ps1` rebuilds a clean database.
 
 ## 5. Known limits of this foundation
 
