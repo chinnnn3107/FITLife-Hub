@@ -56,8 +56,6 @@ Check it works: <http://localhost:3000/health> (public, outside `/api/v1`, used 
 | `DB_ENCRYPT` / `DB_TRUST_SERVER_CERT` | `true` / `true` | `true`/`true` for local SQL Server (self-signed certificate). **When deploying to Azure SQL, set `DB_TRUST_SERVER_CERT=false`** so the server certificate is checked; keep `DB_ENCRYPT=true` |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | `10` / `0` | Connection pool size |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | empty / `1h` | Used by the authentication task |
-| `SCHEDULER_ENABLED` | `true` | Runs the background jobs (section 6.1). Only **one** API instance may run them |
-| `DEV_AUTH` | `false` | **Development only.** Accepts the `X-Dev-User` header instead of a JWT until the authentication task (S3-15) is merged (section 6.3). Refused when `NODE_ENV=production` |
 
 The server validates these at startup and prints which variable is wrong.
 
@@ -67,8 +65,7 @@ The server validates these at startup and prints which variable is wrong.
 src/server/
 ├── package.json
 ├── .env.example
-├── tests/                   API tests per module (node:test), run with `npm test`
-├── scripts/                 dev-token.js (DEV ONLY: JWT for a seeded account)
+├── tests/                   unit, HTTP and opt-in SQL integration tests
 └── src/
     ├── server.js            Starts the pool and HTTP server, graceful shutdown (Scheduler later)
     ├── app.js               Express app: middleware order, /health, /api/v1, error handlers
@@ -204,3 +201,41 @@ sqlcmd -S "localhost,1433" -U sa -P "<password>" -C -d FITLifeDB -Q "SELECT COUN
 ```
 
 If the first command fails, the problem is the SQL Server settings or the login, not the backend. If only the second fails, the database is missing (it should print `30`).
+
+
+## Retail checkout
+
+Retail follows API Contract v1.2 and INV-08: totalAmount = subtotal - round(subtotal * tierDiscountPercent / 100) - discountAmount. All amounts are whole VND. No VAT is added. Member points are floor(totalAmount / 100000); walk-in buyers have no discount, no points and cannot buy packages.
+
+### Database compatibility
+
+The four SQL scripts in schema/01, views/04, procedures/05 and seed/06 are restored to the approved SCRUM-68 baseline (44c3adb). The VAT migration is removed. The API works with that existing database: it does not read or write VAT columns and calls sp_CreateInvoice using its original parameters. expectedTotalAmount remains an API field, checked in the Node transaction, not a stored-procedure parameter. Node holds price/tier reads for the transaction and verifies the saved total before commit; a mismatch rolls everything back and requires payment reconfirmation. No change to the approved SQL procedure is required.
+
+If the earlier VAT extension was already installed on a development database, stop the API and restore the approved views/04-derived-views.sql and procedures/05-business-procedures.sql through SSMS before using this version. Do not rebuild the database, rewrite immutable invoices, or drop columns containing historical data. Extra VAT columns can remain unused. Existing invoices keep their originally saved TotalAmount, and reports continue to use that historical total. An old VAT-adding procedure will be rejected by the transaction's final-total check rather than silently charging an extra amount. These notes do not run any database update.
+
+### Local development and production
+
+- Configure the SQL login, JWT_SECRET and shared Auth/recovery settings in .env, install dependencies with npm install and start with npm start.
+- In development, the API serves the frontend at http://localhost:3000 and local uploaded images at /uploads. This is a local convenience, not production frontend hosting.
+- In production, the API does not serve the client directory. Host the client separately and allow its origin through CORS_ORIGINS.
+- Image uploads accept PNG/JPEG/WebP up to 3 MB. Production requires IMAGE_UPLOAD_DIR to point to a persistent mounted directory, or an external storage adapter. The default ephemeral upload directory is neither accepted for writes nor served in production.
+- Demo accounts use password abc123: emily.carter@gmail.com (Receptionist), michael.turner@gmail.com (Branch Manager), william.hayes@gmail.com (Admin).
+- A scanner can enter FITLIFE:MEMBER:1, member:1 or a numeric Member ID into the POS lookup field; phone lookup is exact. Camera scanning is not implemented.
+
+### Checkout and integrations
+
+POST /invoices requires Idempotency-Key and expectedTotalAmount, with either memberId, newMember or neither. The issuing employee and branch come from the authenticated identity and active database assignment. Identical retries share the first result for ten minutes in one API process; durable or multi-instance idempotency remains outside this foundation.
+
+The temporary Member/Purchased Package adapters still call sp_CreateMember and sp_CreateInvoice inside one shared SQL transaction. Member creation hashes an unknown random password; the response contains only newMember.memberId and newMember.accountId. No password or hash is returned or intentionally logged. The member sets their password through the shared S3-15 recovery flow; configure its mail delivery and recovery UI separately. Checkout does not send recovery emails itself.
+
+sp_CreateInvoice already creates purchased packages, decreases branch stock through the product-line trigger, adds points and raises the tier. Do not also call S3-16 createForInvoice or a second loyalty writer for the same sale. Replacing the foundation adapter with the shared service must keep every write in the same transaction and remove the corresponding SQL writes, not duplicate them.
+
+### Inventory and reports
+
+Branch Managers can restock and correct inventory at their assigned branch; Admins can do so across branches without a branch assignment. Both roles are rechecked against active database accounts inside the transaction. Receptionists have read-only stock access.
+
+Revenue is computed from INVOICE.TotalAmount after discounts. Best-seller revenue allocates that final amount proportionally across invoice lines and assigns the rounding remainder to the first line. GET /reports/top-packages is Admin-only, with months=6 and limit=10 by default, and ranks packages across all branches by allocated revenue over the rolling period. The Admin dashboard displays that six-month report independently of the main report's date filters.
+
+### Verification
+
+Run npm run check, npm run test:unit and npm run test:api. The SQL integration suite runs only when SQL_TEST_ENABLED=1 and needs a login permitted to CREATE DATABASE; it creates and removes its own uniquely named test database. It never rebuilds FITLifeDB. Real rollback/concurrency checks and the under-one-second HTTP timing gate remain unverified until that suite passes. Current evidence is recorded in tests/README.md.

@@ -1,0 +1,20 @@
+'use strict';
+const {Router}=require('express');
+const s=require('../../shared/salesSchemas');
+const {validate}=require('../../middleware/validate');
+const {authenticate,allow}=require('../../middleware/authenticate');
+const {scope}=require('../../shared/salesUtils');
+const {ok}=require('../../shared/response');
+const repo=require('./inventory.repository');
+const service=require('./inventory.service');
+const router=Router();
+const params=s.z.object({branchId:s.id,variantId:s.id.optional()});
+router.use('/branches/:branchId/inventory',authenticate);
+router.get('/branches/:branchId/inventory',allow('RECEPTIONIST','BRANCH_MANAGER','ADMIN'),validate({params,query:s.list}),async(req,res)=>{
+  const q=req.validatedQuery;scope(req.user,req.params.branchId);
+  const r=await repo.list(null,req.params.branchId,q);ok(res,r.data,{page:q.page,pageSize:q.pageSize,totalItems:r.total,totalPages:Math.ceil(r.total/q.pageSize)});
+});
+const qty=s.z.number().int().min(0).max(2147483647);
+router.post('/branches/:branchId/inventory/:variantId/restock',allow('BRANCH_MANAGER','ADMIN'),validate({params,body:s.z.object({quantity:qty.refine(n=>n>0),minimumQuantity:qty.optional()})}),async(req,res)=>ok(res,await service.change(req.user,req.params.branchId,req.params.variantId,req.body,true)));
+router.put('/branches/:branchId/inventory/:variantId',allow('BRANCH_MANAGER','ADMIN'),validate({params,body:s.z.object({quantityOnHand:qty,minimumQuantity:qty})}),async(req,res)=>ok(res,await service.change(req.user,req.params.branchId,req.params.variantId,req.body,false)));
+module.exports=router;

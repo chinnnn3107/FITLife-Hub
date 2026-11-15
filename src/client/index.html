@@ -22,7 +22,7 @@
 
       <div id="login-notice"></div>
 
-      <form id="login-form" class="form" novalidate>
+      <form id="login-form" class="form" method="post" action="/api/v1/auth/login" novalidate>
         <div class="field">
           <label class="field__label" for="email" data-i18n="login.email">Email</label>
           <input class="field__input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
@@ -36,7 +36,7 @@
         <div class="u-row">
           <a class="u-push" href="pages/account/forgot-password.html" data-i18n="login.forgot">Quên mật khẩu?</a>
         </div>
-        <button class="btn btn--dark btn--lg btn--block" type="submit" data-i18n="login.submit">Đăng nhập</button>
+        <button class="btn btn--dark btn--lg btn--block" type="submit" data-i18n="login.submit" disabled>Đăng nhập</button>
       </form>
 
       <p class="login__foot u-muted" data-i18n="login.foot">Tài khoản do nhân viên FITLife tạo. Nếu chưa có, vui lòng liên hệ quầy lễ tân.</p>

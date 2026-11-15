@@ -18,6 +18,14 @@ import { el } from '../utils/dom.js';
 import { serializeForm, clearFieldErrors, clearErrorOnInput, setLoading, showFieldErrors } from '../utils/form.js';
 import { showError } from '../utils/errorDisplay.js';
 
+// Remove parameters left by the old native GET form, without retaining credentials in the URL.
+const pageUrl = new URL(window.location.href);
+if (pageUrl.searchParams.has('email') || pageUrl.searchParams.has('password')) {
+  pageUrl.searchParams.delete('email');
+  pageUrl.searchParams.delete('password');
+  window.history.replaceState(null, '', pageUrl.pathname + pageUrl.search + pageUrl.hash);
+}
+
 applyTranslations();
 document.getElementById('lang-switch').append(languageItem());
 
@@ -102,6 +110,9 @@ form.addEventListener('submit', async (event) => {
     setLoading(submitBtn, false);
   }
 });
+
+// Enable submission only after the JavaScript submit handler has been attached.
+submitBtn.disabled = false;
 
 // ---- Developer preview (localhost only) ----
 if (DEV_MODE) {

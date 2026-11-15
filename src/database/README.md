@@ -26,7 +26,7 @@ src/database/
 ├── procedures/
 │   └── 05-business-procedures.sql       One-transaction business operations (invoice, PT booking, transfer, leave,
 │                                        jobs); errors 50100–50199
-├── migrations/                          Change scripts for an already deployed database (none yet, see section 6)
+├── migrations/                          Reserved for reviewed, versioned database upgrades
 └── seed/
     └── 06-demo-seed.sql                 Demo data (run through the procedures) + verification queries
 ```

@@ -1,0 +1,15 @@
+'use strict';
+const {Router}=require('express');
+const s=require('../../shared/salesSchemas');
+const {authenticate,allow}=require('../../middleware/authenticate');
+const {validate}=require('../../middleware/validate');
+const {ok}=require('../../shared/response');
+const service=require('./reporting.service');
+const router=Router();
+router.get('/branches/:branchId/daily-revenue',authenticate,allow('RECEPTIONIST','BRANCH_MANAGER','ADMIN'),validate({params:s.z.object({branchId:s.id}),query:s.z.object({date:s.date.optional()})}),async(req,res)=>ok(res,await service.daily(req.user,req.params.branchId,req.validatedQuery.date)));
+router.use('/reports',authenticate,allow('BRANCH_MANAGER','ADMIN'));
+router.get('/reports/revenue',validate({query:s.reportQuery}),async(req,res)=>ok(res,await service.revenue(req.user,req.validatedQuery)));
+router.get('/reports/revenue/branch-comparison',allow('ADMIN'),validate({query:s.reportQuery}),async(req,res)=>ok(res,await service.comparison(req.user,req.validatedQuery)));
+router.get('/reports/best-sellers',validate({query:s.reportQuery}),async(req,res)=>ok(res,await service.bestSellers(req.user,req.validatedQuery)));
+router.get('/reports/top-packages',allow('ADMIN'),validate({query:s.z.object({months:s.z.coerce.number().int().min(1).max(120).default(6),limit:s.z.coerce.number().int().min(1).max(100).default(10)})}),async(req,res)=>ok(res,await service.topPackages(req.user,req.validatedQuery)));
+module.exports=router;
