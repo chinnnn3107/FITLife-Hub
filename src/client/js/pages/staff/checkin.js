@@ -21,6 +21,7 @@ import { toast } from '../../components/toast.js';
 import { $, el, initials, replaceChildren } from '../../utils/dom.js';
 import { formatDate, formatTime, toIsoDate } from '../../utils/format.js';
 import { formatMemberCode, parseScan } from '../../utils/memberCode.js';
+import { appUrl } from '../../core/paths.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { t } from '../../i18n/index.js';
 
@@ -35,13 +36,48 @@ function createMockApi(user) {
   const now = () => new Date().toISOString();
   const pkg = (name, endDate) => [{ purchasedPackageId: 1, packageName: name, endDate, state: 'VALID' }];
   const members = [
-    { memberId: 128, fullName: 'Nguyễn Minh Anh', phoneNumber: '0901234567', tier: 'Gold', status: 'ACTIVE', packages: pkg('GYM All Access', '2027-03-29') },
-    { memberId: 342, fullName: 'Phạm Đức Huy', phoneNumber: '0912345678', tier: 'Silver', status: 'ACTIVE', packages: pkg('Gym 3 Months', '2027-01-10'), inside: true },
+    {
+      memberId: 128,
+      fullName: 'Nguyễn Minh Anh',
+      phoneNumber: '0901234567',
+      tier: 'Gold',
+      status: 'ACTIVE',
+      packages: pkg('GYM All Access', '2027-03-29'),
+    },
+    {
+      memberId: 342,
+      fullName: 'Phạm Đức Huy',
+      phoneNumber: '0912345678',
+      tier: 'Silver',
+      status: 'ACTIVE',
+      packages: pkg('Gym 3 Months', '2027-01-10'),
+      inside: true,
+    },
     { memberId: 77, fullName: 'Võ Gia Bảo', phoneNumber: '0987654321', tier: 'Silver', status: 'ACTIVE', packages: [] },
-    { memberId: 19, fullName: 'Hồ Nhật Nam', phoneNumber: '0933333333', tier: 'Platinum', status: 'DISABLED', packages: pkg('Gym 12 Months', '2027-06-01') },
+    {
+      memberId: 19,
+      fullName: 'Hồ Nhật Nam',
+      phoneNumber: '0933333333',
+      tier: 'Platinum',
+      status: 'DISABLED',
+      packages: pkg('Gym 12 Months', '2027-06-01'),
+    },
   ];
-  const branch = { branchId: user.branchId, branchName: user.branchName || 'FITLife', openTime: '06:00', closeTime: '22:00' };
-  const feed = [{ checkInId: 1, member: { memberId: 342, fullName: 'Phạm Đức Huy' }, checkInTime: now(), checkOutTime: null, status: 'IN_GYM' }];
+  const branch = {
+    branchId: user.branchId,
+    branchName: user.branchName || 'FITLife',
+    openTime: '06:00',
+    closeTime: '22:00',
+  };
+  const feed = [
+    {
+      checkInId: 1,
+      member: { memberId: 342, fullName: 'Phạm Đức Huy' },
+      checkInTime: now(),
+      checkOutTime: null,
+      status: 'IN_GYM',
+    },
+  ];
   const apiError = (status, code) => new ApiError({ status, code, message: t(`errors.${code}`) });
   const conflict = (code) => apiError(409, code);
   const find = (q) => members.find((m) => (q.memberId ? m.memberId === q.memberId : m.phoneNumber === q.phone));
@@ -50,7 +86,12 @@ function createMockApi(user) {
     return hm >= branch.openTime && hm < branch.closeTime;
   };
   const evaluate = (m) => {
-    const failed = { BRANCH_CLOSED: !isOpen(), ACCOUNT_DISABLED: m.status !== 'ACTIVE', NO_VALID_PACKAGE: !m.packages.length, ALREADY_CHECKED_IN: !!m.inside };
+    const failed = {
+      BRANCH_CLOSED: !isOpen(),
+      ACCOUNT_DISABLED: m.status !== 'ACTIVE',
+      NO_VALID_PACKAGE: !m.packages.length,
+      ALREADY_CHECKED_IN: !!m.inside,
+    };
     const order = ['BRANCH_CLOSED', 'ACCOUNT_DISABLED', 'NO_VALID_PACKAGE', 'ALREADY_CHECKED_IN'];
     return { failed, reason: order.find((c) => failed[c]) || null, order };
   };
@@ -77,7 +118,13 @@ function createMockApi(user) {
       const { reason } = evaluate(m);
       if (reason) throw conflict(reason === 'ACCOUNT_DISABLED' ? 'MEMBER_ACCOUNT_DISABLED' : reason);
       m.inside = true;
-      feed.unshift({ checkInId: Date.now(), member: { memberId, fullName: m.fullName }, checkInTime: now(), checkOutTime: null, status: 'IN_GYM' });
+      feed.unshift({
+        checkInId: Date.now(),
+        member: { memberId, fullName: m.fullName },
+        checkInTime: now(),
+        checkOutTime: null,
+        status: 'IN_GYM',
+      });
       return { checkInId: Date.now(), memberId, checkInTime: now() };
     },
     async checkOut(memberId) {
@@ -91,7 +138,14 @@ function createMockApi(user) {
     },
     async occupancy() {
       const count = 42 + members.filter((m) => m.inside).length;
-      return { branchName: branch.branchName, currentCount: count, maxCapacity: 80, occupancyRate: Math.round((count / 80) * 1000) / 10, isFull: count >= 80, crowdLevel: count >= 64 ? 'HIGH' : 'MEDIUM' };
+      return {
+        branchName: branch.branchName,
+        currentCount: count,
+        maxCapacity: 80,
+        occupancyRate: Math.round((count / 80) * 1000) / 10,
+        isFull: count >= 80,
+        crowdLevel: count >= 64 ? 'HIGH' : 'MEDIUM',
+      };
     },
     async feed() {
       return feed.slice(0, 8);
@@ -120,11 +174,16 @@ function checkDetail(code, data) {
       return data.accountStatus === 'ACTIVE' ? '' : t('staff.checkin.detail.disabled');
     case 'NO_VALID_PACKAGE': {
       const p = data.validPackages[0];
-      return p ? t('staff.checkin.detail.package', { name: p.packageName, date: formatDate(p.endDate) }) : t('staff.checkin.detail.noPackage');
+      return p
+        ? t('staff.checkin.detail.package', { name: p.packageName, date: formatDate(p.endDate) })
+        : t('staff.checkin.detail.noPackage');
     }
     case 'ALREADY_CHECKED_IN':
       if (data.openCheckIn) {
-        return t('staff.checkin.detail.inside', { branch: data.openCheckIn.branchName, time: formatTime(data.openCheckIn.checkInTime) });
+        return t('staff.checkin.detail.inside', {
+          branch: data.openCheckIn.branchName,
+          time: formatTime(data.openCheckIn.checkInTime),
+        });
       }
       return data.lastVisit
         ? t('staff.checkin.detail.lastVisit', {
@@ -157,23 +216,67 @@ function renderResult(data, handlers) {
         el(
           'div',
           {},
-          el('strong', {}, t(`staff.checkin.checks.${c.code}.${c.passed ? 'ok' : 'failed'}`, { branch: data.branch.branchName })),
+          el(
+            'strong',
+            {},
+            t(`staff.checkin.checks.${c.code}.${c.passed ? 'ok' : 'failed'}`, { branch: data.branch.branchName }),
+          ),
           el('span', { class: 'u-small u-muted' }, checkDetail(c.code, data)),
         ),
       ),
     ),
   );
 
-  const confirmBtn = el(
+  // Three outcomes, as in the prototype: ready / already inside / refused (renew at the counter, UC 2.31)
+  const inside = data.reason === 'ALREADY_CHECKED_IN';
+  const cancelBtn = el(
     'button',
-    { class: 'btn btn--primary btn--lg', type: 'button', disabled: !ready, onClick: handlers.confirm },
-    t('staff.checkin.confirm'),
-    el('kbd', {}, 'Enter'),
+    { class: 'btn btn--outline btn--lg', type: 'button', onClick: handlers.cancel },
+    t('common.cancel'),
+    el('kbd', {}, 'Esc'),
   );
-  const exitBtn = data.isCheckedIn
-    ? el('button', { class: 'btn btn--dark btn--lg', type: 'button', onClick: handlers.exit }, t('staff.checkin.recordExit'), el('kbd', {}, 'Enter'))
-    : null;
-  const cancelBtn = el('button', { class: 'btn btn--outline btn--lg', type: 'button', onClick: handlers.cancel }, t('common.cancel'), el('kbd', {}, 'Esc'));
+  let primaryBtn;
+  let notice = null;
+  let actions;
+  if (ready) {
+    primaryBtn = el(
+      'button',
+      { class: 'btn btn--primary btn--lg', type: 'button', onClick: handlers.confirm },
+      t('staff.checkin.confirm'),
+      el('kbd', {}, 'Enter'),
+    );
+    actions = [primaryBtn, cancelBtn];
+  } else if (inside) {
+    primaryBtn = el(
+      'button',
+      { class: 'btn btn--dark btn--lg', type: 'button', onClick: handlers.exit },
+      t('staff.checkin.checkOutNow'),
+      el('kbd', {}, 'Enter'),
+    );
+    notice = el(
+      'div',
+      { class: 'alert alert--info' },
+      el('strong', { class: 'alert__title' }, t('staff.checkin.insideTitle')),
+      el('p', { class: 'alert__text' }, t('staff.checkin.insideText')),
+    );
+    actions = [primaryBtn, cancelBtn];
+  } else {
+    primaryBtn = el(
+      'a',
+      { class: 'btn btn--dark btn--lg', href: appUrl('pages/staff/checkout.html') },
+      t('staff.checkin.renew'),
+    );
+    notice = el(
+      'div',
+      { class: 'alert alert--danger' },
+      el('strong', { class: 'alert__title' }, t('staff.checkin.refusedTitle')),
+      el('p', { class: 'alert__text' }, t(`staff.checkin.reasonText.${data.reason}`)),
+    );
+    actions = [
+      el('button', { class: 'btn btn--lg', type: 'button', disabled: true }, t('staff.checkin.notEligible')),
+      primaryBtn,
+    ];
+  }
 
   replaceChildren(
     box,
@@ -185,7 +288,11 @@ function renderResult(data, handlers) {
         {},
         el('span', { class: 'u-label' }, t('staff.checkin.step2')),
         el('h2', { class: 'checkin-result__name u-display' }, member.fullName),
-        el('p', { class: 'u-muted' }, `${formatMemberCode(member.memberId)} · ${t('staff.checkin.tier', { tier: member.tier.tierName })}`),
+        el(
+          'p',
+          { class: 'u-muted' },
+          `${formatMemberCode(member.memberId)} · ${t('staff.checkin.tier', { tier: member.tier.tierName })}`,
+        ),
       ),
       status,
     ),
@@ -195,30 +302,39 @@ function renderResult(data, handlers) {
       el(
         'div',
         { class: 'checkin-result__who' },
-        el('span', { class: `checkin-avatar ${ready ? '' : 'is-blocked'}`, 'aria-hidden': 'true' }, initials(member.fullName)),
-        el('span', { class: 'u-small u-muted' }, t('staff.checkin.identified')),
+        el(
+          'span',
+          { class: `checkin-avatar ${ready ? '' : 'is-blocked'}`, 'aria-hidden': 'true' },
+          initials(member.fullName),
+        ),
+        el('span', { class: 'u-small u-muted' }, member.phoneNumber || t('staff.checkin.identified')),
       ),
       el(
         'div',
         { class: 'checkin-result__checks' },
         el('span', { class: 'u-label' }, t('staff.checkin.autoChecks')),
         checks,
-        !ready && data.reason !== 'ALREADY_CHECKED_IN'
-          ? el('div', { class: 'alert alert--danger' }, el('p', { class: 'alert__text' }, t(`staff.checkin.reasonText.${data.reason}`)))
+        notice,
+        el('div', { class: 'checkin-result__actions' }, actions),
+        !ready && !inside
+          ? el('p', { class: 'u-small u-muted' }, el('kbd', {}, 'Esc'), ' ', t('staff.checkin.backToScan'))
           : null,
-        el('div', { class: 'checkin-result__actions' }, exitBtn || confirmBtn, cancelBtn),
       ),
     ),
   );
   box.hidden = false;
   $('#idle').hidden = true;
-  (exitBtn || (ready ? confirmBtn : cancelBtn)).focus();
+  // A refused member: keep Enter away from the renew link, the next scan goes straight into the box.
+  (ready || inside ? primaryBtn : $('#scan-input')).focus();
 }
 
 function renderOccupancy(o) {
   $('#occ-count').textContent = `${o.currentCount} / ${o.maxCapacity}`;
   $('#occ-text').textContent = t('staff.checkin.inGym');
-  replaceChildren($('#occ-level'), o.crowdLevel ? badge(t(`staff.checkin.levels.${o.crowdLevel}`), LEVEL_VARIANT[o.crowdLevel]) : null);
+  replaceChildren(
+    $('#occ-level'),
+    o.crowdLevel ? badge(t(`staff.checkin.levels.${o.crowdLevel}`), LEVEL_VARIANT[o.crowdLevel]) : null,
+  );
 }
 
 function renderFeed(rows) {
@@ -235,7 +351,12 @@ function renderFeed(rows) {
         'li',
         { class: 'checkin-feed__item' },
         badge(out ? 'OUT' : 'IN', out ? 'neutral' : 'success'),
-        el('div', {}, el('strong', {}, r.member.fullName), el('span', { class: 'u-small u-muted' }, formatMemberCode(r.member.memberId))),
+        el(
+          'div',
+          {},
+          el('strong', {}, r.member.fullName),
+          el('span', { class: 'u-small u-muted' }, formatMemberCode(r.member.memberId)),
+        ),
         el('span', { class: 'u-mono u-small' }, formatTime(out ? r.checkOutTime : r.checkInTime)),
       );
     }),
@@ -268,7 +389,9 @@ if (ctx) {
       const [occ, feed] = await Promise.all([source.occupancy(), source.feed()]);
       renderOccupancy(occ);
       renderFeed(feed);
-      $('#branch-label').textContent = t('staff.checkin.branchLabel', { branch: occ.branchName || user.branchName || '' });
+      $('#branch-label').textContent = t('staff.checkin.branchLabel', {
+        branch: occ.branchName || user.branchName || '',
+      });
     } catch (err) {
       showError(err);
     }

@@ -295,6 +295,13 @@ export default {
       autoChecks: 'Kiểm tra tự động',
       ready: 'Sẵn sàng check-in',
       confirm: 'Ghi nhận check-in',
+      checkOutNow: 'Check-out ngay',
+      insideTitle: 'Hãy check-out trước',
+      insideText: 'Không thể check-in mới khi đang có lượt mở. Quét lại QR khi ra về để ghi giờ ra.',
+      refusedTitle: 'Từ chối check-in',
+      renew: 'Gia hạn tại quầy',
+      notEligible: 'Check-in (chưa đủ điều kiện)',
+      backToScan: 'quay lại màn quét',
       checks: {
         BRANCH_CLOSED: { ok: 'Chi nhánh {branch} đang mở cửa', failed: 'Chi nhánh {branch} đang đóng cửa' },
         ACCOUNT_DISABLED: { ok: 'Tài khoản đang hoạt động', failed: 'Tài khoản bị khóa' },

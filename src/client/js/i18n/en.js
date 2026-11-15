@@ -296,6 +296,13 @@ export default {
       autoChecks: 'Automatic checks',
       ready: 'Ready to check in',
       confirm: 'Record check-in',
+      checkOutNow: 'Check out now',
+      insideTitle: 'Check out first',
+      insideText: 'A new check-in is not possible while one is open. Scan the QR code again when leaving to record the exit.',
+      refusedTitle: 'Check-in refused',
+      renew: 'Renew at the counter',
+      notEligible: 'Check in (not eligible)',
+      backToScan: 'back to the scan box',
       checks: {
         BRANCH_CLOSED: { ok: 'Branch {branch} is open', failed: 'Branch {branch} is closed' },
         ACCOUNT_DISABLED: { ok: 'Account Active', failed: 'Account disabled' },
