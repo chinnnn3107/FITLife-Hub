@@ -1,5 +1,6 @@
 'use strict';
 const { query } = require('../../db/unitOfWork');
+const { camel } = require('../../shared/salesUtils');
 
 /**
  * Reads an account with its owner (member or employee) and, for an employee,
@@ -18,6 +19,7 @@ OUTER APPLY (
     WHERE x.EmployeeID = e.EmployeeID
       AND x.StartDate <= CAST(GETDATE() AS DATE)
       AND (x.EndDate IS NULL OR CAST(GETDATE() AS DATE) < x.EndDate)
+    ORDER BY x.StartDate DESC
 ) ba
 LEFT JOIN dbo.BRANCH b ON b.BranchID = ba.BranchID`;
 
@@ -46,4 +48,22 @@ async function updatePasswordHash(accountId, oldHash, newHash) {
   return r.rowsAffected[0] === 1;
 }
 
-module.exports = { findAccountByEmail, findAccountById, updatePasswordHash };
+// Compatibility adapters for Retail callers; authentication keeps PascalCase rows.
+function toRetailAccount(account) {
+  if (!account) return null;
+  return {
+    ...camel(account),
+    dbRole: account.Role,
+    personId: account.EmployeeID ?? account.MemberID ?? null,
+  };
+}
+
+async function byId(accountId) {
+  return toRetailAccount(await findAccountById(accountId));
+}
+
+async function byEmail(email) {
+  return toRetailAccount(await findAccountByEmail(email));
+}
+
+module.exports = { findAccountByEmail, findAccountById, updatePasswordHash, byId, byEmail };

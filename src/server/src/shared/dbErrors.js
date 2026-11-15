@@ -21,6 +21,21 @@ function mapDbError(err) {
 }
 
 function toAppError(num) {
+  const business = {
+    50064: [409, 'INSUFFICIENT_STOCK', 'Không đủ hàng tại chi nhánh.', 'Insufficient branch stock.'],
+    50063: [409, 'ITEM_NOT_FOR_SALE', 'Sản phẩm hoặc giá đã thay đổi.', 'The variant or its price changed.'],
+    50102: [409, 'ITEM_NOT_FOR_SALE', 'Mặt hàng không được bán.', 'The item is not on sale.'],
+    50106: [409, 'PRICE_CHANGED', 'Số tiền đã đổi. Hãy tính lại và xác nhận thanh toán.', 'The total changed. Preview and reconfirm payment.'],
+    50101: [422, 'MEMBER_REQUIRED', 'Gói tập cần hội viên.', 'A package requires a member.'],
+    50103: [422, 'DISCOUNT_EXCEEDS_SUBTOTAL', 'Giảm giá không hợp lệ.', 'Invalid invoice discount.'],
+    50053: [409, 'TRAINER_NOT_ELIGIBLE', 'PT không hợp lệ.', 'The trainer is not eligible.'],
+    50061: [403, 'FORBIDDEN', 'Phân công lễ tân không hợp lệ.', 'The receptionist assignment is not valid.'],
+    50080: [409, 'BUSINESS_RULE_VIOLATION', 'Không thể đổi cấu trúc gói đã bán.', 'A sold package cannot change its structure.'],
+  };
+  if (business[num]) {
+    const [status, code, vi, en] = business[num];
+    return new AppError(status, code, msg(vi, en));
+  }
   if (num === 2627 || num === 2601) {
     return new AppError(409, 'DUPLICATE_VALUE', msg('Giá trị đã được sử dụng.', 'The value is already used.'));
   }

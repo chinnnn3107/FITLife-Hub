@@ -10,7 +10,11 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "check": "node tests/check-syntax.js",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:api": "node --test tests/api/*.test.js",
+    "test:sql": "node --test tests/integration/*.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -21,6 +25,7 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "mssql": "^12.7.14",
+    "multer": "^2.2.0",
     "node-cron": "^4.6.0",
     "nodemailer": "^7.0.13",
     "pino": "^10.4.0",

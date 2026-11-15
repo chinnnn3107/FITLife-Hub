@@ -5,10 +5,20 @@ const rateLimit = require('express-rate-limit');
 const env = require('../config/env');
 const { AppError, msg } = require('../shared/errors');
 
-const corsMiddleware = cors({
+function isAllowedOrigin(origin, req) {
+  if (!origin || env.corsOrigins.includes(origin)) return true;
+  // Module scripts send Origin even when the API serves the UI on the same host.
+  // Permit that exact origin; separate frontend origins still need the allowlist.
+  try {
+    return new URL(origin).origin === new URL(`${req.protocol}://${req.get('host')}`).origin;
+  } catch {
+    return false;
+  }
+}
+
+const corsMiddleware = cors((req, done) => done(null, {
   origin(origin, cb) {
-    // No Origin header = non-browser client (curl, server-to-server): allow.
-    if (!origin || env.corsOrigins.includes(origin)) return cb(null, true);
+    if (isAllowedOrigin(origin, req)) return cb(null, true);
     cb(new AppError(403, 'FORBIDDEN', msg('Origin không được phép.', 'Origin not allowed.')));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -22,9 +32,16 @@ const corsMiddleware = cors({
   ],
   exposedHeaders: ['X-Request-Id', 'Location', 'Retry-After'],
   maxAge: 600,
-});
+}));
 
-const helmetMiddleware = helmet(); // pure JSON API: the default headers are enough
+const helmetMiddleware = helmet({
+  contentSecurityPolicy: {
+    directives: {
+      imgSrc: ["'self'", 'data:', 'https:'], // catalog images may live in cloud object storage
+      ...(!env.isProd ? { upgradeInsecureRequests: null } : {}),
+    },
+  },
+});
 
 /** General limiter for the API (sends Retry-After). A stricter login limiter is added in the identity module. */
 const apiLimiter = rateLimit({
