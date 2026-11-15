@@ -13,6 +13,13 @@
       "approvalStatus": "Pending",
       "answer": "UNAPPROVED FREE EVERYTHING",
       "answerVi": "UNAPPROVED"
+    },
+    {
+      "id": "faq:3",
+      "topic": "registration",
+      "approvalStatus": "Approved",
+      "answer": "To register for a package, contact reception and complete payment at the counter. The assistant cannot register or pay for you.",
+      "answerVi": "Để đăng ký gói tập, bạn liên hệ lễ tân và thanh toán tại quầy. Trợ lý chỉ hướng dẫn, không thực hiện đăng ký hoặc thanh toán."
     }
   ]
 }

@@ -11,7 +11,7 @@ from pathlib import Path
 from threading import RLock
 from urllib.parse import parse_qs, urlsplit
 from datetime import date
-from domain import TABLES, AS_OF, appointments, chat, index, loyalty, subscriptions
+from domain import TABLES, AS_OF, appointments, chat, index, loyalty, purchased_packages
 
 HOST, PORT = '127.0.0.1', 8080
 API = '/api/v1'
@@ -193,15 +193,25 @@ class Handler(SimpleHTTPRequestHandler):
         if self.command=='GET':
             if path==API+'/members/me':
                 member=index('MEMBER','MemberID')[member_id]
-                return self.respond(200,dict(data=dict(memberId=member_id,fullName=member['FullName'],phone=member['Phone'],gender=member['Gender'],dateOfBirth=member['DateOfBirth'],registeredDate=member['RegisteredDate'],**loyalty(member_id))))
+                return self.respond(200,dict(data=dict(memberId=member_id,fullName=member['FullName'],phone=member['PhoneNumber'],gender=member['Gender'],dateOfBirth=member['DateOfBirth'],registeredDate=member['RegisteredDate'],**loyalty(member_id))))
             if path==API+'/members/me/loyalty': return self.respond(200,dict(data=loyalty(member_id)))
-            if path==API+'/members/me/subscriptions':
-                rows=subscriptions(member_id)
-                for name,allowed in [('status',{'VALID','EXPIRED','OUT_OF_SESSIONS'}),('type',{'GYM','PT','YOGA','SPA'})]:
+            if path==API+'/members/me/purchased-packages':
+                rows=purchased_packages(member_id)
+                for name,allowed in [('state',{'NOT_STARTED','VALID','EXPIRED','USED_UP'}),('packageType',{'GYM','PT','YOGA','SPA'})]:
                     if name in query and query[name][0] not in allowed: validation(name,'Invalid enum.')
-                if 'status' in query: rows=[r for r in rows if r['status']==query['status'][0]]
-                if 'type' in query: rows=[r for r in rows if r['package']['type']==query['type'][0]]
-                return self.respond(200,dict(data=rows))
+                if 'state' in query: rows=[r for r in rows if r['state']==query['state'][0]]
+                if 'packageType' in query: rows=[r for r in rows if r['package']['packageType']==query['packageType'][0]]
+                return self.respond(200,self.paginate(rows,query))
+            if path==API+'/purchased-packages':
+                raise ApiFailure(403,'FORBIDDEN','Package management is restricted to managers and admins.')
+            if path.startswith(API+'/purchased-packages/'):
+                try:
+                    package_id=int(path.rsplit('/',1)[1])
+                    if package_id<=0: raise ValueError()
+                except ValueError: validation('purchasedPackageId','Positive integer required.')
+                row=next((r for r in purchased_packages(member_id) if r['purchasedPackageId']==package_id),None)
+                if row is None: raise ApiFailure(404,'NOT_FOUND','Purchased package not found.')
+                return self.respond(200,dict(data=row))
             if path==API+'/pt-appointments':
                 rows=appointments(member_id)
                 if 'status' in query:
@@ -212,11 +222,7 @@ class Handler(SimpleHTTPRequestHandler):
                         try: datetime_value=date.fromisoformat(query[field][0])
                         except ValueError: validation(field,'Invalid date.')
                         rows=[r for r in rows if (r['date']>=datetime_value.isoformat() if field=='from' else r['date']<=datetime_value.isoformat())]
-                try:
-                    page=int(query.get('page',['1'])[0]); size=int(query.get('pageSize',['20'])[0])
-                    if page<1 or not 1<=size<=100: raise ValueError()
-                except ValueError: validation('page','Invalid pagination.')
-                return self.respond(200,dict(data=rows[(page-1)*size:page*size],meta=dict(page=page,pageSize=size,totalItems=len(rows),totalPages=math.ceil(len(rows)/size))))
+                return self.respond(200,self.paginate(rows,query))
         if path==API+'/ai/chat' and self.command=='POST':
             body=self.body()
             if set(body)-{'message','conversationId','language'}: validation('body','Unknown fields, including identity overrides, are not accepted.')
@@ -250,6 +256,13 @@ class Handler(SimpleHTTPRequestHandler):
                 del CONVERSATIONS[cid]
             return self.respond(204)
         raise ApiFailure(404,'NOT_FOUND','Endpoint not found.')
+
+    def paginate(self,rows,query):
+        try:
+            page=int(query.get('page',['1'])[0]); size=int(query.get('pageSize',['20'])[0])
+            if page<1 or not 1<=size<=100: raise ValueError()
+        except ValueError: validation('page','Invalid pagination.')
+        return dict(data=rows[(page-1)*size:page*size],meta=dict(page=page,pageSize=size,totalItems=len(rows),totalPages=math.ceil(len(rows)/size)))
 
     def cleanup_conversations(self):
         now=time.time()
