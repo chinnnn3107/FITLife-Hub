@@ -85,4 +85,5 @@ function assertBranchScope(user, branchId) {
   }
 }
 
-module.exports = { authenticate, attachUser, requireRole, assertBranchScope };
+// `authorize` is the name used by the S3-16 booking routes; same as requireRole.
+module.exports = { authenticate, attachUser, requireRole, authorize: requireRole, optionalAuthenticate: attachUser, assertBranchScope };
