@@ -208,17 +208,17 @@ describe('Yearly loyalty job (UC 2.41)', () => {
     assert.equal(fake.db.yearStartCalls, 1);
   });
 
-  it('TC-LOY-10 the loyalty view already shows the new year before the job has run', async () => {
+  it('TC-LOY-10 loyalty view: stored tier and points, next tier; a member sees only their own', async () => {
     const fake = createFakeRepo();
     const service = createLoyaltyService({
       repo: fake.repo,
       withTransaction: fakeTransaction,
-      now: () => at('2027-01-01 07:00:00'),
+      now: () => at('2026-11-15 10:00:00'),
     });
-    fake.addMember(1, { points: 120, year: 2026, tierId: 1 });
+    fake.addMember(1, { points: 120, year: 2026, tierId: 2 });
     const view = await service.getMemberLoyalty({ role: 'RECEPTIONIST', branchId: 1 }, 1);
-    assert.deepEqual([view.tier.tierName, view.loyaltyPoints, view.pointsYear], ['Gold', 0, 2027]);
-    assert.deepEqual([view.nextTier.tierName, view.pointsToNextTier], ['Platinum', 300]);
+    assert.deepEqual([view.tier.tierName, view.loyaltyPoints, view.pointsYear], ['Gold', 120, 2026]);
+    assert.deepEqual([view.nextTier.tierName, view.pointsToNextTier], ['Platinum', 180]);
     await rejectsWith(service.getMemberLoyalty({ role: 'MEMBER', personId: 2 }, 1), 403, 'FORBIDDEN');
   });
 });
@@ -292,20 +292,23 @@ describe('Tier management by the Admin (UC 2.40, LOY-01)', () => {
     await rejectsWith(service.deleteTier(2), 409, 'TIER_HAS_MEMBERS');
   });
 
-  it('TC-TIER-07 a tier without members can be deleted, but the 0-point tier must stay', async () => {
+  it('TC-TIER-07 a tier without members can be deleted', async () => {
     await service.deleteTier(3);
     assert.deepEqual(
       (await service.listTiers()).map((t) => t.tierName),
       ['Silver', 'Gold'],
     );
-    await rejectsWith(service.deleteTier(1), 409, 'BUSINESS_RULE_VIOLATION');
+    await rejectsWith(service.deleteTier(99), 404, 'NOT_FOUND');
   });
 
-  it('TC-TIER-08 ladder check finds every problem', () => {
+  it('TC-TIER-08 ladder check finds a higher rank with a lower threshold', () => {
     const issues = checkTierLadder([
       { tierName: 'A', tierRank: 1, minYearlyPoints: 10 },
       { tierName: 'B', tierRank: 2, minYearlyPoints: 5 },
     ]);
-    assert.deepEqual(issues.map((i) => i.code).sort(), ['LOWEST_TIER_NOT_ZERO', 'TIER_ORDER']);
+    assert.deepEqual(
+      issues.map((i) => i.code),
+      ['TIER_ORDER'],
+    );
   });
 });

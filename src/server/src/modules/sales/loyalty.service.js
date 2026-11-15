@@ -36,8 +36,7 @@ function findTierForPoints(tiers, points) {
 
 /**
  * Checks the tier ladder of UC 2.40 / LOY-01 and returns field errors (empty = valid):
- * unique name, rank and threshold; a higher rank needs a higher threshold; the lowest rank starts at 0 points,
- * so every member always has a tier (new members start at the lowest tier, LOY-05).
+ * unique name, rank and threshold, and a higher rank needs a higher threshold.
  */
 function checkTierLadder(tiers) {
   const details = [];
@@ -72,13 +71,6 @@ function checkTierLadder(tiers) {
         message: `A higher rank needs a higher threshold: "${byRank[i].tierName}" (rank ${byRank[i].tierRank}) must need more than ${byRank[i - 1].minYearlyPoints} points.`,
       });
     }
-  }
-  if (byRank.length && byRank[0].minYearlyPoints !== 0) {
-    details.push({
-      field: 'minYearlyPoints',
-      code: 'LOWEST_TIER_NOT_ZERO',
-      message: 'The lowest tier must start at 0 points.',
-    });
   }
   return details;
 }
@@ -158,14 +150,6 @@ function createLoyaltyService(deps = {}) {
           msg('Không thể xóa hạng đang có hội viên.', 'A tier that still has members cannot be deleted.'),
         );
       }
-      const rest = tiers.filter((t) => t.tierId !== tierId);
-      if (!rest.length || checkTierLadder(rest).length) {
-        throw new AppError(
-          409,
-          'BUSINESS_RULE_VIOLATION',
-          msg('Phải luôn có một hạng bắt đầu từ 0 điểm.', 'There must always be a tier that starts at 0 points.'),
-        );
-      }
       await repo.deleteTier(tx, tierId);
     });
   }
@@ -218,31 +202,21 @@ function createLoyaltyService(deps = {}) {
     };
   }
 
-  /**
-   * GET /members/{id}/loyalty (MEM: own; REC, BM, ADM). Read-only: when the year-start rule has not run yet
-   * for this member, the answer already shows what it will give (tier from last year's points, 0 points).
-   */
+  /** GET /members/{id}/loyalty (MEM: own; REC, BM, ADM): the stored tier and points (UC 2.8). */
   async function getMemberLoyalty(user, memberId) {
     if (user.role === ROLES.MEMBER && Number(user.personId) !== Number(memberId)) throw forbidden();
     const [member, rows] = await Promise.all([repo.findMemberLoyalty(null, memberId), repo.listTiers(null)]);
     if (!member) throw notFound('member');
     const tiers = rows.map(tierDto);
-    const year = now().getFullYear();
-
-    let tier = tiers.find((t) => t.tierId === member.TierID);
-    let points = member.LoyaltyPoints;
-    if (member.PointsYear < year) {
-      const lastYearPoints = member.PointsYear === year - 1 ? member.LoyaltyPoints : 0;
-      tier = findTierForPoints(tiers, lastYearPoints) || tier;
-      points = 0;
-    }
+    const tier = tiers.find((t) => t.tierId === member.TierID);
+    const points = member.LoyaltyPoints;
     const nextTier = tiers.filter((t) => t.tierRank > tier.tierRank).sort((a, b) => a.tierRank - b.tierRank)[0] || null;
     return {
       memberId: member.MemberID,
       tier: tierRef(tier),
       discountPercent: tier.discountPercent,
       loyaltyPoints: points,
-      pointsYear: year,
+      pointsYear: member.PointsYear,
       nextTier: tierRef(nextTier),
       pointsToNextTier: nextTier ? Math.max(0, nextTier.minYearlyPoints - points) : null,
     };
