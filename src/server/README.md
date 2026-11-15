@@ -67,8 +67,7 @@ The server validates these at startup and prints which variable is wrong.
 src/server/
 ├── package.json
 ├── .env.example
-├── tests/                   API tests per module (node:test), run with `npm test`
-├── scripts/                 dev-token.js (DEV ONLY: JWT for a seeded account)
+├── tests/                   unit and API tests per module (empty for now)
 └── src/
     ├── server.js            Starts the pool and HTTP server, graceful shutdown (Scheduler later)
     ├── app.js               Express app: middleware order, /health, /api/v1, error handlers
@@ -109,8 +108,7 @@ New feature = new folder in `modules/` with the same four files (`<name>.routes.
 
 - `helmet` security headers, CORS limited to `CORS_ORIGINS`, JSON body limit 1 MB, a general rate limit of 300 requests/minute per IP, and `X-Powered-By` disabled.
 - Structured logs with `pino` (pretty in development, JSON in production). Every request gets an `X-Request-Id`, which is also returned in error bodies. The `Authorization` header and password fields are redacted.
-- `middleware/auth.js`: `authenticate` (Bearer JWT, HS256 with `JWT_SECRET`; the account is re-read on every request, so a Disabled account or an employee who has Left gets `401 SESSION_REVOKED`), `optionalAuthenticate` (public endpoints) and `authorize(...roles)` with the API role values (`MEMBER`, `RECEPTIONIST`, `PT`, `BRANCH_MANAGER`, `ADMIN`). It sets `req.user = { accountId, role, personId, branchId }`. This is an interim version written for S3-16; login, password change and the `pwdFp` check belong to the identity module (S3-15), which may replace the internals but should keep these names.
-- Until `POST /auth/login` exists, get a token for a seeded account with `npm run dev-token -- <email>` (needs `JWT_SECRET` in `.env`; refuses to run in production).
+- Authentication (JWT), RBAC and branch scope are added in the identity module task.
 
 ## 6. Modules, scheduled jobs and tests (S3-18, SCRUM-75)
 
@@ -158,25 +156,6 @@ curl -H 'X-Dev-User: {"role":"RECEPTIONIST","personId":2,"branchId":1}' "http://
 
 The frontend sends this header automatically for a developer mock session (`js/core/devSession.js`).
 `middleware/rbac.js` (`requireRole`, branch scope) reads `req.user` and does not change when the real middleware arrives.
-## 6. Modules: packages and PT booking (S3-16)
-
-| Module | Endpoints (API Contract v1.2) | Notes |
-|---|---|---|
-| `catalogue` | `GET /packages`, `GET /packages/{id}` (public), `POST /packages`, `PATCH /packages/{id}` (ADM) | `409 PACKAGE_ALREADY_SOLD` when the duration or the sessions of a sold package change (PKG-03). Products are added here by S3-17 |
-| `membership` | `GET /members/{id or me}/purchased-packages`, `GET /purchased-packages`, `GET /purchased-packages/{id}` | State (`NOT_STARTED`, `VALID`, `EXPIRED`, `USED_UP`) and end date are derived by `dbo.fn_PurchasedPackage_State` |
-| `booking` | `GET /pt-trainers`, `GET /purchased-packages/{id}/available-slots`, `POST /purchased-packages/{id}/reassignment-preview`, `POST /purchased-packages/{id}/reassign-trainer`, `POST/GET /pt-appointments`, `GET /pt-appointments/{id}`, `POST /pt-appointments/{id}/cancel`, `/no-show`, `/complete`, `/rating`, `GET /pt-ratings` | Contract codes `PT_SLOT_TAKEN`, `MEMBER_SLOT_OVERLAP`, `NO_SESSIONS_LEFT`, `PACKAGE_NOT_VALID`, `WORK_SCHEDULE_NOT_SCHEDULED`, `SLOT_ALREADY_STARTED`, `CANCEL_WINDOW_PASSED`, `APPOINTMENT_STATE_INVALID`, `APPOINTMENT_NOT_STARTED`, `SESSION_NOT_ENDED`, `NO_SESSION_COMMISSION`, `NOT_COMPLETED`, `ALREADY_RATED`, `TRAINER_NOT_ELIGIBLE`, `PACKAGE_NOT_USABLE` |
-
-Services other modules call (never their repositories):
-
-- `membership.service.createForInvoice(tx, { invoiceId, invoiceDate, lines })` - POS checkout (S3-17): one purchased package per package bought, current price, PT packages need a working PT and start with all their sessions. `sp_CreateInvoice` does the same inside the database; use one of the two, not both.
-- `membership.service.getValidPackages(memberId, date)` / `hasValidPackage(...)` - check-in (S3-18, CHK-03).
-- `booking.service.getCommission({ month: 'yyyy-MM', trainerId?, branchId? })` - PT commission view and salary report (S3-15): one line per completed session with its stored commission and the branch of the session, plus totals by branch.
-
-How booking stays consistent: `BookingService.book()` runs one `SERIALIZABLE` transaction, locks the purchased package, checks every rule and returns the specific code, then inserts the appointment. The trigger `TR_PTAppointment_Rules` takes the session with a conditional update (never below 0 or above `TotalSessions`), and the filtered unique index `UQ_PTAP_Slot` keeps one non-cancelled appointment per work schedule + time slot, so two members booking the same slot at the same moment get one `201` and one `409 PT_SLOT_TAKEN`. Cancel, no-show, complete, rating and reassignment use conditional updates in one transaction the same way.
-
-> SQL Server rejects `OUTPUT INSERTED.x` (without `INTO`) on a table that has triggers; read new ids with `SELECT CAST(SCOPE_IDENTITY() AS INT)` instead.
-
-Tests: `npm test` runs `tests/*.test.js` against the database of `.env` (build and seed it first). The PT booking tests create their own work schedules and packages, so they can be run again.
 
 ## 7. Troubleshooting
 
