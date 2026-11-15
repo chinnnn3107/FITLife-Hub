@@ -43,7 +43,7 @@ npm test        # node --test: Node.js built-in test runner, no extra library
 | TC-CHK-13 | UC 2.20 #6 | Member checks out with their own QR (memberId from the token, body ignored) | 200 for the member's own check-in | Pass |
 | TC-CHK-14 | UC 2.20 AF3 | Check-out without an open check-in; second check-out of the same visit | 409 `NOT_CHECKED_IN` | Pass |
 | TC-CHK-15 | CK_CheckIn_Time | Exit at the same instant as the entry | 409 `CHECK_OUT_TIME_INVALID` | Pass |
-| TC-CHK-16 | Branch scope | Receptionist of branch 2 closes a check-in of branch 1 | 403 `BRANCH_SCOPE_VIOLATION` | Pass |
+| TC-CHK-16 | UC 2.20 #6 | A member calls check-out with another member's id | Only their own check-in is used: 409 `NOT_CHECKED_IN`, the other member stays inside | Pass |
 | TC-CHK-17 | UC 2.21, F1 | Auto check-out at 21:59 and at 22:00, then again | 0 closed; 1 closed with exit = 22:00; 0 | Pass |
 
 ### 2.2 Crowd density and attendance (UC 2.22)
@@ -80,15 +80,15 @@ npm test        # node --test: Node.js built-in test runner, no extra library
 | TC-LOY-07 | LOY-06, UC 2.41 AF1 | Platinum member with 150 points in 2026 buys on 01/01/2027 before the job | Year rule first: Gold, points reset, then +10 | Pass |
 | TC-LOY-08 | – | Unknown member | 404 | Pass |
 | TC-LOY-09 | UC 2.41 | Job on 01/01/2027: 320 / 40 / 150 points, one member already processed | Platinum / Silver / Gold, points 0, year 2027; the processed member untouched; second run does nothing | Pass |
-| TC-LOY-10 | UC 2.8 | Loyalty view on 01/01 before the job; member reading another member | Shows the new year (Gold, 0, next Platinum 300); 403 | Pass |
+| TC-LOY-10 | UC 2.8 | Loyalty view of a Gold member with 120 points; member reading another member | Gold, 120 points, 2026, next Platinum in 180 points; 403 | Pass |
 | TC-TIER-01 | UC 2.40 #2 | List tiers | Silver 0 / 0 %, Gold 100 / 5 %, Platinum 300 / 10 %, with member counts | Pass |
 | TC-TIER-02 | UC 2.40 | Create Diamond rank 4, 600 points, 15 % | 201 | Pass |
 | TC-TIER-03 | LOY-01 | Duplicate name (other case), rank or threshold | 409 `DUPLICATE_VALUE` | Pass |
 | TC-TIER-04 | LOY-01 | Higher rank with a lower threshold (create, update) | 422 `VALIDATION_ERROR` (`TIER_ORDER`) | Pass |
 | TC-TIER-05 | INV-09 | Change Gold's discount; unknown tier | 200; 404 | Pass |
 | TC-TIER-06 | UC 2.40 AF2 | Delete a tier that has members | 409 `TIER_HAS_MEMBERS` | Pass |
-| TC-TIER-07 | LOY-05 | Delete an empty tier; delete the 0-point tier | 204; 409 (a 0-point tier must remain) | Pass |
-| TC-TIER-08 | LOY-01 | Ladder check | Finds `TIER_ORDER` and `LOWEST_TIER_NOT_ZERO` | Pass |
+| TC-TIER-07 | UC 2.40 | Delete a tier without members; unknown tier | 204; 404 | Pass |
+| TC-TIER-08 | LOY-01 | Ladder check: rank 2 needs fewer points than rank 1 | `TIER_ORDER` | Pass |
 
 ### 2.5 Roles and validation through HTTP
 
@@ -102,14 +102,14 @@ npm test        # node --test: Node.js built-in test runner, no extra library
 
 ## 3. Receptionist UI (pages/staff/checkin.html) – manual check
 
-Checked in the developer preview (mock data) at 1440 px and 390 px, Chrome:
+Checked against the FITLife_UI_UX_Prototype check-in screen, in the developer preview (mock data) at 1440 px and 390 px, Chrome:
 
 | ID | Step | Expected | Result |
 |---|---|---|---|
 | TC-UI-01 | Type `FL-00128`, Enter | Member card, 4 green checks, "Ready to check in", focus on Record check-in | Pass |
 | TC-UI-02 | Press Enter | Toast "checked in", entry at the top of today's feed, count +1 | Pass |
-| TC-UI-03 | Type `0987654321` (no package) | Red check, "Package expired" badge and alert, Record check-in disabled | Pass |
-| TC-UI-04 | Type `FL-00342` (already inside) | "Already inside", button becomes Record exit | Pass |
+| TC-UI-03 | Type `0987654321` (no package) | Red check, "Check-in refused" alert, disabled check-in button, "Renew at the counter" goes to the POS page | Pass |
+| TC-UI-04 | Type `FL-00342` (already inside) | "Check out first" notice, "Check out now" (Enter) records the exit | Pass |
 | TC-UI-05 | Esc / F2 | Clears the card / focuses the scan box | Pass |
 | TC-UI-06 | 390 px wide | One column, buttons full width, no horizontal scroll | Pass |
 
@@ -135,3 +135,6 @@ Start the API with `DEV_AUTH=true` and use `X-Dev-User: {"role":"RECEPTIONIST","
 - Authentication is the temporary `DEV_AUTH` header until S3-15 adds the JWT `AuthMiddleware`; `middleware/rbac.js` does not change then.
 - The package validity check reads `fn_PurchasedPackage_State` until the S3-16 service is merged (`modules/membership/package-validity.js`).
 - The member portal does not show the member's QR image yet; the code format is `js/utils/memberCode.js` (`FL-00128`).
+- To confirm with the team: the crowd level LOW / MEDIUM / HIGH (UC 2.22 names "the level" without thresholds), the code
+  `CHECK_OUT_TIME_INVALID` (shown by the prototype as "Giờ ra không hợp lệ", not yet in API Contract v1.2), and the
+  tier rule service interface for S3-17 (`sp_CreateInvoice` applies the same rules in SQL).
