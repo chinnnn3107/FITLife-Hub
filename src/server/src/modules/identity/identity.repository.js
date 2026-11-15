@@ -26,4 +26,9 @@ async function findAccountByEmail(email) {
   return r.recordset[0] || null;
 }
 
-module.exports = { findAccountByEmail };
+async function findAccountById(accountId) {
+  const r = await query(null, `${ACCOUNT_WITH_OWNER} WHERE a.AccountID = @accountId`, { accountId });
+  return r.recordset[0] || null;
+}
+
+module.exports = { findAccountByEmail, findAccountById };

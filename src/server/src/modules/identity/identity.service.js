@@ -40,12 +40,19 @@ async function login({ email, password }) {
   if (!row.MemberID && !row.EmployeeID) throw invalidCredentials();
 
   // Only Active accounts, and for staff only Working employees, can log in (ACC-01, UC 2.2).
-  if (row.AccountStatus !== 'Active') throw accountDisabled();
-  if (row.EmployeeID && row.EmployeeStatus !== 'Working') throw accountDisabled();
+  if (!isUsable(row)) throw accountDisabled();
 
   const user = toUser(row);
   const { accessToken, expiresIn } = tokenService.signAccessToken({ ...user, passwordHash: row.PasswordHash });
   return { accessToken, tokenType: 'Bearer', expiresIn, user };
 }
 
-module.exports = { login };
+/** true when the account may still use the API: Active and, for staff, Working (UC 2.2, alt. flow 4). */
+function isUsable(row) {
+  if (!row || (!row.MemberID && !row.EmployeeID)) return false;
+  if (row.AccountStatus !== 'Active') return false;
+  if (row.EmployeeID && row.EmployeeStatus !== 'Working') return false;
+  return true;
+}
+
+module.exports = { login, toUser, isUsable };
