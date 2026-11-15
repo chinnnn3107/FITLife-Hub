@@ -2,14 +2,9 @@
 const { Router } = require('express');
 
 const router = Router();
-router.use('/auth', require('./modules/identity/identity.routes'));
-router.use(require('./modules/catalog/catalog.routes'));
-router.use(require('./modules/sales/lookup.routes'));
-router.use(require('./modules/sales/sales.routes'));
-router.use(require('./modules/reporting/reporting.routes'));
-router.use(require('./modules/inventory/inventory.routes'));
 
-// Feature modules, mounted under /api/v1.
+// Feature modules, mounted under /api/v1. The first router that matches a path answers it, so each
+// path belongs to ONE module: /branches to S3-18, /packages to S3-16, the retail paths to S3-17.
 router.use('/auth', require('./modules/identity/identity.routes'));
 
 // S3-18 (SCRUM-75): these routers declare full paths (/branches, /check-ins, /member-tiers, ...)
@@ -27,5 +22,13 @@ router.use('/purchased-packages', membership.purchasedPackages, booking.purchase
 router.use('/pt-trainers', booking.trainers);
 router.use('/pt-appointments', booking.appointments);
 router.use('/pt-ratings', booking.ratings);
+
+// S3-17 (SCRUM-74): retail catalog (products, variants, package images), POS lookups, invoices, revenue, inventory.
+// Each router authenticates only its own paths, so it never answers for a path of another module.
+router.use(require('./modules/catalog/catalog.routes'));
+router.use(require('./modules/sales/lookup.routes'));
+router.use(require('./modules/sales/sales.routes'));
+router.use(require('./modules/reporting/reporting.routes'));
+router.use(require('./modules/inventory/inventory.routes'));
 
 module.exports = router;

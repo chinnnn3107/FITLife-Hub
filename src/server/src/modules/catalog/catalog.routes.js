@@ -12,12 +12,7 @@ const images=require('./images');
 // Public queries may opt into off-sale items only after Admin authentication.
 const catalogAccess=(req,res,next)=>req.validatedQuery.includeOffSale?authenticate(req,res,err=>err?next(err):allow('ADMIN')(req,res,next)):next();
 const params=(name)=>s.z.object({[name]:s.id});
-router.get('/packages',validate({query:s.list}),catalogAccess,async(req,res)=>ok(res,await repo.packages(null,req.validatedQuery)));
-router.get('/packages/:packageId',validate({params:params('packageId'),query:s.list}),catalogAccess,async(req,res)=>{
-  const p=await repo.get(null,'package',req.params.packageId);if(!p||(!p.isOnSale&&!req.validatedQuery.includeOffSale))throw notFound('package');ok(res,p);
-});
-router.post('/packages',authenticate,allow('ADMIN'),validate({body:s.packageSchema}),async(req,res)=>created(res,await repo.insert(null,'package',req.body)));
-router.patch('/packages/:packageId',authenticate,allow('ADMIN'),validate({params:params('packageId'),body:s.packagePatch}),async(req,res)=>ok(res,await service.update('package',req.params.packageId,req.body)));
+// Package list, detail, create and update (UC 2.9) belong to the catalogue module of S3-16 (/packages).
 router.get('/products',validate({query:s.list}),catalogAccess,async(req,res)=>{
   const q=req.validatedQuery,r=await repo.products(null,q);ok(res,r.data,{page:q.page,pageSize:q.pageSize,totalItems:r.total,totalPages:Math.ceil(r.total/q.pageSize)});
 });

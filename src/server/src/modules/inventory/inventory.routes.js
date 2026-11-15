@@ -9,7 +9,7 @@ const repo=require('./inventory.repository');
 const service=require('./inventory.service');
 const router=Router();
 const params=s.z.object({branchId:s.id,variantId:s.id.optional()});
-router.use(authenticate);
+router.use('/branches/:branchId/inventory',authenticate);
 router.get('/branches/:branchId/inventory',allow('RECEPTIONIST','BRANCH_MANAGER','ADMIN'),validate({params,query:s.list}),async(req,res)=>{
   const q=req.validatedQuery;scope(req.user,req.params.branchId);
   const r=await repo.list(null,req.params.branchId,q);ok(res,r.data,{page:q.page,pageSize:q.pageSize,totalItems:r.total,totalPages:Math.ceil(r.total/q.pageSize)});

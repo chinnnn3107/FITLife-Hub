@@ -7,7 +7,7 @@ const {authenticate,allow}=require('../../middleware/authenticate');
 const {validate}=require('../../middleware/validate');
 const s=require('../../shared/salesSchemas');
 const router=Router();
-router.get('/branches',async(_req,res)=>ok(res,await repo.branches()));
+// GET /branches (public list) belongs to the branch module of S3-18.
 router.get('/members',authenticate,allow('RECEPTIONIST','BRANCH_MANAGER','ADMIN'),validate({query:s.z.object({...s.page,phone:s.z.string().max(15).optional(),memberId:s.id.optional(),q:s.z.string().max(100).optional()})}),async(req,res)=>{
   const q=req.validatedQuery;
   const r=await repo.members(q);
