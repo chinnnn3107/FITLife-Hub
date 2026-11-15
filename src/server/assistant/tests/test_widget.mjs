@@ -19,6 +19,7 @@ class DomNode {
   addEventListener(key, callback) { this.events[key] = callback; }
   focus() { document.activeElement = this; }
   contains(node) { return this === node || this.children.some(c => c.contains?.(node)); }
+  set textContent(value) { this.text = String(value); this.children = []; }
   get textContent() { return this.text + this.children.map(c => c.textContent ?? '').join(''); }
 }
 const document = {
@@ -51,7 +52,7 @@ const sessionModule = modules.get(new URL('../../../client/js/core/session.js', 
 const en = modules.get(new URL('../../../client/js/i18n/en.js', import.meta.url).href).namespace.default;
 const vi = modules.get(new URL('../../../client/js/i18n/vi.js', import.meta.url).href).namespace.default;
 const response = (status, body) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'X-Request-Id': 'test-request' } });
-const data = (extra = {}) => ({ conversationId: 42, answer: '<img src=x onerror=alert(1)>', source: 'FALLBACK', toolsUsed: ['PackageTool'], isRefused: false, suggestedAction: null, ...extra });
+const data = (extra = {}) => ({ conversationId: 42, answer: '<img src=x onerror=alert(1)>', mode: 'FALLBACK', sources: ['view:PACKAGE'], isRefused: false, suggestedScreen: null, ...extra });
 const find = (node, predicate) => predicate(node) ? node : node.children.map(c => find(c, predicate)).find(Boolean);
 const widget = root.namespace.mountChatWidget();
 const input = find(widget.element, n => n.tag === 'input');
@@ -76,13 +77,16 @@ await test('Open/close, focus and safe rendering with FALLBACK label', async () 
   assert.equal(widget.history.length, 2);
   assert.ok(widget.element.textContent.includes('<img src=x onerror=alert(1)>'));
   assert.ok(widget.element.textContent.includes('FALLBACK'));
+  assert.ok(widget.element.textContent.includes('view:PACKAGE'));
+  assert.equal(widget.history.at(-1).mode, 'FALLBACK');
+  assert.equal(widget.history.at(-1).source, undefined);
   assert.ok(!find(widget.element, n => n.tag === 'img'));
   const payload = JSON.parse(calls.at(-1)[1].body);
   assert.equal(payload.language, 'vi'); assert.equal(payload.conversationId, undefined);
   widget.close(); assert.equal(panel.hidden, true);
 });
 await test('Conversation continuation and refused request metadata', async () => {
-  fetchImpl = async () => response(200, { data: data({ isRefused: true, suggestedAction: 'OPEN_BOOKINGS' }) });
+  fetchImpl = async () => response(200, { data: data({ isRefused: true, suggestedScreen: 'OPEN_BOOKINGS' }) });
   await widget.send('Huy lich PT giup toi');
   assert.equal(JSON.parse(calls.at(-1)[1].body).conversationId, 42);
   assert.ok(widget.element.textContent.includes(vi.chat.refused));
@@ -125,7 +129,7 @@ await test('Expired token clears shared session and redirects to login', async (
   assert.ok(navigation.endsWith('index.html?reason=session-expired'));
 });
 await test('VI/EN labels exist and contain valid Vietnamese characters', async () => {
-  for (const key of ['clear','loading','source','refused','fallback','action']) {
+  for (const key of ['clear','loading','mode','source','refused','fallback','action']) {
     assert.equal(typeof en.chat[key], 'string'); assert.equal(typeof vi.chat[key], 'string');
     assert.ok(!vi.chat[key].includes('?'));
   }
@@ -153,9 +157,52 @@ await test('Suggested question sends once, reuses conversation and returns after
   await widget.clear();
   assert.ok(find(widget.element, n => n.tag === 'details').attrs.open !== undefined);
   assert.equal(suggestion().disabled, false);
+  assert.equal(vi.chat.suggestions.yoga, undefined);
+  assert.equal(en.chat.suggestions.yoga, undefined);
   for (const key of Object.keys(vi.chat.suggestions)) {
     assert.ok(vi.chat.suggestions[key].length <= 500);
     assert.ok(en.chat.suggestions[key]?.length <= 500);
   }
+});
+await test('API v1.2 LLM mode and sources render separately', async () => {
+  fetchImpl = async () => response(200, { data: data({ mode: 'LLM', sources: ['faq:3', 'view:PACKAGE'] }) });
+  await widget.send('How do I register?');
+  assert.equal(widget.history.at(-1).mode, 'LLM');
+  assert.ok(widget.element.textContent.includes('LLM'));
+  assert.ok(widget.element.textContent.includes('faq:3, view:PACKAGE'));
+});
+await test('Member home uses purchased packages and stored loyalty points', async () => {
+  const ids = new Map();
+  document.getElementById = id => {
+    if (!ids.has(id)) ids.set(id, new DomNode('div'));
+    return ids.get(id);
+  };
+  const start = calls.length;
+  fetchImpl = async url => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/members/me/purchased-packages')) {
+      assert.equal(new URL(url).searchParams.get('state'), 'VALID');
+      return response(200, { data: [{ purchasedPackageId: 2,
+        package: { packageId: 2, name: '10-Session PT', packageType: 'PT' },
+        remainingSessions: 7, totalSessions: 10, state: 'VALID', endDate: '2027-01-29' }],
+        meta: { totalItems: 1 } });
+    }
+    if (path.endsWith('/members/me/loyalty')) return response(200, { data: { tier: 'SILVER', loyaltyPoints: 93 } });
+    if (path.endsWith('/pt-appointments')) return response(200, { data: [] });
+    assert.fail(`Unexpected home endpoint: ${path}`);
+  };
+  const home = getModule(new URL('../../../client/js/pages/member/home.js', import.meta.url).href);
+  const shell = new vm.SyntheticModule(['mountShell'], function () {
+    this.setExport('mountShell', () => ({ user: { fullName: 'Member An' }, session: { mock: false } }));
+  }, { context });
+  await home.link((specifier, parent) => specifier.endsWith('/layout/shell.js')
+    ? shell : getModule(new URL(specifier, parent.identifier).href));
+  await home.evaluate();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length - start, 3);
+  assert.equal(ids.get('pts').textContent, '93');
+  assert.equal(ids.get('pkg-pt').textContent, '7');
+  assert.ok(ids.get('pkg-label').textContent.includes('10-Session PT'));
+  assert.equal(ids.get('greeting-name').textContent, 'Member An');
 });
 console.log(`${passed} widget/ApiClient tests passed (DOM harness; no browser layout).`);
