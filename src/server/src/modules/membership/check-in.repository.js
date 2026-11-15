@@ -64,15 +64,20 @@ async function findLastVisit(ex, memberId) {
 }
 
 /**
+ * CHECK_IN has the trigger TR_CheckIn_Rules, and SQL Server refuses a plain OUTPUT clause on a table with
+ * triggers (error 334), so the new row is returned through OUTPUT ... INTO a table variable.
+ *
  * Inserts the check-in. The trigger TR_CheckIn_Rules checks again the account, the opening hours and the
  * package (THROW 50070-50072) and UQ_CheckIn_Open rejects a second open check-in (error 2601).
  */
 async function insertCheckIn(ex, { memberId, branchId, checkInTime }) {
   const r = await query(
     ex,
-    `INSERT INTO dbo.CHECK_IN (MemberID, BranchID, CheckInTime)
-     OUTPUT INSERTED.CheckInID, INSERTED.MemberID, INSERTED.BranchID, INSERTED.CheckInTime
-     VALUES (@memberId, @branchId, @checkInTime)`,
+    `DECLARE @out TABLE (CheckInID INT, MemberID INT, BranchID INT, CheckInTime DATETIME);
+     INSERT INTO dbo.CHECK_IN (MemberID, BranchID, CheckInTime)
+     OUTPUT INSERTED.CheckInID, INSERTED.MemberID, INSERTED.BranchID, INSERTED.CheckInTime INTO @out
+     VALUES (@memberId, @branchId, @checkInTime);
+     SELECT CheckInID, MemberID, BranchID, CheckInTime FROM @out;`,
     {
       memberId: [sql.Int, memberId],
       branchId: [sql.Int, branchId],
@@ -89,10 +94,13 @@ async function insertCheckIn(ex, { memberId, branchId, checkInTime }) {
 async function closeCheckIn(ex, { checkInId, checkOutTime }) {
   const r = await query(
     ex,
-    `UPDATE dbo.CHECK_IN
+    `DECLARE @out TABLE (CheckInID INT, MemberID INT, BranchID INT, CheckInTime DATETIME, CheckOutTime DATETIME);
+     UPDATE dbo.CHECK_IN
         SET CheckOutTime = @checkOutTime
      OUTPUT INSERTED.CheckInID, INSERTED.MemberID, INSERTED.BranchID, INSERTED.CheckInTime, INSERTED.CheckOutTime
-     WHERE CheckInID = @checkInId AND CheckOutTime IS NULL AND CheckInTime < @checkOutTime`,
+       INTO @out
+     WHERE CheckInID = @checkInId AND CheckOutTime IS NULL AND CheckInTime < @checkOutTime;
+     SELECT CheckInID, MemberID, BranchID, CheckInTime, CheckOutTime FROM @out;`,
     { checkInId: [sql.Int, checkInId], checkOutTime: [sql.DateTime, checkOutTime] },
   );
   return r.recordset[0] || null;
