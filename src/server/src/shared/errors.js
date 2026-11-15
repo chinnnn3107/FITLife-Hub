@@ -28,7 +28,10 @@ const forbidden = (m = msg('Bạn không có quyền thực hiện thao tác nà
   new AppError(403, 'FORBIDDEN', m);
 const notFound = (resource, m = msg('Không tìm thấy dữ liệu.', 'The resource does not exist.')) =>
   new AppError(404, 'NOT_FOUND', m, resource ? [{ resource }] : undefined);
+/** REC / BM asked for data of another branch (API Contract, Section 3.2). */
+const branchScopeViolation = () =>
+  new AppError(403, 'BRANCH_SCOPE_VIOLATION', msg('Dữ liệu thuộc chi nhánh khác.', 'The data belongs to another branch.'));
 /** Business rule or state conflict (409). Use a specific code from the API Contract, e.g. PT_SLOT_TAKEN. */
 const conflict = (code, m) => new AppError(409, code, m);
 
-module.exports = { AppError, msg, badRequest, validation, unauthenticated, forbidden, notFound, conflict };
+module.exports = { AppError, msg, badRequest, validation, unauthenticated, forbidden, branchScopeViolation, notFound, conflict };
