@@ -19,7 +19,7 @@
  *   and POST /subscriptions/{id}/spa-visits). Reuse the same string to retry safely.
  */
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from '../config.js';
-import { getToken, clearSession } from '../core/session.js';
+import { getToken, getSession, clearSession } from '../core/session.js';
 import { goTo } from '../core/paths.js';
 import { getLang } from '../i18n/index.js';
 
@@ -139,6 +139,13 @@ export async function request(method, path, opts = {}) {
 
   const token = auth ? getToken() : null;
   if (token) finalHeaders.Authorization = `Bearer ${token}`;
+  // DEV ONLY: a mock session tells a backend started with DEV_AUTH=true who is calling,
+  // until the real login (S3-15) exists. See src/server/src/middleware/devAuth.js.
+  const session = auth ? getSession() : null;
+  if (session?.mock) {
+    const { accountId, role, personId, branchId } = session.user;
+    finalHeaders['X-Dev-User'] = JSON.stringify({ accountId, role, personId, branchId });
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort('timeout'), timeout);
