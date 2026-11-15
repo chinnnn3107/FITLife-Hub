@@ -25,7 +25,13 @@ Create `.env` from the template. The command depends on the terminal:
 | PowerShell | `Copy-Item .env.example .env` |
 | Git Bash / macOS / Linux | `cp .env.example .env` |
 
-Edit `.env` (`DB_SERVER`, `DB_INSTANCE` or `DB_PORT`, `DB_USER`, `DB_PASSWORD`, see section 2), then start the server:
+Edit `.env` (`DB_SERVER`, `DB_INSTANCE` or `DB_PORT`, `DB_USER`, `DB_PASSWORD`, see section 2) and set `JWT_SECRET` to a random value of at least 32 characters (the server does not start without it). Generate one with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Then start the server:
 
 ```bash
 npm run dev               # auto-restart on change; use `npm start` for a plain run
@@ -55,7 +61,15 @@ Check it works: <http://localhost:3000/health> (public, outside `/api/v1`, used 
 | `DB_USER` / `DB_PASSWORD` | required | **SQL login only** (database README, 3.1 and 3.3). Windows Authentication is not supported |
 | `DB_ENCRYPT` / `DB_TRUST_SERVER_CERT` | `true` / `true` | `true`/`true` for local SQL Server (self-signed certificate). **When deploying to Azure SQL, set `DB_TRUST_SERVER_CERT=false`** so the server certificate is checked; keep `DB_ENCRYPT=true` |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | `10` / `0` | Connection pool size |
-| `JWT_SECRET`, `JWT_EXPIRES_IN` | empty / `1h` | Used by the authentication task |
+| `JWT_SECRET` | required | Signs the login and reset tokens. At least 32 random characters; each machine may use its own. Changing it logs everyone out |
+| `JWT_EXPIRES_IN` | `8h` | Life of a login token (one working shift, no refresh token) |
+| `RESET_TOKEN_EXPIRES_IN` | `30m` | Life of a password reset link (UC 2.3) |
+| `CLIENT_URL` | `http://localhost:5500` | Web Client address, used to build the reset link sent by email |
+| `BCRYPT_ROUNDS` | `10` | bcrypt cost for new password hashes (existing hashes keep their own cost) |
+| `SMTP_HOST` | empty | Mail server for reset emails. **Empty in development: the reset link is written to the server log instead of being sent** |
+| `SMTP_PORT` / `SMTP_SECURE` | `587` / `false` | `false` = STARTTLS on 587; `true` only for port 465 |
+| `SMTP_USER` / `SMTP_PASSWORD` | empty | SMTP login. For Gmail use an App Password |
+| `MAIL_FROM` | `FITLife <no-reply@fitlife.local>` | Sender of the emails |
 
 The server validates these at startup and prints which variable is wrong.
 
@@ -72,11 +86,13 @@ src/server/
     ├── routes.js            Registers each feature module's router under /api/v1
     ├── config/              env.js (validated settings)
     ├── db/                  pool.js (mssql pool), unitOfWork.js (withTransaction, query)
-    ├── middleware/          requestId, language, security (CORS, Helmet, rate limit), validate, errorHandler
-    ├── shared/              errors, dbErrors, response, pagination, logger
+    ├── middleware/          requestId, language, security (CORS, Helmet, rate limits), validate, errorHandler,
+    │                        auth (authenticate, requireRole, assertBranchScope)
+    ├── shared/              errors, dbErrors, response, pagination, logger, enums (API <-> database values)
     ├── modules/             one folder per feature module (identity, membership, booking, sales, staff,
-    │   │                    branch, reporting, assistant); health/ is the working example
-    │   └── health/          health.routes.js / .controller.js / .service.js / .repository.js
+    │   │                    branch, reporting, assistant); health/ is the smallest example
+    │   ├── health/          health.routes.js / .controller.js / .service.js / .repository.js
+    │   └── identity/        /auth endpoints: the four layers + schemas, passwordHasher, tokenService, mailService
     └── jobs/                Scheduler jobs
 ```
 
@@ -106,10 +122,27 @@ New feature = new folder in `modules/` with the same four files (`<name>.routes.
 
 - `helmet` security headers, CORS limited to `CORS_ORIGINS`, JSON body limit 1 MB, a general rate limit of 300 requests/minute per IP, and `X-Powered-By` disabled.
 - Structured logs with `pino` (pretty in development, JSON in production). Every request gets an `X-Request-Id`, which is also returned in error bodies. The `Authorization` header and password fields are redacted.
-- `middleware/auth.js`: `authenticate` (Bearer JWT, HS256 with `JWT_SECRET`; the account is re-read on every request, so a Disabled account or an employee who has Left gets `401 SESSION_REVOKED`), `optionalAuthenticate` (public endpoints) and `authorize(...roles)` with the API role values (`MEMBER`, `RECEPTIONIST`, `PT`, `BRANCH_MANAGER`, `ADMIN`). It sets `req.user = { accountId, role, personId, branchId }`. This is an interim version written for S3-16; login, password change and the `pwdFp` check belong to the identity module (S3-15), which may replace the internals but should keep these names.
-- Until `POST /auth/login` exists, get a token for a seeded account with `npm run dev-token -- <email>` (needs `JWT_SECRET` in `.env`; refuses to run in production).
+- Login, password change and password recovery are limited to 10 requests/minute per IP.
+- Every `/api/v1` request passes through `attachUser` (`app.js`): with a Bearer token it runs `authenticate` (section 6); without one the request goes on without `req.user`, and `requireRole` then answers `401`. Other modules may use the aliases `authorize` / `allow` (= `requireRole`) and `optionalAuthenticate` (= `attachUser`); `middleware/rbac.js` adds `requireAuth` and `resolveBranchScope` on top of `req.user`.
 
-## 6. Modules, scheduled jobs and tests (S3-18, SCRUM-75)
+## 6. Authentication and roles
+
+Endpoints of the identity module (`/api/v1/auth`, API Contract Table 13): `POST /login`, `POST /logout`, `GET /me`, `POST /password/change`, `POST /password/forgot`, `POST /password/reset`.
+
+- **Login:** email + password, checked against the bcrypt hash. Only Active accounts and, for staff, Working employees can log in. The answer holds a JWT (`accessToken`, 8 hours) and the user (`accountId`, `role`, `personId`, `fullName`, `branchId`). The client sends it as `Authorization: Bearer <token>`.
+- **Seed accounts:** every account of `06-demo-seed.sql` uses the password `abc123`, for example `william.hayes@gmail.com` (Admin), `michael.turner@gmail.com` (Branch Manager), `emily.carter@gmail.com` (Receptionist), `james.parker@gmail.com` (PT), `adam.nelson@gmail.com` (Member). `andrew.collins@gmail.com` has left and is rejected.
+- **Protecting an endpoint:** add `authenticate`, then `requireRole(...)` with the API role values (`MEMBER`, `RECEPTIONIST`, `PT`, `BRANCH_MANAGER`, `ADMIN`). `req.user` then holds `{ accountId, role, personId, fullName, branchId, branchName }`, read from the database on every request.
+
+  ```js
+  const { authenticate, requireRole } = require('../../middleware/auth');
+  router.get('/', authenticate, requireRole('BRANCH_MANAGER', 'ADMIN'), controller.list);
+  ```
+- **Branch scope:** in a service, `assertBranchScope(req.user, branchId)` throws `403 BRANCH_SCOPE_VIOLATION` when a Receptionist or Branch Manager asks for another branch. The Admin has no branch limit.
+- **Session revocation:** there is no session table. `authenticate` rejects a token with `401 SESSION_REVOKED` when the account is no longer Active, the employee no longer Working, the role changed, or the password changed (the token carries a fingerprint of the password hash, `pwdFp`). Locking an account or terminating an employee therefore takes effect at the next request.
+- **Password recovery:** `forgot` always answers 202 with the same message. For an active account it sends a link `CLIENT_URL/pages/public/reset-password.html#token=...`, valid 30 minutes and usable once. Without `SMTP_HOST` the link appears in the server log.
+- **Password rules:** 8 to 72 characters with at least one letter and one digit. Never log or return a password or a hash.
+
+## 7. Modules, scheduled jobs and tests (S3-18, SCRUM-75)
 
 | Module folder | Files | Endpoints (API Contract v1.2) | Use cases |
 |---|---|---|---|
@@ -127,14 +160,14 @@ Other modules call a feature only through its **service**:
 - `modules/membership/package-validity.js` is a temporary adapter for the purchased-package validity check of S3-16;
   replace its body with a call to that service when it is merged.
 
-### 6.1 Scheduled jobs (`src/jobs/`, node-cron, time zone Asia/Ho_Chi_Minh)
+### 7.1 Scheduled jobs (`src/jobs/`, node-cron, time zone Asia/Ho_Chi_Minh)
 
 | Job | When | What |
 |---|---|---|
 | `auto-check-out` (UC 2.21, F1) | every minute, and at start-up | Closes every open check-in whose branch has closed, with the closing time as exit time (`sp_CloseOpenCheckIns`). Branches close at different times that the Admin can change, so one per-minute job replaces one schedule per branch |
 | `loyalty-cycle` (UC 2.41, F2) | 1 January 00:05, and at start-up | Tier from last year's points, points to 0, new points year (`sp_ApplyLoyaltyYearStart`). Members already processed are skipped; retried 3 times after a failure |
 
-### 6.2 Tests
+### 7.2 Tests
 
 ```bash
 npm test          # node:test, no database needed (in-memory repositories + HTTP checks before the database)
@@ -144,7 +177,7 @@ The tests cover the service rules (check-in checks, double check-in, 500 check-i
 occupancy and scope, tier rules, points and upgrade, year-start rule) and the role and validation checks of every new
 endpoint. The test cases and results are listed in `docs/test/FITLife_S3-18_Module_Test_Cases.md`.
 
-### 6.3 Calling the API before the authentication task exists (`DEV_AUTH`)
+### 7.3 Calling the API before the authentication task exists (`DEV_AUTH`)
 
 Until the JWT `AuthMiddleware` of S3-15 is merged, start the API with `DEV_AUTH=true` in `.env` and send the caller
 in a header (same fields as the JWT claims). Seed data: Receptionist Emily Carter = employee 2 at branch 1; Admin = employee 6.
@@ -155,7 +188,8 @@ curl -H 'X-Dev-User: {"role":"RECEPTIONIST","personId":2,"branchId":1}' "http://
 
 The frontend sends this header automatically for a developer mock session (`js/core/devSession.js`).
 `middleware/rbac.js` (`requireRole`, branch scope) reads `req.user` and does not change when the real middleware arrives.
-## 6. Modules: packages and PT booking (S3-16)
+
+## 8. Modules: packages and PT booking (S3-16)
 
 | Module | Endpoints (API Contract v1.2) | Notes |
 |---|---|---|
@@ -175,13 +209,16 @@ How booking stays consistent: `BookingService.book()` runs one `SERIALIZABLE` tr
 
 Tests: `npm test` runs `tests/*.test.js` against the database of `.env` (build and seed it first). The PT booking tests create their own work schedules and packages, so they can be run again.
 
-## 7. Troubleshooting
+## 9. Troubleshooting
 
 When the server cannot start it logs `Cannot start server (check .env and that SQL Server is running)` followed by the error `code` and `message`. Common cases:
 
 | Error in the log | Likely cause | Fix |
 |---|---|---|
 | `Invalid environment configuration` + a variable name | `.env` missing, or a value is empty or wrong | Create `.env` (section 1) and fill in the variable shown |
+| `JWT_SECRET: must have at least 32 characters` | `JWT_SECRET` is empty or too short | Generate one (section 1) and put it in `.env` |
+| Every call returns `401 SESSION_REVOKED` after a database rebuild | The token was issued before the rebuild (account data changed) | Log in again |
+| `forgot` returns `503 SERVICE_UNAVAILABLE` | `SMTP_HOST` is set but the mail server cannot be reached or the login is wrong | Check the SMTP settings, or leave `SMTP_HOST` empty in development |
 | `ETIMEOUT` – `Failed to connect to localhost:1433 in 15000ms` | SQL Server service stopped, TCP/IP disabled, wrong port, or firewall | Start the SQL Server service; enable TCP/IP and check the port (database README, 3.2); check `DB_PORT` |
 | `EINSTLOOKUP` – `Port for SQLEXPRESS not found in localhost` | `DB_INSTANCE` is set but the SQL Server Browser service is stopped | Start SQL Server Browser, or give the instance a fixed port and leave `DB_INSTANCE` empty (database README, 3.2) |
 | `ESOCKET` – `Could not connect (sequence)` | Nothing is listening on that host/port (TCP/IP disabled or wrong port) | Same as `ETIMEOUT` |
