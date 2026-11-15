@@ -39,8 +39,8 @@ document.getElementById('c').innerHTML = `
 <div><div class="cap">1 · Package &amp; day</div><div class="phone">${head('Book PT',1)}
  <div class="ph-body">
   <div class="mono" style="margin-bottom:8px">Which package?</div>
-  <div class="opt on"><div class="row between"><b>PT Foundation</b><span class="badge b-ok">Valid</span></div><div class="xs muted" style="margin-top:4px">PT Trần Quốc Bảo · 6 can be booked</div></div>
-  <div class="xs muted" style="margin:-2px 0 4px">Only PT packages that are valid and have sessions left can be chosen.</div>
+  <div class="opt on"><div class="row between"><b>PT Foundation</b><span class="badge b-ok">Valid</span></div><div class="xs muted" style="margin-top:4px">PT Trần Quốc Bảo · 7 sessions left</div></div>
+  <div class="xs muted" style="margin:-2px 0 4px">Only valid PT packages with sessions left can be chosen. Slots come from the PT's work shifts.</div>
   <div class="row between" style="margin:14px 0 8px"><span class="mono">November 2026</span><span class="xs muted">‹ ›</span></div>
   ${calendar()}
   <div class="xs muted" style="margin-top:8px">• days with a booked session</div>
@@ -52,7 +52,7 @@ document.getElementById('c').innerHTML = `
   <div class="mono" style="margin-bottom:8px">Morning</div>
   <div class="tl"><span>06:00 – 07:00</span><span class="xs muted">Free</span></div>
   <div class="tl"><span>07:00 – 08:00</span><span class="xs muted">Free</span></div>
-  <div class="tl off"><span>08:00 – 09:00</span><span class="xs">PT busy</span></div>
+  <div class="tl off"><span>08:00 – 09:00</span><span class="xs">Already booked</span></div>
   <div class="mono" style="margin:12px 0 8px">Evening</div>
   <div class="tl"><span>17:00 – 18:00</span><span class="xs muted">Free</span></div>
   <div class="tl on"><span>18:00 – 19:00</span><span>✓</span></div>
@@ -65,9 +65,7 @@ document.getElementById('c').innerHTML = `
  <div class="ph-body">
   <div class="tile"><div class="row"><div class="avatar">QB</div><div><b>Trần Quốc Bảo</b><div class="xs muted">PT Foundation · Thảo Điền</div></div></div>
    <div style="font-size:18px;font-weight:800;margin-top:12px">Mon 16/11 · 18:00 – 19:00</div></div>
-  <div style="margin-top:10px"><div class="kv"><span class="muted">Can book after this</span><b>5 sessions</b></div><div class="kv"><span class="muted">Session is used when</span><b>PT confirms done</b></div></div>
-  <label class="label" style="margin-top:10px">Note for your PT</label>
-  <div class="input" style="border-radius:12px;height:58px;align-items:flex-start;padding:10px 12px;font-size:12px">Upper body, shoulder still stiff</div>
+  <div style="margin-top:10px"><div class="kv"><span class="muted">Left after booking</span><b>6 sessions</b></div><div class="kv"><span class="muted">Session deducted</span><b>now · returned if cancelled</b></div></div>
   <div class="alert a-info" style="margin-top:10px;padding:10px 12px;font-size:12px">${I('info')}<div>Cancel any time before 18:00 on 16/11. To change the time, cancel and book again.</div></div>
  </div>
  <div class="ph-foot"><button class="btn btn-primary">Confirm booking</button><button class="btn btn-ghost" style="margin-top:4px">Edit</button></div></div></div>

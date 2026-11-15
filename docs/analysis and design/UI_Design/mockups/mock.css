@@ -40,7 +40,7 @@ h3{font-size:var(--text-md);font-weight:var(--weight-bold)}
 table{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
 th{font-family:var(--font-mono);font-size:11px;letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--color-text-muted);font-weight:500;text-align:left;padding:10px 12px;background:var(--color-surface-muted)}
 td{padding:12px;border-top:1px solid var(--color-border)}
-.avatar{width:40px;height:40px;border-radius:50%;background:var(--color-primary-tint);color:var(--color-primary-hover);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--color-primary-tint);color:var(--color-primary);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
 .bar{height:8px;border-radius:99px;background:var(--color-border);overflow:hidden}.bar>i{display:block;height:100%;background:var(--color-primary)}
 .stat{font-size:var(--text-stat);font-weight:var(--weight-black);letter-spacing:var(--tracking-display);line-height:1.2}
 .ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -67,3 +67,14 @@ td{padding:12px;border-top:1px solid var(--color-border)}
 .dot.ok{background:var(--color-success);color:var(--color-on-success)}
 .dot.no{background:var(--color-danger);color:#fff}
 .dot.wait{background:var(--color-surface-muted);color:var(--color-text-subtle);border:1px dashed var(--color-line)}
+
+/* member quick-action tiles: clearly clickable */
+a.qtile{display:block;position:relative;text-decoration:none;color:inherit;background:var(--color-surface);border:1px solid var(--color-primary-tint);border-radius:var(--radius-lg);padding:var(--space-5);box-shadow:var(--shadow-card);cursor:pointer}
+a.qtile .qico{width:44px;height:44px;border-radius:50%;background:var(--color-primary-soft);color:var(--color-primary);display:grid;place-items:center}
+a.qtile .qgo{position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--color-primary);color:#fff;display:grid;place-items:center}
+a.qtile .qgo .ico{width:16px;height:16px;stroke-width:2.2}
+a.qtile .qlabel{font-weight:700;margin-top:12px;color:var(--color-text)}
+a.qtile .qhint{font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px}
+a.qtile.off{background:var(--color-surface-muted);border-color:var(--color-border);box-shadow:none}
+a.qtile.off .qico{background:var(--color-surface);color:var(--color-text-subtle)}
+a.qtile.off .qgo{background:var(--color-border-strong)}

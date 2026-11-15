@@ -10,11 +10,11 @@
 </style></head><body>
 <div class="frame" id="f"></div>
 <script>
-const exp = STATE==='expired';
-const m = exp ? {name:'Trần Bảo Linh',id:'FL-00201',phone:'0908 552 117',tier:'Silver'} : {name:'Nguyễn Minh Anh',id:'FL-00128',phone:'0901 234 128',tier:'Gold'};
+const dis = STATE==='disabled', exp = STATE==='expired' || dis;
+const m = dis ? {name:'Hoàng Gia Bảo',id:'FL-00204',phone:'0977 777 204',tier:'Silver'} : exp ? {name:'Trần Bảo Linh',id:'FL-00201',phone:'0908 552 117',tier:'Silver'} : {name:'Nguyễn Minh Anh',id:'FL-00128',phone:'0901 234 128',tier:'Gold'};
 document.getElementById('f').innerHTML = staffSide('Check-in') + `
 <main class="main">
- <div class="row between"><div><div class="mono">Front desk · Thu 12/11/2026 · 10:15</div><h1 style="margin-top:6px">Member check-in</h1></div>
+ <div class="row between"><div><div class="mono">Front desk · Thu 12/11/2026 · 10:15</div><h1 style="margin-top:6px">Member check-in / check-out</h1></div>
   <button class="btn btn-outline">${I('receipt')}Sell package / new member</button></div>
  <div class="kpis" style="margin-top:var(--space-6)">
   <div class="card"><div class="mono">In the gym now</div><div class="row" style="align-items:baseline;gap:8px"><span class="stat">43</span><span class="muted">/ 80 capacity</span></div><div class="bar" style="margin-top:8px"><i style="width:54%"></i></div></div>
@@ -31,27 +31,27 @@ document.getElementById('f').innerHTML = staffSide('Check-in') + `
 
  <div class="body">
   <div class="card">
-   <div class="row between"><h2>Member</h2>${exp?'<span class="badge b-err">No valid package today</span>':'<span class="badge b-ok">Can check in</span>'}</div>
+   <div class="row between"><h2>Member</h2>${dis?'<span class="badge b-err">Account disabled</span>':exp?'<span class="badge b-err">No valid package today</span>':'<span class="badge b-ok">Can check in</span>'}</div>
    <div class="mem" style="margin-top:14px">
-    <div><div class="photo" style="height:220px">${PHOTO()}</div><div class="xs muted" style="margin-top:6px;text-align:center">Photo on file · compare with the person at the desk</div></div>
+    <div><div class="avatar" style="width:150px;height:150px;font-size:44px;margin:0 auto">${m.name.split(' ').slice(-2).map(x=>x[0]).join('')}</div><div class="xs muted" style="margin-top:10px;text-align:center">Identified by QR code or phone number</div></div>
     <div>
      <div style="font-size:22px;font-weight:800">${m.name}</div>
      <div class="sm muted">${m.id} · ${m.phone}</div>
      <div class="row" style="gap:8px;margin-top:8px"><span class="badge b-info">${m.tier} tier</span><span class="badge">Not in the gym</span></div>
      <div style="margin-top:12px">
-      ${exp?`
-      <div class="sub"><div><b class="sm">GYM All Access · 3 months</b><div class="xs muted">23/07/2026 – 22/10/2026</div></div><span class="badge b-err">Expired</span></div>
-      <div class="sub"><div><b class="sm">PT Starter · 8 sessions</b><div class="xs muted">8 of 8 used · until 30/11/2026</div></div><span class="badge b-err">Out of sessions</span></div>`:`
-      <div class="sub"><div><b class="sm">GYM All Access · 6 months</b><div class="xs muted">All branches · 01/10/2026 – 31/03/2027</div></div><span class="badge b-ok">Valid</span></div>
-      <div class="sub"><div><b class="sm">PT Foundation · 12 sessions</b><div class="xs muted">8 left · PT Trần Quốc Bảo · until 31/12/2026</div></div><span class="badge b-ok">Valid</span></div>`}
+      ${exp&&!dis?`
+      <div class="sub"><div><b class="sm">GYM All Access · 90 days</b><div class="xs muted">25/07/2026 – 22/10/2026</div></div><span class="badge b-err">Expired</span></div>
+      <div class="sub"><div><b class="sm">PT Starter · 8 sessions</b><div class="xs muted">0 left · until 30/11/2026</div></div><span class="badge b-err">Used up</span></div>`:`
+      <div class="sub"><div><b class="sm">GYM All Access · 180 days</b><div class="xs muted">01/10/2026 – 29/03/2027</div></div><span class="badge b-ok">Valid</span></div>
+      <div class="sub"><div><b class="sm">PT Foundation · 12 sessions</b><div class="xs muted">7 left · PT Trần Quốc Bảo · until 30/12/2026</div></div><span class="badge b-ok">Valid</span></div>`}
      </div>
     </div>
    </div>
-   ${exp?`<div class="alert a-err" style="margin-top:16px">${I('x')}<div><b>Check-in refused: no active package valid today</b>The member's packages are expired or used up. Offer a renewal at the counter.</div></div>`:
-     `<div class="alert a-ok" style="margin-top:16px">${I('ok')}<div><b>All checks passed</b>Branch is open · package valid today · no open check-in.</div></div>`}
+   ${dis?`<div class="alert a-err" style="margin-top:16px">${I('x')}<div><b>Check-in refused: account is Disabled</b>The Admin has locked this account. No check-in record is created.</div></div>`:exp?`<div class="alert a-err" style="margin-top:16px">${I('x')}<div><b>Check-in refused: no active package valid today</b>The member's packages are expired, used up or not started. Offer a renewal at the counter.</div></div>`:
+     `<div class="alert a-ok" style="margin-top:16px">${I('ok')}<div><b>All checks passed</b>Branch is open · account Active · package valid today · no open check-in.</div></div>`}
    <div class="row" style="margin-top:16px">
-    ${exp?`<button class="btn btn-lg" disabled style="flex:1">${I('lock')}Check in</button><button class="btn btn-primary btn-lg" style="flex:1">${I('receipt')}Renew at counter</button>`:
-     `<button class="btn btn-primary btn-lg" style="flex:1">${I('login')}Confirm identity &amp; check in</button><button class="btn btn-outline btn-lg">${I('logout')}Check out</button>`}
+    ${dis?`<button class="btn btn-lg" disabled style="flex:1">${I('lock')}Check in (account disabled)</button>`:exp?`<button class="btn btn-lg" disabled style="flex:1">${I('lock')}Check in</button><button class="btn btn-primary btn-lg" style="flex:1">${I('receipt')}Renew at counter</button>`:
+     `<button class="btn btn-primary btn-lg" style="flex:1">${I('login')}Check in</button><button class="btn btn-outline btn-lg">${I('logout')}Check out</button>`}
    </div>
   </div>
 
