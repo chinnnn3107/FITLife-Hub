@@ -47,6 +47,17 @@ async function authenticate(req, _res, next) {
 }
 
 /**
+ * Mounted once in app.js for every /api/v1 route, so that the feature modules (S3-18 and later), which
+ * only call requireRole / requireAuth of middleware/rbac.js, get req.user from the Bearer token.
+ * No Authorization header: the request goes on without req.user (public routes, login, and the
+ * DEV_AUTH header in development); requireRole then answers 401. A bad or revoked token is 401.
+ */
+function attachUser(req, res, next) {
+  if (!req.headers.authorization) return next();
+  return authenticate(req, res, next);
+}
+
+/**
  * RbacMiddleware.requireRole (SAD 4.8): only the listed roles may call the endpoint.
  * Roles use the API values: MEMBER, RECEPTIONIST, PT, BRANCH_MANAGER, ADMIN.
  *   router.get('/employees', authenticate, requireRole('BRANCH_MANAGER', 'ADMIN'), controller.list);
@@ -74,4 +85,4 @@ function assertBranchScope(user, branchId) {
   }
 }
 
-module.exports = { authenticate, requireRole, assertBranchScope };
+module.exports = { authenticate, attachUser, requireRole, assertBranchScope };
