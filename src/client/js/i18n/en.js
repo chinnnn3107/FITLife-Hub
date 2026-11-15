@@ -1,9 +1,11 @@
+import retail from './retail.en.js';
 /**
  * English dictionary. Same keys as vi.js - add every new key to BOTH files.
  * Group keys by where they're used: common / roles / nav / errors / <portal>.<page>.
  * Placeholders use {name}: t('staff.home.greeting', { name: 'Bình' }).
  */
 export default {
+  retail,
   common: {
     close: 'Close',
     cancel: 'Cancel',
@@ -63,6 +65,8 @@ export default {
       membership: 'Membership',
     },
     staff: {
+      inventory: retail.inventory,
+      invoices: retail.invoices,
       home: 'Today',
       checkin: 'Check-in',
       checkout: 'Counter checkout',
@@ -73,6 +77,7 @@ export default {
       earnings: 'Earnings',
     },
     management: {
+      inventory: retail.inventory,
       dashboard: 'Dashboard',
       reports: 'Reports',
       members: 'Members',
