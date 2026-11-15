@@ -29,7 +29,9 @@ app.use(express.json({ limit: '1mb' }));
 
 // Public health check used by Render (API Contract, Table 1): GET /health
 app.use('/health', require('./modules/health/health.routes'));
-// DEV ONLY: req.user from the X-Dev-User header until the JWT AuthMiddleware of S3-15 is merged.
+// req.user from the Bearer token (S3-15). Feature modules then use requireRole of middleware/rbac.js.
+app.use('/api/v1', require('./middleware/auth').attachUser);
+// DEV ONLY: req.user from the X-Dev-User header when no Bearer token is sent (local testing).
 if (env.devAuth) app.use('/api/v1', require('./middleware/devAuth'));
 app.use('/api/v1', apiLimiter, routes);
 app.use('/uploads', (_req,res,next) => { res.set('Cross-Origin-Resource-Policy','cross-origin'); next(); },

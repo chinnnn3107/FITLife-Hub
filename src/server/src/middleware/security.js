@@ -53,4 +53,14 @@ const apiLimiter = rateLimit({
     next(new AppError(429, 'RATE_LIMITED', msg('Quá nhiều yêu cầu, vui lòng thử lại sau.', 'Too many requests, try again later.'))),
 });
 
-module.exports = { corsMiddleware, helmetMiddleware, apiLimiter };
+/** Login and password recovery: 10 requests per minute per IP address (API Contract, Section 2.9). */
+const loginLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, _res, next) =>
+    next(new AppError(429, 'RATE_LIMITED', msg('Thử quá nhiều lần, vui lòng đợi một phút.', 'Too many attempts, wait one minute.'))),
+});
+
+module.exports = { corsMiddleware, helmetMiddleware, apiLimiter, loginLimiter };
