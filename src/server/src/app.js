@@ -8,6 +8,7 @@ const { corsMiddleware, helmetMiddleware, apiLimiter } = require('./middleware/s
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const env = require('./config/env');
 const routes = require('./routes');
+const path = require('node:path');
 
 const app = express();
 app.disable('x-powered-by');
@@ -31,6 +32,10 @@ app.use('/health', require('./modules/health/health.routes'));
 // DEV ONLY: req.user from the X-Dev-User header until the JWT AuthMiddleware of S3-15 is merged.
 if (env.devAuth) app.use('/api/v1', require('./middleware/devAuth'));
 app.use('/api/v1', apiLimiter, routes);
+app.use('/uploads', (_req,res,next) => { res.set('Cross-Origin-Resource-Policy','cross-origin'); next(); },
+  express.static(require('./modules/catalog/images').uploadDir, { dotfiles: 'deny' }));
+// Same-origin UI for local development; production may serve the client separately.
+app.use(express.static(path.resolve(__dirname, '../../client')));
 
 app.use(notFoundHandler);
 app.use(errorHandler);

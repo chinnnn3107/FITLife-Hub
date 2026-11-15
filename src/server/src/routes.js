@@ -2,6 +2,12 @@
 const { Router } = require('express');
 
 const router = Router();
+router.use('/auth', require('./modules/identity/identity.routes'));
+router.use(require('./modules/catalog/catalog.routes'));
+router.use(require('./modules/sales/lookup.routes'));
+router.use(require('./modules/sales/sales.routes'));
+router.use(require('./modules/reporting/reporting.routes'));
+router.use(require('./modules/inventory/inventory.routes'));
 
 // Feature modules, mounted under /api/v1. Register each module's router here, for example:
 // router.use('/auth', require('./modules/identity/identity.routes'));
