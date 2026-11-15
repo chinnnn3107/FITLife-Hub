@@ -22,8 +22,16 @@ const schema = z.object({
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
   DB_POOL_MIN: z.coerce.number().int().min(0).default(0),
 
-  JWT_SECRET: z.string().default(''),
-  JWT_EXPIRES_IN: z.string().default('1h'),
+  // Secret used to sign login tokens (API Contract, Section 3.1). At least 32 characters.
+  JWT_SECRET: z.string().min(32, 'must have at least 32 characters'),
+  // Token life: 8 hours, one working shift (API Contract, Table 8)
+  JWT_EXPIRES_IN: z.string().default('8h'),
+  // Life of the password reset link (UC 2.3)
+  RESET_TOKEN_EXPIRES_IN: z.string().default('30m'),
+  // Web Client address, used to build the reset link sent by email
+  CLIENT_URL: z.string().default('http://localhost:5500'),
+  // bcrypt cost: 10 is the value of the seed hashes
+  BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -52,5 +60,7 @@ module.exports = Object.freeze({
     poolMax: e.DB_POOL_MAX,
     poolMin: e.DB_POOL_MIN,
   },
-  jwt: { secret: e.JWT_SECRET, expiresIn: e.JWT_EXPIRES_IN },
+  jwt: { secret: e.JWT_SECRET, expiresIn: e.JWT_EXPIRES_IN, resetExpiresIn: e.RESET_TOKEN_EXPIRES_IN },
+  clientUrl: e.CLIENT_URL.replace(/\/+$/, ''),
+  bcryptRounds: e.BCRYPT_ROUNDS,
 });
