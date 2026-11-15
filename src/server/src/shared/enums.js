@@ -9,6 +9,7 @@ function makeEnum(pairs) {
   const toDbMap = Object.fromEntries(pairs.map(([db, api]) => [api, db]));
   return Object.freeze({
     apiValues: Object.freeze(pairs.map(([, api]) => api)),
+    values: pairs.map(([, api]) => api),
     toApi: (dbValue) => (dbValue == null ? null : toApiMap[dbValue] ?? null),
     toDb: (apiValue) => (apiValue == null ? null : toDbMap[apiValue] ?? null),
   });
@@ -32,4 +33,24 @@ const EmployeeStatus = makeEnum([
   ['Left', 'LEFT'],
 ]);
 
-module.exports = { Role, AccountStatus, EmployeeStatus };
+
+
+// S3-16 (PT booking) enumerations
+function pair(map) {
+  const reverse = Object.fromEntries(Object.entries(map).map(([api, db]) => [db, api]));
+  return {
+    values: Object.keys(map),
+    toDb: (apiValue) => (apiValue == null ? apiValue : map[apiValue]),
+    toApi: (dbValue) => (dbValue == null ? null : reverse[dbValue] ?? dbValue),
+  };
+}
+
+const PackageType = pair({ GYM: 'Gym', YOGA: 'Yoga', PT: 'PT', SPA: 'Spa' });
+
+const PackageState = pair({ NOT_STARTED: 'NotStarted', VALID: 'Valid', EXPIRED: 'Expired', USED_UP: 'UsedUp' });
+
+const AppointmentStatus = pair({ BOOKED: 'Booked', COMPLETED: 'Completed', CANCELLED: 'Cancelled' });
+
+const CancelledBy = pair({ MEMBER: 'Member', PT: 'PT', RECEPTIONIST: 'Receptionist', SYSTEM: 'System' });
+
+module.exports = { Role, AccountStatus, EmployeeStatus, PackageType, PackageState, AppointmentStatus, CancelledBy };
