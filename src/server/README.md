@@ -56,8 +56,6 @@ Check it works: <http://localhost:3000/health> (public, outside `/api/v1`, used 
 | `DB_ENCRYPT` / `DB_TRUST_SERVER_CERT` | `true` / `true` | `true`/`true` for local SQL Server (self-signed certificate). **When deploying to Azure SQL, set `DB_TRUST_SERVER_CERT=false`** so the server certificate is checked; keep `DB_ENCRYPT=true` |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | `10` / `0` | Connection pool size |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | empty / `1h` | Used by the authentication task |
-| `SCHEDULER_ENABLED` | `true` | Runs the background jobs (section 6.1). Only **one** API instance may run them |
-| `DEV_AUTH` | `false` | **Development only.** Accepts the `X-Dev-User` header instead of a JWT until the authentication task (S3-15) is merged (section 6.3). Refused when `NODE_ENV=production` |
 
 The server validates these at startup and prints which variable is wrong.
 
@@ -67,7 +65,7 @@ The server validates these at startup and prints which variable is wrong.
 src/server/
 ├── package.json
 ├── .env.example
-├── tests/                   unit and API tests per module (empty for now)
+├── tests/                   unit, HTTP and opt-in SQL integration tests
 └── src/
     ├── server.js            Starts the pool and HTTP server, graceful shutdown (Scheduler later)
     ├── app.js               Express app: middleware order, /health, /api/v1, error handlers
@@ -183,3 +181,34 @@ sqlcmd -S "localhost,1433" -U sa -P "<password>" -C -d FITLifeDB -Q "SELECT COUN
 ```
 
 If the first command fails, the problem is the SQL Server settings or the login, not the backend. If only the second fails, the database is missing (it should print `30`).
+
+
+## Retail checkout 
+
+The retail implementation uses API Contract v1.2, with the user-requested VAT extension. Amount before VAT = subtotal - rounded tier discount - additional discount. VAT = round(amount before VAT x 8 / 100). Total = amount before VAT + VAT. Points = floor(total / 100000), for member invoices only. Walk-in buyers have no discounts or points and cannot buy packages.
+
+For an **existing FITLifeDB**, back it up and run these in SSMS in order (no rebuild or reseed):
+
+1. `../database/migrations/07-invoice-vat.sql`
+2. `../database/views/04-derived-views.sql`
+3. `../database/procedures/05-business-procedures.sql`
+
+The migration adds `VatPercent` and `VatAmount` with 0 for existing invoices. Newly created checkout invoices use 8%; the API never accepts a VAT rate from the browser. A new database built by run-all.ps1 already contains these columns. The seed explicitly requests 0% for its historical invoices, keeping its expected balances unchanged. **Do not run run-all.ps1 against data you need to preserve.**
+
+Local workflow:
+
+- `npm install`, configure `.env`, then `npm start`.
+- Open <http://localhost:3000> and use the real login form. Seeded accounts use password `abc123`: Emily Carter (`emily.carter@gmail.com`, Receptionist), Michael Turner (`michael.turner@gmail.com`, Branch Manager), William Hayes (`william.hayes@gmail.com`, Admin). Demo credentials are for development only.
+- Receptionist: `/pages/staff/checkout.html`, `/pages/staff/invoices.html`, `/pages/staff/inventory.html`.
+- Admin/Branch Manager: management catalog, stock, invoices and reports via the menu. Only the Branch Manager changes inventory, following the supplied task/CLD; this intentionally narrows the Admin inventory write permission stated in the older API table.
+- A scanner can enter `FITLIFE:MEMBER:1`, `member:1`, or a numeric Member ID into the lookup field; phone lookup is exact. Camera scanning is not implemented.
+
+POST /invoices requires Idempotency-Key (8–128 letters, digits, underscore or hyphen), expectedTotalAmount and one of memberId / newMember / neither. The server takes employee and branch from the authenticated identity and checks the current database assignment inside the transaction. The same key/body shares an in-flight promise and returns its original result for ten minutes. Keys are in one process’s memory, as allowed by the contract; restart and multi-instance durability are not provided.
+
+Member/Purchased Package integrations are narrow adapters in sales.repository.js and can be replaced when S3-15/S3-16 are integrated. The fallback Member creation uses sp_CreateMember, a random initial password hashed with bcrypt, and the **same transaction** as the sale. The initial password is returned only in the checkout response (and its idempotent replay) for private delivery at the desk. Password changes/recovery are owned by the account module. No email is sent here. sp_CreateInvoice already inserts purchased packages, decrements stock through its line trigger, credits points and upgrades tiers: do not repeat these writes in a second service.
+
+Images: PUT /product-variants/{id}/image and PUT /packages/{id}/image accept multipart field `file`, up to 3 MB, PNG/JPEG/WebP with signature checks. Local files live in ignored `src/server/uploads`. Production must set IMAGE_UPLOAD_DIR to a persistent mounted directory or replace the adapter with cloud object storage; the API refuses ephemeral default storage in production. Existing files are not deleted when an image is replaced.
+
+Revenue includes VAT and uses INVOICE.TotalAmount. Best-seller revenue allocates that final amount across the invoice lines in proportion to their gross prices and assigns rounding remainder to the first line, so the complete item report reconciles with invoice revenue.
+
+Tests: `npm run check`, `npm run test:unit`, `npm run test:api`. For real SQL tests, configure the SQL login and run `$env:SQL_TEST_ENABLED='1'; npm run test:sql` in PowerShell. The SQL test login needs CREATE DATABASE permission; a dedicated disposable database is created and removed by that suite. See tests/README.md for current evidence and limitations.
