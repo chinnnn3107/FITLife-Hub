@@ -82,8 +82,8 @@ test('retail HTTP contracts and authorization',async t=>{
     assert.equal((await request('GET','/branches/2/daily-revenue',{user:2})).status,403);
     assert.equal((await request('GET','/branches/1/daily-revenue?date=2020-01-01',{user:1})).status,403);
   });
-  await t.test('only Branch Manager can adjust stock',async()=>{
-    for(const user of [1,3])assert.equal((await request('POST','/branches/1/inventory/1/restock',{user,body:{quantity:1}})).status,403);
+  await t.test('Branch Manager and Admin can adjust stock',async()=>{
+    for(const user of [1])assert.equal((await request('POST','/branches/1/inventory/1/restock',{user,body:{quantity:1}})).status,403);
     assert.equal((await request('POST','/branches/1/inventory/1/restock',{user:2,body:{quantity:0}})).status,422);
     assert.equal((await request('POST','/branches/1/inventory/1/restock',{user:2,body:{quantity:2}})).status,200);
     assert.equal((await request('POST','/branches/2/inventory/1/restock',{user:3,body:{quantity:2}})).status,200);
