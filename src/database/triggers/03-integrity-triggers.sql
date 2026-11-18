@@ -1,6 +1,6 @@
 ﻿-- =========================================================================
 -- FITLife | triggers/03-integrity-triggers.sql
--- Rang buoc "Trigger / transaction" cua Table 22 (Conceptual and Logical Design v1.0)
+-- Rang buoc "Trigger / transaction" cua Table 26 (Conceptual and Logical Design v1.2)
 -- ma CHECK/UNIQUE/FK khong lam duoc. Chay SAU schema/02. Chay lai nhieu lan duoc (CREATE OR ALTER).
 --
 -- Ma loi THROW 50001-50099; backend (src/server/src/shared/dbErrors.js) doi thanh 409 BUSINESS_RULE_VIOLATION.
@@ -8,24 +8,34 @@
 --
 -- Bang ma loi:
 --  50001 tai khoan hoi vien sai Role / dong thoi thuoc nhan vien     50002 doi Role tai khoan cua hoi vien
---  50003 tai khoan nhan vien da nghi phai Disabled                    50004 tai khoan nhan vien sai Role / thuoc hoi vien
---  50005 nhan vien da nghi khong nhan phan cong / lich / goi moi
+--  50003 tai khoan nhan vien da nghi phai Disabled                    50004 tai khoan nhan vien thuoc hoi vien
+--  50005 nhan vien da nghi khong nhan phan cong / lich moi            50006 Role tai khoan nhan vien <> EMPLOYEE.Role
 --  50010 chi nhanh co 2 BranchManager                                 50011 phan cong chong lan
 --  50020 ca da dung khong sua duoc  50021 ca chong lan  50022 moc gio ca khong trung moc khung gio
 --  50023 khung gio da dung khong sua duoc  50024 khung gio chong lan
 --  50030 ngay lam ngoai phan cong  50031 ca ngoai gio mo cua  50032 lich da huy la cuoi
---  50033 doi nhan vien / ngay / ca cua lich con lich hen Booked
---  50040 lich hen moi phai Booked  50041 lich lam khong thuoc PT cua goi  50042 lich lam khong Scheduled
+--  50033 doi nhan vien / ngay / ca cua lich con lich hen Booked     50034 Instructor khong co lich lam
+--  50040 lich hen moi phai Booked  50041 khong phai goi PT / lich lam cua PT dang lam  50042 lich lam khong Scheduled
 --  50043 khung gio ngoai ca  50044 ngay ngoai han goi  50045 het buoi  50046 khong doi goi/lich/khung gio
---  50047 Completed / Cancelled la cuoi  50048 danh gia chi 1 lan
---  50050 goi tren hoa don khong co hoi vien  50051 TrainerID/RemainingSessions sai loai goi
---  50052 RemainingSessions luc mua <> TotalSessions  50053 PT khong hop le  50054 StartDate truoc ngay hoa don
---  50055 goi da mua khong sua cot snapshot  50056 goi khong ban / sai gia  50057 con lich hen Booked voi PT cu
+--  50047 Completed / Cancelled / NoShow la cuoi (ca Note)  50048 danh gia chi 1 lan
+--  50049 vuot 3 buoi / tuan hoac 1 buoi / ngay cua goi (tinh ca yeu cau Pending)
+--  50050 goi tren hoa don khong co hoi vien  50051 RemainingSessions / PlanURL sai loai goi
+--  50052 RemainingSessions luc mua <> TotalSessions  50055 goi da mua chi sua RemainingSessions va PlanURL
+--  50056 goi khong ban / sai gia  50057 buoi Spa da dung khong tra lai
 --  50060 hoa don / dong hoa don khong sua, xoa  50061 nguoi lap hoa don sai  50062 sai TierDiscountPercent
 --  50063 bien the khong ban / sai gia  50064 chi nhanh khong co hang / khong du hang
 --  50070 tai khoan hoi vien bi khoa  50071 check-in ngoai gio mo cua  50072 khong co goi con han
 --  50073 check-in chi duoc ghi CheckOutTime 1 lan
 --  50080 goi da ban khong doi DurationDays / TotalSessions / PackageType
+--  50081 chua co giao an: toi da 1 lich hen Booked  50082 buoi danh gia khong hoan thanh duoc khi chua co PlanURL
+--  50083 hoi vien trung lich (PT / buoi nhom) cung ngay + khung gio
+--  50085 yeu cau dat PT: goi PT khong con han / het buoi  50086 yeu cau moi phai Pending, Closed la cuoi, khong doi khoa
+--  50087 buoi nhom: Instructor khong hop le / khong co phan cong  50088 khung gio ngoai gio mo cua
+--  50089 Capacity > MaxCapacity hoac < so dang ky  50090 buoi moi phai Scheduled, Cancelled / Completed la cuoi
+--  50091 Instructor con buoi nhom Scheduled tu ngay nghi / dieu chuyen
+--  50092 goi khong phai GroupClass / khong con han ngay buoi  50093 tai khoan hoi vien bi khoa
+--  50094 buoi nhom khong Scheduled  50095 buoi nhom da du cho
+--  50096 chi so co the: khong doi hoi vien / ngay do, khong xoa
 -- =========================================================================
 USE FITLifeDB;
 GO
@@ -58,9 +68,9 @@ BEGIN
 END;
 GO
 
--- Nhan vien: Role tai khoan = Role nhan vien, khong thuoc hoi vien (ACC-02, ACC-03);
--- nhan vien Left thi tai khoan Disabled (EMP-04); toi da 1 BranchManager / chi nhanh (BRA-03).
--- Doi Role: service cap nhat ACCOUNT.Role truoc, roi EMPLOYEE.Role, trong cung transaction.
+-- Nhan vien: tai khoan khong thuoc hoi vien (ACC-02); ACCOUNT.Role duoc dong bo theo EMPLOYEE.Role trong
+-- cung transaction (ACC-03); nhan vien Left thi tai khoan Disabled (EMP-04); toi da 1 BranchManager / chi nhanh
+-- (BRA-03); Instructor chi nghi duoc khi khong con buoi nhom Scheduled tu TerminationDate (GRP-06, EMP-04).
 CREATE OR ALTER TRIGGER dbo.TR_Employee_Rules ON dbo.EMPLOYEE
 AFTER INSERT, UPDATE AS
 BEGIN
@@ -68,12 +78,23 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;
 
     IF EXISTS (
-        SELECT 1
-        FROM inserted i
-        JOIN dbo.ACCOUNT a ON a.AccountID = i.AccountID
-        WHERE a.Role <> i.Role
-           OR EXISTS (SELECT 1 FROM dbo.MEMBER m WHERE m.AccountID = i.AccountID))
-        THROW 50004, 'The account Role must match the employee Role and the account must not belong to a member (ACC-02).', 1;
+        SELECT 1 FROM inserted i
+        WHERE EXISTS (SELECT 1 FROM dbo.MEMBER m WHERE m.AccountID = i.AccountID))
+        THROW 50004, 'The account of an employee must not belong to a member (ACC-02).', 1;
+
+    -- Dong bo Role (ACC-03): doi EMPLOYEE.Role thi ACCOUNT.Role doi theo
+    UPDATE a SET Role = i.Role
+    FROM dbo.ACCOUNT a JOIN inserted i ON i.AccountID = a.AccountID
+    WHERE a.Role <> i.Role;
+
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        LEFT JOIN deleted d ON d.EmployeeID = i.EmployeeID
+        WHERE i.Status = 'Left' AND ISNULL(d.Status, '') <> 'Left'
+          AND EXISTS (SELECT 1 FROM dbo.GROUP_SESSION gs
+                      WHERE gs.EmployeeID = i.EmployeeID AND gs.Status = 'Scheduled'
+                        AND gs.SessionDate >= i.TerminationDate))
+        THROW 50091, 'Give the Scheduled group sessions of the instructor to another instructor or cancel them first (GRP-06, EMP-04).', 1;
 
     IF EXISTS (
         SELECT 1
@@ -96,8 +117,8 @@ BEGIN
 END;
 GO
 
--- Tai khoan: Role cua tai khoan hoi vien khong doi (ACC-02); tai khoan nhan vien da nghi
--- khong mo khoa duoc (ACC-08, EMP-04)
+-- Tai khoan: Role cua tai khoan hoi vien khong doi (ACC-02); Role tai khoan nhan vien = EMPLOYEE.Role (ACC-03);
+-- tai khoan nhan vien da nghi khong mo khoa duoc (ACC-08, EMP-04)
 CREATE OR ALTER TRIGGER dbo.TR_Account_Guard ON dbo.ACCOUNT
 AFTER UPDATE AS
 BEGIN
@@ -109,6 +130,12 @@ BEGIN
         JOIN dbo.MEMBER m ON m.AccountID = i.AccountID
         WHERE i.Role <> 'Member')
         THROW 50002, 'The Role of a member account must stay Member (ACC-02).', 1;
+
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN dbo.EMPLOYEE e ON e.AccountID = i.AccountID
+        WHERE i.Role <> e.Role)
+        THROW 50006, 'The Role of an employee account is a copy of EMPLOYEE.Role; change EMPLOYEE.Role instead (ACC-03).', 1;
 
     IF EXISTS (
         SELECT 1 FROM inserted i
@@ -143,6 +170,16 @@ BEGIN
         WHERE i.StartDate < ISNULL(o.EndDate, '9999-12-31')
           AND o.StartDate < ISNULL(i.EndDate, '9999-12-31'))
         THROW 50011, 'Branch assignments of one employee must not overlap (ASG-01).', 1;
+
+    -- Dong phan cong ngay D (dieu chuyen / nghi viec): Instructor khong con buoi nhom Scheduled tu D (GRP-06, ASG-04)
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN deleted d ON d.BranchAssignmentID = i.BranchAssignmentID
+        WHERE i.EndDate IS NOT NULL AND (d.EndDate IS NULL OR i.EndDate < d.EndDate)
+          AND EXISTS (SELECT 1 FROM dbo.GROUP_SESSION gs
+                      WHERE gs.EmployeeID = i.EmployeeID AND gs.Status = 'Scheduled'
+                        AND gs.SessionDate >= i.EndDate))
+        THROW 50091, 'Give the Scheduled group sessions of the instructor to another instructor or cancel them first (GRP-06, ASG-04).', 1;
 
     -- Toi da 1 BranchManager dang lam co phan cong mo / chi nhanh (BRA-03)
     IF EXISTS (
@@ -198,8 +235,10 @@ BEGIN
         SELECT 1 FROM deleted d
         JOIN inserted i ON i.TimeSlotID = d.TimeSlotID
         WHERE (i.StartTime <> d.StartTime OR i.EndTime <> d.EndTime)
-          AND EXISTS (SELECT 1 FROM dbo.PT_APPOINTMENT a WHERE a.TimeSlotID = d.TimeSlotID))
-        THROW 50023, 'A time slot used by a PT appointment cannot be edited (OCC-01).', 1;
+          AND (EXISTS (SELECT 1 FROM dbo.PT_APPOINTMENT a  WHERE a.TimeSlotID = d.TimeSlotID)
+            OR EXISTS (SELECT 1 FROM dbo.GROUP_SESSION g   WHERE g.TimeSlotID = d.TimeSlotID)
+            OR EXISTS (SELECT 1 FROM dbo.BOOKING_REQUEST r WHERE r.TimeSlotID = d.TimeSlotID)))
+        THROW 50023, 'A time slot used by a PT appointment, group session or booking request cannot be edited (OCC-01, GRP-12).', 1;
 
     IF EXISTS (
         SELECT 1 FROM inserted i
@@ -249,6 +288,13 @@ BEGIN
         WHERE c.IsNew = 1 AND (e.Status = 'Left' OR i.Status <> 'Scheduled'))
         THROW 50005, 'Work schedules are created with Status = Scheduled, and only for employees who are working (EMP-05).', 1;
 
+    IF EXISTS (
+        SELECT 1 FROM @changed c
+        JOIN inserted i     ON i.WorkScheduleID = c.WorkScheduleID
+        JOIN dbo.EMPLOYEE e ON e.EmployeeID = i.EmployeeID
+        WHERE e.Role = 'Instructor')
+        THROW 50034, 'Instructors have no work schedules; they work when group sessions are assigned to them (GRP-03).', 1;
+
     -- WorkDate nam trong mot phan cong cua nhan vien (ASG-03)
     IF EXISTS (
         SELECT 1 FROM @changed c
@@ -284,7 +330,7 @@ END;
 GO
 
 -- =========================================================================
--- 5. GOI TAP, GOI DA MUA (PKG-03..07, PRC-02, PRC-03, PT-10, INV-03)
+-- 5. GOI TAP, GOI DA MUA (PKG-03..PKG-05, PKG-08, PLN-01, PRC-02, PRC-03, INV-03)
 -- =========================================================================
 
 -- DurationDays, TotalSessions (va PackageType) khong doi sau khi goi da ban (PKG-03)
@@ -309,12 +355,11 @@ BEGIN
     SET NOCOUNT ON;
     IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;
 
-    -- Cot snapshot / khoa khong doi (INV-03). Chi TrainerID (PT-10) va RemainingSessions (PKG-05) duoc cap nhat.
+    -- Sau khi ban chi RemainingSessions (PKG-05) va PlanURL (PLN-04) duoc cap nhat (INV-03)
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN deleted d ON d.PurchasedPackageID = i.PurchasedPackageID
-        WHERE i.InvoiceID <> d.InvoiceID OR i.PackageID <> d.PackageID
-           OR i.PricePaid <> d.PricePaid OR i.StartDate <> d.StartDate)
-        THROW 50055, 'InvoiceID, PackageID, PricePaid and StartDate of a purchased package never change (INV-03).', 1;
+        WHERE i.InvoiceID <> d.InvoiceID OR i.PackageID <> d.PackageID OR i.PricePaid <> d.PricePaid)
+        THROW 50055, 'Only RemainingSessions and PlanURL of a purchased package change after the sale (INV-03).', 1;
 
     -- Hoa don co goi phai co hoi vien (PKG-04, INV-06)
     IF EXISTS (
@@ -322,28 +367,21 @@ BEGIN
         WHERE v.MemberID IS NULL)
         THROW 50050, 'An invoice that sells a package must have a member; walk-in customers cannot buy packages (PKG-04, INV-06).', 1;
 
-    -- TrainerID va RemainingSessions chi (va bat buoc) cho goi PT; RemainingSessions <= TotalSessions (PKG-05, PKG-07)
+    -- RemainingSessions bat buoc dung cho goi PT va Spa, <= TotalSessions; PlanURL chi cho goi PT (PKG-05, PLN-01)
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.PACKAGE p ON p.PackageID = i.PackageID
         WHERE NOT (
-              (p.PackageType = 'PT'  AND i.TrainerID IS NOT NULL AND i.RemainingSessions IS NOT NULL
-                                     AND i.RemainingSessions <= p.TotalSessions)
-           OR (p.PackageType <> 'PT' AND i.TrainerID IS NULL AND i.RemainingSessions IS NULL)))
-        THROW 50051, 'TrainerID and RemainingSessions are required for PT packages (RemainingSessions <= TotalSessions) and empty for other packages (PKG-05, PKG-07).', 1;
+              (p.PackageType IN ('PT','Spa') AND i.RemainingSessions IS NOT NULL AND i.RemainingSessions <= p.TotalSessions)
+           OR (p.PackageType NOT IN ('PT','Spa') AND i.RemainingSessions IS NULL))
+           OR (p.PackageType <> 'PT' AND i.PlanURL IS NOT NULL))
+        THROW 50051, 'RemainingSessions is required for PT and Spa packages (<= TotalSessions) and empty otherwise; PlanURL is only for PT packages (PKG-05, PLN-01).', 1;
 
-    -- Luc mua: RemainingSessions = TotalSessions (PKG-05), StartDate >= ngay hoa don (PKG-04),
-    -- goi dang ban va PricePaid = gia hien tai (PRC-02, PRC-03)
+    -- Luc mua: RemainingSessions = TotalSessions (PKG-05), goi dang ban va PricePaid = gia hien tai (PRC-02, PRC-03)
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.PACKAGE p ON p.PackageID = i.PackageID
         WHERE NOT EXISTS (SELECT 1 FROM deleted d WHERE d.PurchasedPackageID = i.PurchasedPackageID)
-          AND p.PackageType = 'PT' AND i.RemainingSessions <> p.TotalSessions)
-        THROW 50052, 'RemainingSessions is set to TotalSessions when a PT package is bought (PKG-05).', 1;
-
-    IF EXISTS (
-        SELECT 1 FROM inserted i JOIN dbo.INVOICE v ON v.InvoiceID = i.InvoiceID
-        WHERE NOT EXISTS (SELECT 1 FROM deleted d WHERE d.PurchasedPackageID = i.PurchasedPackageID)
-          AND i.StartDate < CAST(v.IssuedAt AS DATE))
-        THROW 50054, 'StartDate of a purchased package is on or after the invoice date (PKG-04).', 1;
+          AND p.PackageType IN ('PT','Spa') AND i.RemainingSessions <> p.TotalSessions)
+        THROW 50052, 'RemainingSessions is set to TotalSessions when a PT or Spa package is bought (PKG-05).', 1;
 
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.PACKAGE p ON p.PackageID = i.PackageID
@@ -351,32 +389,22 @@ BEGIN
           AND (p.IsOnSale = 0 OR i.PricePaid <> p.Price))
         THROW 50056, 'Only packages that are on sale can be sold, and PricePaid is the current package price (PRC-02, PRC-03).', 1;
 
-    -- PT duoc gan (luc mua hoac khi doi PT): Role = PT, dang lam (PKG-07, EMP-05)
+    -- Buoi Spa chi giam, khong bao gio tra lai (PKG-05, PKG-08)
     IF EXISTS (
         SELECT 1 FROM inserted i
-        LEFT JOIN deleted d ON d.PurchasedPackageID = i.PurchasedPackageID
-        JOIN dbo.EMPLOYEE e ON e.EmployeeID = i.TrainerID
-        WHERE (d.PurchasedPackageID IS NULL OR ISNULL(d.TrainerID, -1) <> i.TrainerID)
-          AND (e.Role <> 'PT' OR e.Status <> 'Working'))
-        THROW 50053, 'The assigned trainer must have Role = PT and Status = Working (PKG-07, EMP-05).', 1;
-
-    -- Doi PT: lich hen Booked voi PT cu phai duoc huy truoc (PT-10)
-    IF EXISTS (
-        SELECT 1 FROM inserted i
-        JOIN deleted d ON d.PurchasedPackageID = i.PurchasedPackageID
-        JOIN dbo.PT_APPOINTMENT a ON a.PurchasedPackageID = i.PurchasedPackageID AND a.Status = 'Booked'
-        JOIN dbo.WORK_SCHEDULE ws ON ws.WorkScheduleID = a.WorkScheduleID
-        WHERE ISNULL(d.TrainerID, -1) <> ISNULL(i.TrainerID, -1)
-          AND ws.EmployeeID <> i.TrainerID)
-        THROW 50057, 'Cancel the Booked appointments with the old PT before changing the PT of a package (PT-10).', 1;
+        JOIN deleted d     ON d.PurchasedPackageID = i.PurchasedPackageID
+        JOIN dbo.PACKAGE p ON p.PackageID = i.PackageID
+        WHERE p.PackageType = 'Spa' AND i.RemainingSessions > d.RemainingSessions)
+        THROW 50057, 'A used Spa session is never returned (PKG-08).', 1;
 END;
 GO
 
 -- =========================================================================
--- 6. LICH HEN PT (PT-02..PT-07, PT-09, PKG-05)
+-- 6. LICH HEN PT (PT-01..PT-07, PT-09, PKG-05, PLN-02, PLN-03, REQ-03)
 --    Trigger nay cung cap nhat PURCHASED_PACKAGE.RemainingSessions bang conditional update:
---      them lich hen (Booked)  -> -1 ;  Booked -> Cancelled -> +1 ;  Booked -> Completed -> 0.
---    Cac rang buoc phu thuoc gio hien tai (chua bat dau, da ket thuc, ai duoc huy) nam o procedures/.
+--      them lich hen (Booked) -> -1 ;  Booked -> Cancelled -> +1 ;  Booked -> Completed / NoShow -> 0.
+--    Tuan = thu Hai..Chu nhat: DATEDIFF(DAY, 0, d) / 7 (1900-01-01 la thu Hai, khong phu thuoc DATEFIRST).
+--    Cac rang buoc phu thuoc gio hien tai (chua bat dau, da ket thuc, ai duoc huy / NoShow) nam o procedures/.
 -- =========================================================================
 CREATE OR ALTER TRIGGER dbo.TR_PTAppointment_Rules ON dbo.PT_APPOINTMENT
 AFTER INSERT, UPDATE AS
@@ -393,15 +421,16 @@ BEGIN
     IF EXISTS (SELECT 1 FROM inserted i JOIN @new n ON n.AppointmentID = i.AppointmentID WHERE i.Status <> 'Booked')
         THROW 50040, 'A PT appointment is created with Status = Booked (PT-05).', 1;
 
-    -- Goi PT va lich lam thuoc PT duoc gan cho goi (PT-02)
+    -- Goi PT; lich lam cua bat ky PT dang lam (PT-01, PT-02, EMP-05)
     IF EXISTS (
         SELECT 1 FROM inserted i
         JOIN @new n ON n.AppointmentID = i.AppointmentID
         JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = i.PurchasedPackageID
         JOIN dbo.PACKAGE p            ON p.PackageID = pp.PackageID
         JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = i.WorkScheduleID
-        WHERE p.PackageType <> 'PT' OR ws.EmployeeID <> pp.TrainerID)
-        THROW 50041, 'A PT appointment uses a PT package and a work schedule of the PT assigned to that package (PT-02).', 1;
+        JOIN dbo.EMPLOYEE e           ON e.EmployeeID = ws.EmployeeID
+        WHERE p.PackageType <> 'PT' OR e.Role <> 'PT' OR e.Status <> 'Working')
+        THROW 50041, 'A PT appointment uses a PT package and a work schedule of a working PT (PT-01, PT-02).', 1;
 
     IF EXISTS (
         SELECT 1 FROM inserted i
@@ -419,16 +448,57 @@ BEGIN
         WHERE t.StartTime < s.StartTime OR t.EndTime > s.EndTime)
         THROW 50043, 'The time slot must lie within the shift of the work schedule (PT-02).', 1;
 
-    -- WorkDate trong han goi: StartDate <= WorkDate <= StartDate + DurationDays - 1 (PT-02, PKG-06)
+    -- WorkDate trong han goi: [StartDate] = ngay hoa don <= WorkDate <= [StartDate] + DurationDays - 1 (PKG-04, PKG-06)
     IF EXISTS (
         SELECT 1 FROM inserted i
         JOIN @new n ON n.AppointmentID = i.AppointmentID
         JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = i.WorkScheduleID
         JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = i.PurchasedPackageID
+        JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
         JOIN dbo.PACKAGE p            ON p.PackageID = pp.PackageID
-        WHERE ws.WorkDate < pp.StartDate
-           OR ws.WorkDate > DATEADD(DAY, p.DurationDays - 1, pp.StartDate))
+        WHERE ws.WorkDate < CAST(v.IssuedAt AS DATE)
+           OR ws.WorkDate > DATEADD(DAY, p.DurationDays - 1, CAST(v.IssuedAt AS DATE)))
         THROW 50044, 'The work date must lie within the validity of the package (PT-02).', 1;
+
+    -- Gioi han cua goi: lich hen chua huy + yeu cau Pending <= 3 / tuan va <= 1 / ngay (PT-02, REQ-03)
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN @new n ON n.AppointmentID = i.AppointmentID
+        JOIN dbo.WORK_SCHEDULE ws ON ws.WorkScheduleID = i.WorkScheduleID
+        CROSS APPLY (
+            SELECT SUM(x.SameDay) AS DayCount, COUNT(*) AS WeekCount
+            FROM (SELECT w2.WorkDate AS d, CASE WHEN w2.WorkDate = ws.WorkDate THEN 1 ELSE 0 END AS SameDay
+                  FROM dbo.PT_APPOINTMENT a2 JOIN dbo.WORK_SCHEDULE w2 ON w2.WorkScheduleID = a2.WorkScheduleID
+                  WHERE a2.PurchasedPackageID = i.PurchasedPackageID AND a2.Status <> 'Cancelled'
+                  UNION ALL
+                  SELECT r.RequestedDate, CASE WHEN r.RequestedDate = ws.WorkDate THEN 1 ELSE 0 END
+                  FROM dbo.BOOKING_REQUEST r
+                  WHERE r.PurchasedPackageID = i.PurchasedPackageID AND r.Status = 'Pending') x
+            WHERE DATEDIFF(DAY, 0, x.d) / 7 = DATEDIFF(DAY, 0, ws.WorkDate) / 7
+        ) c
+        WHERE c.WeekCount > 3 OR c.DayCount > 1)
+        THROW 50049, 'A package has at most 3 sessions per week and 1 per day, Pending booking requests included (PT-02, REQ-03).', 1;
+
+    -- Chua co giao an: goi chi giu toi da 1 lich hen Booked (buoi danh gia) (PLN-02)
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN @new n ON n.AppointmentID = i.AppointmentID
+        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = i.PurchasedPackageID
+        WHERE pp.PlanURL IS NULL
+          AND (SELECT COUNT(*) FROM dbo.PT_APPOINTMENT a2
+               WHERE a2.PurchasedPackageID = i.PurchasedPackageID AND a2.Status = 'Booked') > 1)
+        THROW 50081, 'While the package has no training plan it can hold only one Booked appointment (PLN-02).', 1;
+
+    -- Hoi vien khong co buoi nhom Registered cung ngay + khung gio (PT-03, GRP-10)
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN @new n ON n.AppointmentID = i.AppointmentID
+        JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = i.WorkScheduleID
+        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = i.PurchasedPackageID
+        JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+        JOIN dbo.vw_Member_GroupSlot g WITH (NOEXPAND)
+          ON g.MemberID = v.MemberID AND g.SessionDate = ws.WorkDate AND g.TimeSlotID = i.TimeSlotID)
+        THROW 50083, 'The member already has another activity on this date and time slot (PT-03, GRP-10).', 1;
 
     -- ---- Cap nhat ----
     IF EXISTS (
@@ -437,21 +507,31 @@ BEGIN
            OR i.TimeSlotID <> d.TimeSlotID)
         THROW 50046, 'The package, work schedule and time slot of an appointment cannot change; cancel and book again (PT-05).', 1;
 
+    -- Completed, Cancelled, NoShow la cuoi; Note khong sua sau khi hoan thanh (PT-05, PT-07). Rating xem 50048.
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN deleted d ON d.AppointmentID = i.AppointmentID
-        WHERE d.Status IN ('Completed','Cancelled')
+        WHERE d.Status IN ('Completed','Cancelled','NoShow')
           AND (i.Status <> d.Status
             OR ISNULL(i.CommissionAmount, -1) <> ISNULL(d.CommissionAmount, -1)
             OR ISNULL(i.CancelledBy, '') <> ISNULL(d.CancelledBy, '')
-            OR ISNULL(i.CancelledAt, '19000101') <> ISNULL(d.CancelledAt, '19000101')))
-        THROW 50047, 'Completed and Cancelled appointments are final (PT-05).', 1;
+            OR ISNULL(i.CancelledAt, '19000101') <> ISNULL(d.CancelledAt, '19000101')
+            OR ISNULL(i.Note, N'') <> ISNULL(d.Note, N'')))
+        THROW 50047, 'Completed, Cancelled and NoShow appointments are final, and the Note cannot be changed (PT-05, PT-07).', 1;
 
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN deleted d ON d.AppointmentID = i.AppointmentID
         WHERE d.Rating IS NOT NULL AND (i.Rating IS NULL OR i.Rating <> d.Rating))
         THROW 50048, 'A completed appointment can be rated at most once (PT-09).', 1;
 
-    -- ---- So buoi con lai (PKG-05): conditional update, khong bao gio am ----
+    -- Buoi danh gia khong hoan thanh duoc khi chua co giao an (PLN-03)
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN deleted d ON d.AppointmentID = i.AppointmentID
+        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = i.PurchasedPackageID
+        WHERE d.Status = 'Booked' AND i.Status = 'Completed' AND pp.PlanURL IS NULL)
+        THROW 50082, 'Upload the training plan (PlanURL) when completing the assessment session (PLN-03).', 1;
+
+    -- ---- So buoi con lai (PKG-05): conditional update, khong bao gio am; NoShow mat buoi (PT-06) ----
     DECLARE @delta TABLE (PurchasedPackageID INT PRIMARY KEY, Delta INT NOT NULL);
     INSERT INTO @delta (PurchasedPackageID, Delta)
     SELECT i.PurchasedPackageID,
@@ -476,6 +556,212 @@ BEGIN
         IF @@ROWCOUNT <> @expected
             THROW 50045, 'The package has no remaining sessions (PT-02, PKG-05).', 1;
     END
+END;
+GO
+
+-- =========================================================================
+-- 6b. YEU CAU DAT PT (REQ-02..REQ-04, REQ-06)
+--     "Khong con PT trong" (REQ-01) va "khung gio chua bat dau" (REQ-02): sp_CreateBookingRequest.
+-- =========================================================================
+CREATE OR ALTER TRIGGER dbo.TR_BookingRequest_Rules ON dbo.BOOKING_REQUEST
+AFTER INSERT, UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;
+
+    IF EXISTS (
+        SELECT 1 FROM inserted i JOIN deleted d ON d.RequestID = i.RequestID
+        WHERE i.PurchasedPackageID <> d.PurchasedPackageID OR i.TimeSlotID <> d.TimeSlotID
+           OR ISNULL(i.BranchID, -1) <> ISNULL(d.BranchID, -1) OR i.RequestedDate <> d.RequestedDate
+           OR i.CreatedAt <> d.CreatedAt OR (d.Status = 'Closed' AND i.Status <> 'Closed'))
+        THROW 50086, 'A booking request is created Pending, only its Status can change and Closed is final (REQ-06).', 1;
+
+    DECLARE @new TABLE (RequestID INT PRIMARY KEY);
+    INSERT INTO @new (RequestID)
+    SELECT i.RequestID FROM inserted i
+    WHERE NOT EXISTS (SELECT 1 FROM deleted d WHERE d.RequestID = i.RequestID);
+    IF NOT EXISTS (SELECT 1 FROM @new) RETURN;
+
+    IF EXISTS (SELECT 1 FROM inserted i JOIN @new n ON n.RequestID = i.RequestID WHERE i.Status <> 'Pending')
+        THROW 50086, 'A booking request is created Pending, only its Status can change and Closed is final (REQ-06).', 1;
+
+    -- Goi PT con han vao RequestedDate va con buoi (REQ-02)
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN @new n ON n.RequestID = i.RequestID
+        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = i.PurchasedPackageID
+        JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+        JOIN dbo.PACKAGE p            ON p.PackageID = pp.PackageID
+        WHERE p.PackageType <> 'PT' OR pp.RemainingSessions <= 0
+           OR i.RequestedDate < CAST(v.IssuedAt AS DATE)
+           OR i.RequestedDate > DATEADD(DAY, p.DurationDays - 1, CAST(v.IssuedAt AS DATE)))
+        THROW 50085, 'A booking request needs a PT package that is valid on RequestedDate and has remaining sessions (REQ-02).', 1;
+
+    -- Gioi han tuan / ngay giong dat lich (REQ-03)
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN @new n ON n.RequestID = i.RequestID
+        CROSS APPLY (
+            SELECT SUM(x.SameDay) AS DayCount, COUNT(*) AS WeekCount
+            FROM (SELECT w2.WorkDate AS d, CASE WHEN w2.WorkDate = i.RequestedDate THEN 1 ELSE 0 END AS SameDay
+                  FROM dbo.PT_APPOINTMENT a2 JOIN dbo.WORK_SCHEDULE w2 ON w2.WorkScheduleID = a2.WorkScheduleID
+                  WHERE a2.PurchasedPackageID = i.PurchasedPackageID AND a2.Status <> 'Cancelled'
+                  UNION ALL
+                  SELECT r.RequestedDate, CASE WHEN r.RequestedDate = i.RequestedDate THEN 1 ELSE 0 END
+                  FROM dbo.BOOKING_REQUEST r
+                  WHERE r.PurchasedPackageID = i.PurchasedPackageID AND r.Status = 'Pending') x
+            WHERE DATEDIFF(DAY, 0, x.d) / 7 = DATEDIFF(DAY, 0, i.RequestedDate) / 7
+        ) c
+        WHERE c.WeekCount > 3 OR c.DayCount > 1)
+        THROW 50049, 'A package has at most 3 sessions per week and 1 per day, Pending booking requests included (PT-02, REQ-03).', 1;
+END;
+GO
+
+-- =========================================================================
+-- 6c. BUOI NHOM, DANG KY BUOI NHOM (GRP-03..GRP-10)
+--     "Chua bat dau" (GRP-08, GRP-11) va "sau khi ket thuc" (GRP-07): procedures/.
+-- =========================================================================
+CREATE OR ALTER TRIGGER dbo.TR_GroupSession_Rules ON dbo.GROUP_SESSION
+AFTER INSERT, UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;
+
+    IF EXISTS (SELECT 1 FROM inserted i
+               WHERE NOT EXISTS (SELECT 1 FROM deleted d WHERE d.GroupSessionID = i.GroupSessionID)
+                 AND i.Status <> 'Scheduled')
+        THROW 50090, 'A group session is created Scheduled; Cancelled and Completed are final (GRP-06).', 1;
+
+    IF EXISTS (
+        SELECT 1 FROM inserted i JOIN deleted d ON d.GroupSessionID = i.GroupSessionID
+        WHERE d.Status IN ('Cancelled','Completed')
+          AND (i.Status <> d.Status OR i.EmployeeID <> d.EmployeeID OR i.SessionDate <> d.SessionDate
+            OR i.TimeSlotID <> d.TimeSlotID OR i.GroupClassID <> d.GroupClassID OR i.Capacity <> d.Capacity))
+        THROW 50090, 'A group session is created Scheduled; Cancelled and Completed are final (GRP-06).', 1;
+
+    -- Dong moi hoac doi Instructor / ngay / khung gio / suc chua
+    DECLARE @changed TABLE (GroupSessionID INT PRIMARY KEY);
+    INSERT INTO @changed (GroupSessionID)
+    SELECT i.GroupSessionID FROM inserted i
+    LEFT JOIN deleted d ON d.GroupSessionID = i.GroupSessionID
+    WHERE d.GroupSessionID IS NULL OR i.EmployeeID <> d.EmployeeID OR i.SessionDate <> d.SessionDate
+       OR i.TimeSlotID <> d.TimeSlotID OR i.Capacity <> d.Capacity;
+
+    -- Instructor dang lam, co phan cong phu SessionDate (GRP-03, EMP-05)
+    IF EXISTS (
+        SELECT 1 FROM @changed c
+        JOIN inserted i     ON i.GroupSessionID = c.GroupSessionID
+        JOIN dbo.EMPLOYEE e ON e.EmployeeID = i.EmployeeID
+        WHERE e.Role <> 'Instructor' OR e.Status <> 'Working'
+           OR NOT EXISTS (SELECT 1 FROM dbo.BRANCH_ASSIGNMENT ba
+                          WHERE ba.EmployeeID = i.EmployeeID AND ba.StartDate <= i.SessionDate
+                            AND (ba.EndDate IS NULL OR i.SessionDate < ba.EndDate)))
+        THROW 50087, 'A group session is taught by a working Instructor whose branch assignment covers SessionDate (GRP-03).', 1;
+
+    -- Khung gio trong gio mo cua; Capacity <= MaxCapacity cua chi nhanh (GRP-03, GRP-05)
+    IF EXISTS (
+        SELECT 1 FROM @changed c
+        JOIN inserted i      ON i.GroupSessionID = c.GroupSessionID
+        JOIN dbo.TIME_SLOT t ON t.TimeSlotID = i.TimeSlotID
+        JOIN dbo.BRANCH_ASSIGNMENT ba
+          ON ba.EmployeeID = i.EmployeeID AND ba.StartDate <= i.SessionDate
+         AND (ba.EndDate IS NULL OR i.SessionDate < ba.EndDate)
+        JOIN dbo.BRANCH b    ON b.BranchID = ba.BranchID
+        WHERE t.StartTime < b.OpenTime OR t.EndTime > b.CloseTime)
+        THROW 50088, 'The time slot must lie within the opening hours of the branch (GRP-03).', 1;
+
+    IF EXISTS (
+        SELECT 1 FROM @changed c
+        JOIN inserted i ON i.GroupSessionID = c.GroupSessionID
+        JOIN dbo.BRANCH_ASSIGNMENT ba
+          ON ba.EmployeeID = i.EmployeeID AND ba.StartDate <= i.SessionDate
+         AND (ba.EndDate IS NULL OR i.SessionDate < ba.EndDate)
+        JOIN dbo.BRANCH b ON b.BranchID = ba.BranchID
+        WHERE i.Capacity > b.MaxCapacity
+           OR i.Capacity < (SELECT COUNT(*) FROM dbo.GROUP_PARTICIPATION gp
+                            WHERE gp.GroupSessionID = i.GroupSessionID AND gp.Status = 'Registered'))
+        THROW 50089, 'Capacity must not exceed MaxCapacity of the branch or be below the number of registrations (GRP-05, GRP-09).', 1;
+
+    -- Huy buoi: huy moi dang ky Registered (GRP-06)
+    UPDATE gp SET Status = 'Cancelled'
+    FROM dbo.GROUP_PARTICIPATION gp
+    JOIN inserted i ON i.GroupSessionID = gp.GroupSessionID
+    JOIN deleted d  ON d.GroupSessionID = i.GroupSessionID
+    WHERE d.Status = 'Scheduled' AND i.Status = 'Cancelled' AND gp.Status = 'Registered';
+END;
+GO
+
+CREATE OR ALTER TRIGGER dbo.TR_GroupParticipation_Rules ON dbo.GROUP_PARTICIPATION
+AFTER INSERT, UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;
+
+    -- Dong vua chuyen sang Registered (them moi hoac dang ky lai, GRP-11)
+    DECLARE @reg TABLE (GroupSessionID INT NOT NULL, PurchasedPackageID INT NOT NULL,
+                        PRIMARY KEY (GroupSessionID, PurchasedPackageID));
+    INSERT INTO @reg (GroupSessionID, PurchasedPackageID)
+    SELECT i.GroupSessionID, i.PurchasedPackageID FROM inserted i
+    LEFT JOIN deleted d ON d.GroupSessionID = i.GroupSessionID AND d.PurchasedPackageID = i.PurchasedPackageID
+    WHERE i.Status = 'Registered' AND ISNULL(d.Status, '') <> 'Registered';
+    IF NOT EXISTS (SELECT 1 FROM @reg) RETURN;
+
+    -- Goi GroupClass con han vao SessionDate (GRP-08)
+    IF EXISTS (
+        SELECT 1 FROM @reg r
+        JOIN dbo.GROUP_SESSION gs     ON gs.GroupSessionID = r.GroupSessionID
+        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = r.PurchasedPackageID
+        JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+        JOIN dbo.PACKAGE p            ON p.PackageID = pp.PackageID
+        WHERE p.PackageType <> 'GroupClass'
+           OR gs.SessionDate < CAST(v.IssuedAt AS DATE)
+           OR gs.SessionDate > DATEADD(DAY, p.DurationDays - 1, CAST(v.IssuedAt AS DATE)))
+        THROW 50092, 'Registration needs a GroupClass package that is valid on the session date (GRP-08).', 1;
+
+    IF EXISTS (
+        SELECT 1 FROM @reg r
+        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = r.PurchasedPackageID
+        JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+        JOIN dbo.MEMBER m             ON m.MemberID = v.MemberID
+        JOIN dbo.ACCOUNT a            ON a.AccountID = m.AccountID
+        WHERE a.Status <> 'Active')
+        THROW 50093, 'A member whose account is Disabled cannot register for a group session (GRP-08, ACC-08).', 1;
+
+    IF EXISTS (
+        SELECT 1 FROM @reg r JOIN dbo.GROUP_SESSION gs ON gs.GroupSessionID = r.GroupSessionID
+        WHERE gs.Status <> 'Scheduled')
+        THROW 50094, 'Only a Scheduled group session can be registered for (GRP-08).', 1;
+
+    -- Khong vuot Capacity (GRP-09); procedure khoa dong GROUP_SESSION (UPDLOCK) truoc khi them
+    IF EXISTS (
+        SELECT 1 FROM (SELECT DISTINCT GroupSessionID FROM @reg) r
+        JOIN dbo.GROUP_SESSION gs ON gs.GroupSessionID = r.GroupSessionID
+        WHERE gs.Capacity < (SELECT COUNT(*) FROM dbo.GROUP_PARTICIPATION gp
+                             WHERE gp.GroupSessionID = r.GroupSessionID AND gp.Status = 'Registered'))
+        THROW 50095, 'The group session is full (GRP-09).', 1;
+
+    -- Khong trung lich hen PT chua huy cung ngay + khung gio (GRP-10); trung buoi nhom: vw_Member_GroupSlot
+    IF EXISTS (
+        SELECT 1 FROM @reg r
+        JOIN dbo.GROUP_SESSION gs     ON gs.GroupSessionID = r.GroupSessionID
+        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = r.PurchasedPackageID
+        JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+        JOIN dbo.vw_Member_PTSlot s WITH (NOEXPAND)
+          ON s.MemberID = v.MemberID AND s.WorkDate = gs.SessionDate AND s.TimeSlotID = gs.TimeSlotID)
+        THROW 50083, 'The member already has another activity on this date and time slot (PT-03, GRP-10).', 1;
+END;
+GO
+
+-- =========================================================================
+-- 6d. CHI SO CO THE: khong doi hoi vien / ngay do, khong xoa (BOD-02, BOD-05)
+-- =========================================================================
+CREATE OR ALTER TRIGGER dbo.TR_BodyMeasurement_Guard ON dbo.BODY_MEASUREMENT
+AFTER UPDATE, DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM deleted) RETURN;
+    IF NOT EXISTS (SELECT 1 FROM inserted) OR UPDATE(MemberID) OR UPDATE(MeasureDate)
+        THROW 50096, 'Body measurements are never deleted and their member and MeasureDate cannot change (BOD-02, BOD-05).', 1;
 END;
 GO
 
@@ -615,8 +901,8 @@ BEGIN
             JOIN dbo.PURCHASED_PACKAGE pp ON pp.InvoiceID = v.InvoiceID
             JOIN dbo.PACKAGE p            ON p.PackageID = pp.PackageID
             WHERE v.MemberID = i.MemberID
-              AND pp.StartDate <= CAST(i.CheckInTime AS DATE)
-              AND CAST(i.CheckInTime AS DATE) <= DATEADD(DAY, p.DurationDays - 1, pp.StartDate)))
+              AND CAST(v.IssuedAt AS DATE) <= CAST(i.CheckInTime AS DATE)
+              AND CAST(i.CheckInTime AS DATE) <= DATEADD(DAY, p.DurationDays - 1, CAST(v.IssuedAt AS DATE))))
         THROW 50072, 'The member has no purchased package valid on the check-in date (CHK-03).', 1;
 END;
 GO
@@ -625,11 +911,16 @@ GO
 -- CON LAI LAM O procedures/ HOAC TANG SERVICE (phu thuoc gio hien tai hoac nhieu bang):
 --  * Hoa don: it nhat 1 dong, TotalAmount = Subtotal - giam theo hang - DiscountAmount, diem va
 --    nang hang trong cung transaction (INV-07, INV-08, INV-10, LOY-04, LOY-05): sp_CreateInvoice
---  * Dat lich PT truoc gio bat dau (PT-02), huy truoc gio bat dau tru Receptionist (PT-06),
---    xac nhan hoan thanh sau khi khung gio ket thuc (PT-07): sp_BookPTAppointment, sp_CancelPTAppointment,
---    sp_CompletePTAppointment, sp_RatePTAppointment
---  * Dieu chuyen (ASG-04), nghi viec (EMP-04), doi PT (PT-10): sp_TransferEmployee, sp_EmployeeLeave,
---    sp_ChangePackageTrainer
+--  * Dat lich PT truoc gio bat dau va dong yeu cau trung khop (PT-02, REQ-05), huy truoc gio bat dau tru
+--    Receptionist (PT-06), NoShow sau gio bat dau (PT-06), hoan thanh sau khi khung gio ket thuc + Note + giao an
+--    (PT-07, PLN-03, PLN-04): sp_BookPTAppointment, sp_CancelPTAppointment, sp_MarkPTNoShow,
+--    sp_CompletePTAppointment, sp_UploadTrainingPlan, sp_RatePTAppointment
+--  * Yeu cau dat PT khi khong con PT trong (REQ-01, REQ-02): sp_CreateBookingRequest, sp_CloseBookingRequest;
+--    thong bao khi co cho trong (REQ-05): service doc vw_BookingRequest_Open
+--  * Buoi nhom: dang ky / huy truoc gio bat dau, khoa dong buoi (GRP-08, GRP-09, GRP-11), hoan thanh sau khi ket thuc
+--    (GRP-07): sp_RegisterGroupSession, sp_CancelGroupRegistration, sp_CompleteGroupSession
+--  * Xac nhan buoi Spa (PKG-08): sp_ConfirmSpaVisit
+--  * Dieu chuyen (ASG-04), nghi viec (EMP-04): sp_TransferEmployee, sp_EmployeeLeave
 --  * ACC-02 "moi tai khoan co dung 1 chu": tao tai khoan va ho so trong cung transaction
 --    (sp_CreateMember, sp_CreateEmployee); kiem tra bang vw_Account_Owner (OwnerType = 'None')
 --  * Dong check-in luc dong cua (CHK-04, F1): sp_CloseOpenCheckIns; chot nam loyalty (LOY-06, F2):

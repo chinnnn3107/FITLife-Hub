@@ -1,6 +1,6 @@
 -- =========================================================================
 -- FITLife | procedures/05-business-procedures.sql
--- Giao dich nghiep vu chay trong MOT transaction (Table 22 "Trigger / transaction", INV-10, ASG-04, EMP-04...).
+-- Giao dich nghiep vu chay trong MOT transaction (Table 26 "Trigger / transaction", INV-10, ASG-04, EMP-04...).
 -- Chay SAU views/04. Chay lai nhieu lan duoc (CREATE OR ALTER).
 --
 -- Moi procedure: SET XACT_ABORT ON + TRY/CATCH; loi -> ROLLBACK va THROW lai (ma goc giu nguyen).
@@ -12,8 +12,13 @@
 --  50103 TotalAmount am                   50104 hoi vien khong ton tai             50105 JSON khong hop le
 --  50110 goi khong thuoc hoi vien         50111 khung gio da bat dau               50112 lich hen khong o trang thai Booked
 --  50113 sau gio bat dau chi Receptionist / System duoc huy                         50114 khong phai PT cua lich hen
---  50115 khung gio chua ket thuc          50116 khong duoc danh gia
---  50120 dieu chuyen khong hop le         50121 can PT moi cho goi PT dang dung    50122 nghi viec khong hop le
+--  50115 khung gio chua ket thuc          50116 khong duoc danh gia                50117 NoShow chi sau gio bat dau
+--  50118 chi PT da day 1 buoi Completed cua goi PT moi doi giao an
+--  50120 dieu chuyen khong hop le         50122 nghi viec khong hop le
+--  50130 buoi nhom da bat dau             50131 goi khong thuoc hoi vien / khong co dang ky
+--  50132 buoi nhom chua ket thuc / khong Scheduled
+--  50140 con PT trong (dat lich truc tiep) 50141 yeu cau khong o trang thai Pending
+--  50150 khong xac nhan duoc buoi Spa (tai khoan khoa, goi khong con han / het buoi)
 -- =========================================================================
 USE FITLifeDB;
 GO
@@ -148,7 +153,7 @@ GO
 -- =========================================================================
 -- 4. TAO HOA DON (INV-01..INV-10, PKG-04, PKG-05, LOY-02..LOY-05, STK-02)
 --    @Products: [{"variantId":3,"quantity":1}, ...]
---    @Packages: [{"packageId":4,"trainerId":3,"startDate":"2026-01-10"}, ...]  (startDate tuy chon = ngay hoa don)
+--    @Packages: [{"packageId":4}, ...]  (goi kich hoat ngay mua, khong gan PT: PKG-04, PKG-07)
 --    Mot transaction: nam moi (LOY-04) -> hoa don -> dong san pham (trigger tru kho) -> goi da mua
 --    -> cong diem -> nang hang. Loi o bat ky buoc nao: khong luu gi.
 -- =========================================================================
@@ -179,12 +184,12 @@ BEGIN
         FROM OPENJSON(ISNULL(@Products, N'[]')) WITH (variantId INT '$.variantId', quantity INT '$.quantity') j
         GROUP BY j.variantId;
 
-        DECLARE @pkgs TABLE (Ord INT PRIMARY KEY, PackageID INT NOT NULL, TrainerID INT NULL, StartDate DATE NULL,
+        DECLARE @pkgs TABLE (Ord INT PRIMARY KEY, PackageID INT NOT NULL,
                              Price BIGINT NULL, TotalSessions INT NULL, PackageType VARCHAR(10) NULL);
-        INSERT INTO @pkgs (Ord, PackageID, TrainerID, StartDate)
-        SELECT CAST(o.[key] AS INT), j.packageId, j.trainerId, j.startDate
+        INSERT INTO @pkgs (Ord, PackageID)
+        SELECT CAST(o.[key] AS INT), j.packageId
         FROM OPENJSON(ISNULL(@Packages, N'[]')) o
-        CROSS APPLY OPENJSON(o.value) WITH (packageId INT '$.packageId', trainerId INT '$.trainerId', startDate DATE '$.startDate') j;
+        CROSS APPLY OPENJSON(o.value) WITH (packageId INT '$.packageId') j;
 
         IF NOT EXISTS (SELECT 1 FROM @lines) AND NOT EXISTS (SELECT 1 FROM @pkgs)
             THROW 50100, 'An invoice has at least one line: a product or a package (INV-07).', 1;
@@ -215,8 +220,7 @@ BEGIN
         UPDATE l SET UnitPrice = v.Price
         FROM @lines l JOIN dbo.PRODUCT_VARIANT v ON v.VariantID = l.VariantID AND v.IsOnSale = 1;
 
-        UPDATE k SET Price = p.Price, TotalSessions = p.TotalSessions, PackageType = p.PackageType,
-                     StartDate = ISNULL(k.StartDate, CAST(@IssuedAt AS DATE))
+        UPDATE k SET Price = p.Price, TotalSessions = p.TotalSessions, PackageType = p.PackageType
         FROM @pkgs k JOIN dbo.PACKAGE p ON p.PackageID = k.PackageID AND p.IsOnSale = 1;
 
         IF EXISTS (SELECT 1 FROM @lines WHERE UnitPrice IS NULL) OR EXISTS (SELECT 1 FROM @pkgs WHERE Price IS NULL)
@@ -237,11 +241,9 @@ BEGIN
         INSERT INTO dbo.INVOICE_PRODUCT_LINE (InvoiceID, VariantID, Quantity, UnitPrice)
         SELECT @InvoiceID, VariantID, Quantity, UnitPrice FROM @lines;
 
-        INSERT INTO dbo.PURCHASED_PACKAGE (InvoiceID, PackageID, TrainerID, PricePaid, StartDate, RemainingSessions)
-        SELECT @InvoiceID, PackageID,
-               CASE WHEN PackageType = 'PT' THEN TrainerID END,
-               Price, StartDate,
-               CASE WHEN PackageType = 'PT' THEN TotalSessions END
+        INSERT INTO dbo.PURCHASED_PACKAGE (InvoiceID, PackageID, PricePaid, RemainingSessions)
+        SELECT @InvoiceID, PackageID, Price,
+               CASE WHEN PackageType IN ('PT','Spa') THEN TotalSessions END   -- PKG-05
         FROM @pkgs
         ORDER BY Ord;
 
@@ -274,10 +276,12 @@ END;
 GO
 
 -- =========================================================================
--- 5. LICH HEN PT (PT-02..PT-09)
+-- 5. LICH HEN PT (PT-01..PT-09, PLN-01..PLN-04, REQ-05)
 -- =========================================================================
 
--- Dat lich (B8). Trigger kiem tra PT, lich, ca, han goi va tru 1 buoi; index chan trung lich (PT-03).
+-- Dat lich voi bat ky PT dang lam (UC 2.11). Khoa dong goi de 2 lan dat cung luc dem gioi han dung (PT-02).
+-- Dong yeu cau Pending trung ngay + khung gio truoc khi them, de gioi han khong dem 2 lan (REQ-05).
+-- Trigger kiem tra PT, lich, ca, han goi, gioi han, giao an va tru 1 buoi; index chan trung lich (PT-03).
 CREATE OR ALTER PROCEDURE dbo.sp_BookPTAppointment
     @MemberID           INT,
     @PurchasedPackageID INT,
@@ -302,6 +306,15 @@ BEGIN
             THROW 50111, 'The time slot has already started (PT-02).', 1;
 
         BEGIN TRANSACTION;
+        DECLARE @lock INT = (SELECT PurchasedPackageID FROM dbo.PURCHASED_PACKAGE WITH (UPDLOCK, HOLDLOCK)
+                             WHERE PurchasedPackageID = @PurchasedPackageID);
+
+        UPDATE r SET Status = 'Closed'
+        FROM dbo.BOOKING_REQUEST r
+        JOIN dbo.WORK_SCHEDULE ws ON ws.WorkScheduleID = @WorkScheduleID
+        WHERE r.PurchasedPackageID = @PurchasedPackageID AND r.Status = 'Pending'
+          AND r.RequestedDate = ws.WorkDate AND r.TimeSlotID = @TimeSlotID;
+
         INSERT INTO dbo.PT_APPOINTMENT (PurchasedPackageID, WorkScheduleID, TimeSlotID, Status)
         VALUES (@PurchasedPackageID, @WorkScheduleID, @TimeSlotID, 'Booked');
         SET @AppointmentID = SCOPE_IDENTITY();
@@ -314,8 +327,8 @@ BEGIN
 END;
 GO
 
--- Huy lich (PT-06): Member / PT truoc gio bat dau; sau gio bat dau chi Receptionist (no-show) hoac System.
--- Trigger tra lai 1 buoi.
+-- Huy lich (UC 2.12, PT-06): Member / PT truoc gio bat dau; sau gio bat dau chi Receptionist (PT vang) hoac System.
+-- Trigger tra lai 1 buoi. Service thong bao yeu cau trung khop qua vw_BookingRequest_Open (REQ-05).
 CREATE OR ALTER PROCEDURE dbo.sp_CancelPTAppointment
     @AppointmentID INT,
     @CancelledBy   VARCHAR(20),
@@ -336,7 +349,7 @@ BEGIN
         WHERE a.AppointmentID = @AppointmentID;
 
         IF ISNULL(@Status, '') <> 'Booked'
-            THROW 50112, 'Only a Booked appointment can be cancelled or completed (PT-05).', 1;
+            THROW 50112, 'Only a Booked appointment can be cancelled, completed or marked NoShow (PT-05).', 1;
         IF @Now >= @StartsAt AND @CancelledBy NOT IN ('Receptionist','System')
             THROW 50113, 'After the start time only the Receptionist can cancel an appointment (PT-06).', 1;
 
@@ -353,11 +366,50 @@ BEGIN
 END;
 GO
 
--- Xac nhan hoan thanh (C2, PT-07): chi PT cua buoi, sau khi khung gio ket thuc, 1 lan;
--- CommissionAmount = SessionCommission hien tai (snapshot).
+-- Hoi vien vang mat (UC 2.13, PT-06): Receptionist danh dau NoShow sau gio bat dau; mat buoi, khong hoa hong.
+-- Quyen Receptionist kiem o service.
+CREATE OR ALTER PROCEDURE dbo.sp_MarkPTNoShow
+    @AppointmentID INT,
+    @Now           DATETIME = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        SET @Now = ISNULL(@Now, GETDATE());
+        BEGIN TRANSACTION;
+
+        DECLARE @Status VARCHAR(20), @StartsAt DATETIME;
+        SELECT @Status = a.Status, @StartsAt = CAST(ws.WorkDate AS DATETIME) + CAST(t.StartTime AS DATETIME)
+        FROM dbo.PT_APPOINTMENT a WITH (UPDLOCK)
+        JOIN dbo.WORK_SCHEDULE ws ON ws.WorkScheduleID = a.WorkScheduleID
+        JOIN dbo.TIME_SLOT t      ON t.TimeSlotID = a.TimeSlotID
+        WHERE a.AppointmentID = @AppointmentID;
+
+        IF ISNULL(@Status, '') <> 'Booked'
+            THROW 50112, 'Only a Booked appointment can be cancelled, completed or marked NoShow (PT-05).', 1;
+        IF @Now < @StartsAt
+            THROW 50117, 'An appointment can be marked NoShow only after its start time (PT-06).', 1;
+
+        UPDATE dbo.PT_APPOINTMENT SET Status = 'NoShow' WHERE AppointmentID = @AppointmentID;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- Xac nhan hoan thanh (UC 2.17, PT-07): chi PT cua buoi, sau khi khung gio ket thuc, 1 lan; Note tuy chon.
+-- Buoi danh gia (goi chua co PlanURL) phai gui @PlanURL cung buoc (PLN-03); @PlanURL khac NULL cung thay giao an
+-- (PLN-04). CommissionAmount = SessionCommission hien tai (snapshot).
 CREATE OR ALTER PROCEDURE dbo.sp_CompletePTAppointment
     @AppointmentID INT,
     @TrainerID     INT,
+    @Note          NVARCHAR(1000) = NULL,
+    @PlanURL       VARCHAR(255)   = NULL,
     @Now           DATETIME = NULL
 AS
 BEGIN
@@ -376,14 +428,20 @@ BEGIN
         WHERE a.AppointmentID = @AppointmentID;
 
         IF ISNULL(@Status, '') <> 'Booked'
-            THROW 50112, 'Only a Booked appointment can be cancelled or completed (PT-05).', 1;
+            THROW 50112, 'Only a Booked appointment can be cancelled, completed or marked NoShow (PT-05).', 1;
         IF @PT <> @TrainerID
             THROW 50114, 'Only the PT of the appointment can confirm completion (PT-07).', 1;
         IF @Now < @EndsAt
             THROW 50115, 'An appointment can be completed only after its time slot ends (PT-07).', 1;
 
+        IF @PlanURL IS NOT NULL
+            UPDATE pp SET PlanURL = @PlanURL
+            FROM dbo.PURCHASED_PACKAGE pp
+            JOIN dbo.PT_APPOINTMENT a ON a.PurchasedPackageID = pp.PurchasedPackageID
+            WHERE a.AppointmentID = @AppointmentID;
+
         UPDATE a
-           SET Status = 'Completed', CommissionAmount = e.SessionCommission
+           SET Status = 'Completed', CommissionAmount = e.SessionCommission, Note = @Note
         FROM dbo.PT_APPOINTMENT a
         JOIN dbo.EMPLOYEE e ON e.EmployeeID = @TrainerID
         WHERE a.AppointmentID = @AppointmentID;
@@ -428,28 +486,28 @@ BEGIN
 END;
 GO
 
--- Doi PT cua goi (D2, PT-10): huy lich Booked voi PT cu (System), tra buoi, roi gan PT moi.
-CREATE OR ALTER PROCEDURE dbo.sp_ChangePackageTrainer
+-- Thay giao an (UC 2.49, PLN-04): PT da day it nhat 1 buoi Completed cua goi PT; moi phien ban co storage key moi.
+CREATE OR ALTER PROCEDURE dbo.sp_UploadTrainingPlan
     @PurchasedPackageID INT,
-    @NewTrainerID       INT,
-    @Now                DATETIME = NULL
+    @TrainerID          INT,
+    @PlanURL            VARCHAR(255)
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
         BEGIN TRANSACTION;
 
-        UPDATE a
-           SET Status = 'Cancelled', CancelledBy = 'System', CancelledAt = @Now
-        FROM dbo.PT_APPOINTMENT a
-        JOIN dbo.WORK_SCHEDULE ws ON ws.WorkScheduleID = a.WorkScheduleID
-        WHERE a.PurchasedPackageID = @PurchasedPackageID AND a.Status = 'Booked'
-          AND ws.EmployeeID <> @NewTrainerID;
+        UPDATE pp SET PlanURL = @PlanURL
+        FROM dbo.PURCHASED_PACKAGE pp
+        WHERE pp.PurchasedPackageID = @PurchasedPackageID AND @PlanURL IS NOT NULL
+          AND EXISTS (SELECT 1 FROM dbo.PT_APPOINTMENT a
+                      JOIN dbo.WORK_SCHEDULE ws ON ws.WorkScheduleID = a.WorkScheduleID
+                      WHERE a.PurchasedPackageID = pp.PurchasedPackageID AND a.Status = 'Completed'
+                        AND ws.EmployeeID = @TrainerID);
 
-        UPDATE dbo.PURCHASED_PACKAGE SET TrainerID = @NewTrainerID
-        WHERE PurchasedPackageID = @PurchasedPackageID;
+        IF @@ROWCOUNT = 0
+            THROW 50118, 'Only a PT who has taught a completed session of the PT package can replace its training plan (PLN-04).', 1;
 
         COMMIT TRANSACTION;
     END TRY
@@ -464,8 +522,9 @@ GO
 -- 6. NHAN SU (ASG-04, EMP-03, EMP-04)
 -- =========================================================================
 
--- Dieu chuyen ngay D (E4, ASG-04): huy lich hen Booked va lich lam tu ngay D, dong phan cong cu (EndDate = D),
--- mo phan cong moi (StartDate = D). Goi PT dang dung: service goi sp_ChangePackageTrainer TRUOC neu khong giu PT.
+-- Dieu chuyen ngay D (UC 2.25, ASG-04): huy lich hen Booked va lich lam tu ngay D, dong phan cong cu (EndDate = D),
+-- mo phan cong moi (StartDate = D). Instructor: service giao buoi nhom Scheduled tu ngay D cho Instructor khac
+-- (UPDATE GROUP_SESSION.EmployeeID) hoac huy (Status = 'Cancelled') TRUOC, neu khong trigger tra loi 50091 (GRP-06).
 CREATE OR ALTER PROCEDURE dbo.sp_TransferEmployee
     @EmployeeID   INT,
     @NewBranchID  INT,
@@ -510,13 +569,12 @@ BEGIN
 END;
 GO
 
--- Nghi viec (E8, EMP-03, EMP-04): huy lich hen Booked va lich lam tu TerminationDate, chuyen goi PT dang dung
--- (EndDate >= TerminationDate) sang @ReassignTrainerID, dong phan cong, khoa tai khoan, Status = Left.
+-- Nghi viec (UC 2.37, EMP-03, EMP-04): huy lich hen Booked (tra buoi) va lich lam tu TerminationDate, dong phan cong,
+-- khoa tai khoan, Status = Left. Goi PT khong gan PT nen khong can chuyen goi (PKG-07). Instructor: nhu dieu chuyen.
 CREATE OR ALTER PROCEDURE dbo.sp_EmployeeLeave
-    @EmployeeID        INT,
-    @TerminationDate   DATE,
-    @ReassignTrainerID INT = NULL,
-    @Now               DATETIME = NULL
+    @EmployeeID      INT,
+    @TerminationDate DATE,
+    @Now             DATETIME = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -536,25 +594,6 @@ BEGIN
 
         UPDATE dbo.WORK_SCHEDULE SET Status = 'Cancelled'
         WHERE EmployeeID = @EmployeeID AND WorkDate >= @TerminationDate AND Status = 'Scheduled';
-
-        -- Goi PT con dung duoc cua PT nay
-        DECLARE @active TABLE (PurchasedPackageID INT PRIMARY KEY);
-        INSERT INTO @active (PurchasedPackageID)
-        SELECT x.PurchasedPackageID FROM dbo.vw_PurchasedPackage x
-        WHERE x.TrainerID = @EmployeeID AND x.EndDate >= @TerminationDate;
-
-        IF EXISTS (SELECT 1 FROM @active)
-        BEGIN
-            IF @ReassignTrainerID IS NULL OR @ReassignTrainerID = @EmployeeID
-                THROW 50121, 'Active PT packages of a leaving PT must be reassigned to another PT (EMP-04).', 1;
-
-            DECLARE @pp INT = (SELECT MIN(PurchasedPackageID) FROM @active);
-            WHILE @pp IS NOT NULL
-            BEGIN
-                EXEC dbo.sp_ChangePackageTrainer @PurchasedPackageID = @pp, @NewTrainerID = @ReassignTrainerID, @Now = @Now;
-                SET @pp = (SELECT MIN(PurchasedPackageID) FROM @active WHERE PurchasedPackageID > @pp);
-            END
-        END
 
         UPDATE dbo.BRANCH_ASSIGNMENT SET EndDate = @TerminationDate
         WHERE EmployeeID = @EmployeeID AND EndDate IS NULL;
@@ -596,6 +635,233 @@ BEGIN
         WHERE c.CheckOutTime IS NULL AND x.ClosesAt <= @Now AND x.ClosesAt > c.CheckInTime;
 
         SELECT @@ROWCOUNT AS ClosedCheckIns;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- =========================================================================
+-- 8. YEU CAU DAT PT (UC 2.47, REQ-01..REQ-06)
+-- =========================================================================
+
+-- Chi tao khi khong PT dang lam nao (tai @BranchID neu co) con khung trong ngay + khung gio do (REQ-01).
+-- Trigger kiem tra goi, so buoi va gioi han tuan / ngay (REQ-02, REQ-03); index chan trung (REQ-04).
+CREATE OR ALTER PROCEDURE dbo.sp_CreateBookingRequest
+    @MemberID           INT,
+    @PurchasedPackageID INT,
+    @RequestedDate      DATE,
+    @TimeSlotID         INT,
+    @BranchID           INT = NULL,
+    @Now                DATETIME = NULL,
+    @RequestID          INT = NULL OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        SET @Now = ISNULL(@Now, GETDATE());
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.PURCHASED_PACKAGE pp JOIN dbo.INVOICE v ON v.InvoiceID = pp.InvoiceID
+                       WHERE pp.PurchasedPackageID = @PurchasedPackageID AND v.MemberID = @MemberID)
+            THROW 50110, 'The package does not belong to this member.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.TIME_SLOT t
+                   WHERE t.TimeSlotID = @TimeSlotID
+                     AND CAST(@RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= @Now)
+            THROW 50111, 'The time slot has already started (REQ-02).', 1;
+
+        BEGIN TRANSACTION;
+        DECLARE @lock INT = (SELECT PurchasedPackageID FROM dbo.PURCHASED_PACKAGE WITH (UPDLOCK, HOLDLOCK)
+                             WHERE PurchasedPackageID = @PurchasedPackageID);
+
+        IF EXISTS (SELECT 1 FROM dbo.vw_PT_FreeSlot f
+                   WHERE f.WorkDate = @RequestedDate AND f.TimeSlotID = @TimeSlotID
+                     AND (@BranchID IS NULL OR f.BranchID = @BranchID))
+            THROW 50140, 'A PT is free on this date and time slot; book the session directly (REQ-01).', 1;
+
+        INSERT INTO dbo.BOOKING_REQUEST (PurchasedPackageID, TimeSlotID, BranchID, RequestedDate, CreatedAt, Status)
+        VALUES (@PurchasedPackageID, @TimeSlotID, @BranchID, @RequestedDate, @Now, 'Pending');
+        SET @RequestID = SCOPE_IDENTITY();
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- Dong yeu cau Pending (hoi vien, Admin hoac Branch Manager; quyen kiem o service) (REQ-06)
+CREATE OR ALTER PROCEDURE dbo.sp_CloseBookingRequest
+    @RequestID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        UPDATE dbo.BOOKING_REQUEST SET Status = 'Closed' WHERE RequestID = @RequestID AND Status = 'Pending';
+        IF @@ROWCOUNT = 0
+            THROW 50141, 'Only a Pending booking request can be closed (REQ-06).', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- =========================================================================
+-- 9. BUOI NHOM (UC 2.10, 2.42..2.44, GRP-06..GRP-11)
+--    Tao / sua / giao lai / huy buoi la INSERT / UPDATE GROUP_SESSION truc tiep; trigger kiem tra va huy dang ky.
+-- =========================================================================
+
+-- Dang ky (UC 2.42): khoa dong buoi truoc khi dem cho (GRP-09); dang ky lai = dua dong cu ve Registered (GRP-11).
+CREATE OR ALTER PROCEDURE dbo.sp_RegisterGroupSession
+    @MemberID           INT,
+    @GroupSessionID     INT,
+    @PurchasedPackageID INT,
+    @Now                DATETIME = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        SET @Now = ISNULL(@Now, GETDATE());
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.PURCHASED_PACKAGE pp JOIN dbo.INVOICE v ON v.InvoiceID = pp.InvoiceID
+                       WHERE pp.PurchasedPackageID = @PurchasedPackageID AND v.MemberID = @MemberID)
+            THROW 50131, 'The package does not belong to this member.', 1;
+
+        BEGIN TRANSACTION;
+
+        DECLARE @StartsAt DATETIME;
+        SELECT @StartsAt = CAST(gs.SessionDate AS DATETIME) + CAST(t.StartTime AS DATETIME)
+        FROM dbo.GROUP_SESSION gs WITH (UPDLOCK, HOLDLOCK)
+        JOIN dbo.TIME_SLOT t ON t.TimeSlotID = gs.TimeSlotID
+        WHERE gs.GroupSessionID = @GroupSessionID;
+
+        IF @StartsAt IS NULL OR @Now >= @StartsAt
+            THROW 50130, 'The group session does not exist or has already started (GRP-08).', 1;
+
+        UPDATE dbo.GROUP_PARTICIPATION SET Status = 'Registered'
+        WHERE GroupSessionID = @GroupSessionID AND PurchasedPackageID = @PurchasedPackageID AND Status = 'Cancelled';
+
+        IF @@ROWCOUNT = 0
+            INSERT INTO dbo.GROUP_PARTICIPATION (GroupSessionID, PurchasedPackageID, Status)
+            VALUES (@GroupSessionID, @PurchasedPackageID, 'Registered');
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- Huy dang ky truoc gio bat dau (UC 2.43, GRP-11)
+CREATE OR ALTER PROCEDURE dbo.sp_CancelGroupRegistration
+    @MemberID       INT,
+    @GroupSessionID INT,
+    @Now            DATETIME = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        SET @Now = ISNULL(@Now, GETDATE());
+        BEGIN TRANSACTION;
+
+        IF EXISTS (SELECT 1 FROM dbo.GROUP_SESSION gs JOIN dbo.TIME_SLOT t ON t.TimeSlotID = gs.TimeSlotID
+                   WHERE gs.GroupSessionID = @GroupSessionID
+                     AND CAST(gs.SessionDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= @Now)
+            THROW 50130, 'The group session does not exist or has already started (GRP-11).', 1;
+
+        UPDATE gp SET Status = 'Cancelled'
+        FROM dbo.GROUP_PARTICIPATION gp
+        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = gp.PurchasedPackageID
+        JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+        WHERE gp.GroupSessionID = @GroupSessionID AND v.MemberID = @MemberID AND gp.Status = 'Registered';
+
+        IF @@ROWCOUNT = 0
+            THROW 50131, 'The member has no registration for this group session.', 1;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- Hoan thanh buoi sau khi khung gio ket thuc (UC 2.44, GRP-07); Instructor hoac Branch Manager, quyen kiem o service
+CREATE OR ALTER PROCEDURE dbo.sp_CompleteGroupSession
+    @GroupSessionID INT,
+    @Now            DATETIME = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        SET @Now = ISNULL(@Now, GETDATE());
+        BEGIN TRANSACTION;
+
+        UPDATE gs SET Status = 'Completed'
+        FROM dbo.GROUP_SESSION gs
+        JOIN dbo.TIME_SLOT t ON t.TimeSlotID = gs.TimeSlotID
+        WHERE gs.GroupSessionID = @GroupSessionID AND gs.Status = 'Scheduled'
+          AND CAST(gs.SessionDate AS DATETIME) + CAST(t.EndTime AS DATETIME) <= @Now;
+
+        IF @@ROWCOUNT = 0
+            THROW 50132, 'Only a Scheduled group session whose time slot has ended can be completed (GRP-07).', 1;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- =========================================================================
+-- 10. XAC NHAN BUOI SPA (UC 2.54, PKG-08): tai khoan Active, goi Spa con han hom nay va con buoi -> -1.
+--     Khong luu luot Spa (thoi diem, chi nhanh).
+-- =========================================================================
+CREATE OR ALTER PROCEDURE dbo.sp_ConfirmSpaVisit
+    @MemberID           INT,
+    @PurchasedPackageID INT,
+    @Now                DATETIME = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        SET @Now = ISNULL(@Now, GETDATE());
+        DECLARE @Today DATE = CAST(@Now AS DATE);
+        BEGIN TRANSACTION;
+
+        UPDATE pp SET RemainingSessions = pp.RemainingSessions - 1
+        FROM dbo.PURCHASED_PACKAGE pp
+        JOIN dbo.INVOICE v  ON v.InvoiceID = pp.InvoiceID
+        JOIN dbo.PACKAGE p  ON p.PackageID = pp.PackageID
+        JOIN dbo.MEMBER m   ON m.MemberID = v.MemberID
+        JOIN dbo.ACCOUNT a  ON a.AccountID = m.AccountID
+        WHERE pp.PurchasedPackageID = @PurchasedPackageID AND v.MemberID = @MemberID
+          AND p.PackageType = 'Spa' AND a.Status = 'Active' AND pp.RemainingSessions > 0
+          AND @Today BETWEEN CAST(v.IssuedAt AS DATE) AND DATEADD(DAY, p.DurationDays - 1, CAST(v.IssuedAt AS DATE));
+
+        IF @@ROWCOUNT = 0
+            THROW 50150, 'The Spa visit cannot be confirmed: the account must be Active and the Spa package valid today with remaining sessions (PKG-08).', 1;
+
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH

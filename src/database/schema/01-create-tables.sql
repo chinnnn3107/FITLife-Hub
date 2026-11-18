@@ -1,7 +1,7 @@
 -- =========================================================================
 -- FITLife | schema/01-create-tables.sql
--- 20 bang theo FITLife Conceptual and Logical Design v1.0 (Table 21 Relational Schema,
--- Table 22 Integrity Constraints). Chay lai nhieu lan duoc (DROP truoc, CREATE sau).
+-- 27 bang, 34 khoa ngoai theo FITLife Conceptual and Logical Design v1.2 (Table 25 Relational Schema,
+-- Table 26 Integrity Constraints). Chay lai nhieu lan duoc (DROP truoc, CREATE sau).
 -- CANH BAO: chay lai se XOA toan bo bang, view, function, procedure va du lieu trong schema dbo.
 -- Luu file UTF-8; neu chay bang sqlcmd thi them: -f 65001
 --
@@ -121,7 +121,7 @@ CREATE TABLE dbo.ACCOUNT (
     Status       VARCHAR(20)  NOT NULL CONSTRAINT DF_Account_Status DEFAULT 'Active',
     CONSTRAINT PK_Account        PRIMARY KEY (AccountID),
     CONSTRAINT UQ_Account_Email  UNIQUE (Email),                                                           -- ACC-01
-    CONSTRAINT CK_Account_Role   CHECK (Role IN ('Member','Receptionist','PT','BranchManager','Admin')),   -- ACC-03
+    CONSTRAINT CK_Account_Role   CHECK (Role IN ('Member','Receptionist','PT','Instructor','BranchManager','Admin')),   -- ACC-03
     CONSTRAINT CK_Account_Status CHECK (Status IN ('Active','Disabled'))                                   -- ACC-08
 );
 GO
@@ -183,7 +183,7 @@ CREATE TABLE dbo.EMPLOYEE (
     CONSTRAINT UQ_Employee_Phone       UNIQUE (PhoneNumber),   -- ACC-05
     CONSTRAINT UQ_Employee_Account     UNIQUE (AccountID),     -- 1:1 voi ACCOUNT
     CONSTRAINT FK_Employee_Account     FOREIGN KEY (AccountID) REFERENCES dbo.ACCOUNT(AccountID),
-    CONSTRAINT CK_Employee_Role        CHECK (Role IN ('Admin','BranchManager','PT','Receptionist')),   -- EMP-01
+    CONSTRAINT CK_Employee_Role        CHECK (Role IN ('Admin','BranchManager','PT','Instructor','Receptionist')),   -- EMP-01
     CONSTRAINT CK_Employee_Status      CHECK (Status IN ('Working','Left')),
     CONSTRAINT CK_Employee_BaseSalary  CHECK (BaseSalary IS NULL OR BaseSalary > 0),                    -- EMP-02
     CONSTRAINT CK_Employee_Commission  CHECK (                                                          -- EMP-02
@@ -263,11 +263,11 @@ CREATE TABLE dbo.PACKAGE (
     ImageUrl      VARCHAR(255)  NULL,
     CONSTRAINT PK_Package          PRIMARY KEY (PackageID),
     CONSTRAINT CK_Package_Duration CHECK (DurationDays > 0),                        -- PKG-02
-    CONSTRAINT CK_Package_Type     CHECK (PackageType IN ('Gym','Yoga','PT','Spa')),
+    CONSTRAINT CK_Package_Type     CHECK (PackageType IN ('Gym','GroupClass','PT','Spa')),
     CONSTRAINT CK_Package_Price    CHECK (Price > 0),
     CONSTRAINT CK_Package_Sessions CHECK (                                          -- PKG-02
-        (PackageType = 'PT'  AND TotalSessions IS NOT NULL AND TotalSessions > 0)
-     OR (PackageType <> 'PT' AND TotalSessions IS NULL))
+        (PackageType IN ('PT','Spa')     AND TotalSessions IS NOT NULL AND TotalSessions > 0)
+     OR (PackageType IN ('Gym','GroupClass') AND TotalSessions IS NULL))
 );
 GO
 
@@ -360,27 +360,25 @@ GO
 CREATE NONCLUSTERED INDEX IX_IPL_Variant ON dbo.INVOICE_PRODUCT_LINE(VariantID) INCLUDE (Quantity, UnitPrice);
 GO
 
--- Chu goi = INVOICE.MemberID (khong luu MemberID); [EndDate] = StartDate + DurationDays - 1 (khong luu) (PKG-04).
--- TrainerID va RemainingSessions chi co o goi PT (PKG-05, PKG-07): trigger TR_PurchasedPackage.
+-- Chu goi = INVOICE.MemberID (khong luu MemberID). Goi kich hoat ngay mua: [StartDate] = ngay INVOICE.IssuedAt,
+-- [EndDate] = [StartDate] + DurationDays - 1, ca hai khong luu (PKG-04). Goi PT khong gan PT (PKG-07).
+-- RemainingSessions chi co o goi PT va Spa, PlanURL chi o goi PT (PKG-05, PLN-01): trigger TR_PurchasedPackage_Rules.
 CREATE TABLE dbo.PURCHASED_PACKAGE (
-    PurchasedPackageID INT    IDENTITY(1,1) NOT NULL,
-    InvoiceID          INT    NOT NULL,
-    PackageID          INT    NOT NULL,
-    TrainerID          INT    NULL,
-    PricePaid          BIGINT NOT NULL,     -- snapshot (PRC-02)
-    StartDate          DATE   NOT NULL,
-    RemainingSessions  INT    NULL,
+    PurchasedPackageID INT          IDENTITY(1,1) NOT NULL,
+    InvoiceID          INT          NOT NULL,
+    PackageID          INT          NOT NULL,
+    PricePaid          BIGINT       NOT NULL,     -- snapshot (PRC-02)
+    RemainingSessions  INT          NULL,
+    PlanURL            VARCHAR(255) NULL,         -- storage key cua file giao an PDF (PLN-01)
     CONSTRAINT PK_PurchasedPackage PRIMARY KEY (PurchasedPackageID),
     CONSTRAINT FK_PP_Invoice       FOREIGN KEY (InvoiceID) REFERENCES dbo.INVOICE(InvoiceID),
     CONSTRAINT FK_PP_Package       FOREIGN KEY (PackageID) REFERENCES dbo.PACKAGE(PackageID),
-    CONSTRAINT FK_PP_Trainer       FOREIGN KEY (TrainerID) REFERENCES dbo.EMPLOYEE(EmployeeID),
     CONSTRAINT CK_PP_PricePaid     CHECK (PricePaid >= 0),
     CONSTRAINT CK_PP_Remaining     CHECK (RemainingSessions IS NULL OR RemainingSessions >= 0)
 );
 GO
 CREATE NONCLUSTERED INDEX IX_PP_Invoice ON dbo.PURCHASED_PACKAGE(InvoiceID);
 CREATE NONCLUSTERED INDEX IX_PP_Package ON dbo.PURCHASED_PACKAGE(PackageID);
-CREATE NONCLUSTERED INDEX IX_PP_Trainer ON dbo.PURCHASED_PACKAGE(TrainerID) WHERE TrainerID IS NOT NULL;
 GO
 
 -- Ngay, gio bat dau, chi nhanh cua buoi tap khong luu: lay tu WorkScheduleID va TimeSlotID (Section 4.6)
@@ -394,11 +392,12 @@ CREATE TABLE dbo.PT_APPOINTMENT (
     CancelledBy        VARCHAR(20) NULL,
     CancelledAt        DATETIME    NULL,
     CommissionAmount   BIGINT      NULL,     -- snapshot tu EMPLOYEE.SessionCommission luc hoan thanh (PT-07)
+    Note               NVARCHAR(1000) NULL,  -- ghi chu cua PT khi hoan thanh, khong sua duoc (PT-07)
     CONSTRAINT PK_PTAppointment     PRIMARY KEY (AppointmentID),
     CONSTRAINT FK_PTAP_Package      FOREIGN KEY (PurchasedPackageID) REFERENCES dbo.PURCHASED_PACKAGE(PurchasedPackageID),
     CONSTRAINT FK_PTAP_WorkSchedule FOREIGN KEY (WorkScheduleID)     REFERENCES dbo.WORK_SCHEDULE(WorkScheduleID),
     CONSTRAINT FK_PTAP_TimeSlot     FOREIGN KEY (TimeSlotID)         REFERENCES dbo.TIME_SLOT(TimeSlotID),
-    CONSTRAINT CK_PTAP_Status       CHECK (Status IN ('Booked','Completed','Cancelled')),            -- PT-05
+    CONSTRAINT CK_PTAP_Status       CHECK (Status IN ('Booked','Completed','Cancelled','NoShow')),   -- PT-05
     CONSTRAINT CK_PTAP_CancelledBy  CHECK (CancelledBy IN ('Member','PT','Receptionist','System')),  -- PT-06
     CONSTRAINT CK_PTAP_Rating       CHECK (Rating IS NULL OR (Rating BETWEEN 1 AND 5 AND Status = 'Completed')),   -- PT-09
     CONSTRAINT CK_PTAP_Cancel       CHECK (
@@ -406,10 +405,11 @@ CREATE TABLE dbo.PT_APPOINTMENT (
      OR (Status <> 'Cancelled' AND CancelledBy IS NULL     AND CancelledAt IS NULL)),
     CONSTRAINT CK_PTAP_Commission   CHECK (
         (Status = 'Completed'  AND CommissionAmount IS NOT NULL AND CommissionAmount >= 0)
-     OR (Status <> 'Completed' AND CommissionAmount IS NULL))
+     OR (Status <> 'Completed' AND CommissionAmount IS NULL)),
+    CONSTRAINT CK_PTAP_Note         CHECK (Note IS NULL OR Status = 'Completed')
 );
 GO
--- Mot PT khong co 2 lich hen chua huy trong cung lich lam + khung gio (PT-03)
+-- Mot PT khong co 2 lich hen chua huy (Booked, Completed, NoShow) trong cung lich lam + khung gio (PT-03)
 CREATE UNIQUE NONCLUSTERED INDEX UQ_PTAP_Slot ON dbo.PT_APPOINTMENT(WorkScheduleID, TimeSlotID) WHERE Status <> 'Cancelled';
 CREATE NONCLUSTERED INDEX IX_PTAP_Package  ON dbo.PT_APPOINTMENT(PurchasedPackageID) INCLUDE (Status);
 CREATE NONCLUSTERED INDEX IX_PTAP_TimeSlot ON dbo.PT_APPOINTMENT(TimeSlotID);
@@ -431,4 +431,126 @@ GO
 CREATE UNIQUE NONCLUSTERED INDEX UQ_CheckIn_Open ON dbo.CHECK_IN(MemberID) WHERE CheckOutTime IS NULL;
 CREATE NONCLUSTERED INDEX IX_CheckIn_Branch_Time ON dbo.CHECK_IN(BranchID, CheckInTime) INCLUDE (CheckOutTime, MemberID);   -- A1, D9, D10, G2
 CREATE NONCLUSTERED INDEX IX_CheckIn_Member_Time ON dbo.CHECK_IN(MemberID, CheckInTime);                                     -- D3, D12
+GO
+
+-- =========================================================================
+-- PHAN 6: YEU CAU DAT PT, LOP NHOM
+-- =========================================================================
+
+-- Yeu cau dat PT khi khong con PT trong (REQ-01). BranchID NULL = moi chi nhanh. Het han (khung gio da bat dau)
+-- la dan xuat, khong luu (REQ-06).
+CREATE TABLE dbo.BOOKING_REQUEST (
+    RequestID          INT         IDENTITY(1,1) NOT NULL,
+    PurchasedPackageID INT         NOT NULL,
+    TimeSlotID         INT         NOT NULL,
+    BranchID           INT         NULL,
+    RequestedDate      DATE        NOT NULL,
+    CreatedAt          DATETIME    NOT NULL CONSTRAINT DF_BR_CreatedAt DEFAULT GETDATE(),
+    Status             VARCHAR(10) NOT NULL CONSTRAINT DF_BR_Status DEFAULT 'Pending',
+    CONSTRAINT PK_BookingRequest PRIMARY KEY (RequestID),
+    CONSTRAINT FK_BR_Package     FOREIGN KEY (PurchasedPackageID) REFERENCES dbo.PURCHASED_PACKAGE(PurchasedPackageID),
+    CONSTRAINT FK_BR_TimeSlot    FOREIGN KEY (TimeSlotID)         REFERENCES dbo.TIME_SLOT(TimeSlotID),
+    CONSTRAINT FK_BR_Branch      FOREIGN KEY (BranchID)           REFERENCES dbo.BRANCH(BranchID),
+    CONSTRAINT CK_BR_Status      CHECK (Status IN ('Pending','Closed'))   -- REQ-06
+);
+GO
+CREATE UNIQUE NONCLUSTERED INDEX UQ_BR_Pending ON dbo.BOOKING_REQUEST(PurchasedPackageID, RequestedDate, TimeSlotID) WHERE Status = 'Pending';   -- REQ-04
+CREATE NONCLUSTERED INDEX IX_BR_Slot ON dbo.BOOKING_REQUEST(RequestedDate, TimeSlotID) INCLUDE (BranchID, PurchasedPackageID) WHERE Status = 'Pending';   -- REQ-05
+CREATE NONCLUSTERED INDEX IX_BR_TimeSlot ON dbo.BOOKING_REQUEST(TimeSlotID);
+CREATE NONCLUSTERED INDEX IX_BR_Branch ON dbo.BOOKING_REQUEST(BranchID) WHERE BranchID IS NOT NULL;
+GO
+
+CREATE TABLE dbo.GROUP_CLASS_CATEGORY (
+    GroupClassCategoryID INT          IDENTITY(1,1) NOT NULL,
+    CategoryName         NVARCHAR(50) NOT NULL,
+    CONSTRAINT PK_GroupClassCategory PRIMARY KEY (GroupClassCategoryID),
+    CONSTRAINT UQ_GCC_Name           UNIQUE (CategoryName)   -- GRP-01
+);
+
+-- FK chan xoa danh muc co lop va lop co buoi (GRP-02)
+CREATE TABLE dbo.GROUP_CLASS (
+    GroupClassID         INT           IDENTITY(1,1) NOT NULL,
+    ClassName            NVARCHAR(100) NOT NULL,
+    GroupClassCategoryID INT           NOT NULL,
+    CONSTRAINT PK_GroupClass   PRIMARY KEY (GroupClassID),
+    CONSTRAINT UQ_GC_Name      UNIQUE (ClassName),   -- GRP-01
+    CONSTRAINT FK_GC_Category  FOREIGN KEY (GroupClassCategoryID) REFERENCES dbo.GROUP_CLASS_CATEGORY(GroupClassCategoryID)
+);
+GO
+CREATE NONCLUSTERED INDEX IX_GC_Category ON dbo.GROUP_CLASS(GroupClassCategoryID);
+GO
+
+-- Chi nhanh cua buoi = chi nhanh cua phan cong cua Instructor phu SessionDate, khong luu (GRP-03)
+CREATE TABLE dbo.GROUP_SESSION (
+    GroupSessionID INT         IDENTITY(1,1) NOT NULL,
+    SessionDate    DATE        NOT NULL,
+    GroupClassID   INT         NOT NULL,
+    EmployeeID     INT         NOT NULL,
+    TimeSlotID     INT         NOT NULL,
+    Capacity       INT         NOT NULL,
+    Status         VARCHAR(20) NOT NULL CONSTRAINT DF_GS_Status DEFAULT 'Scheduled',
+    CONSTRAINT PK_GroupSession PRIMARY KEY (GroupSessionID),
+    CONSTRAINT FK_GS_Class     FOREIGN KEY (GroupClassID) REFERENCES dbo.GROUP_CLASS(GroupClassID),
+    CONSTRAINT FK_GS_Employee  FOREIGN KEY (EmployeeID)   REFERENCES dbo.EMPLOYEE(EmployeeID),
+    CONSTRAINT FK_GS_TimeSlot  FOREIGN KEY (TimeSlotID)   REFERENCES dbo.TIME_SLOT(TimeSlotID),
+    CONSTRAINT CK_GS_Capacity  CHECK (Capacity > 0),                                       -- GRP-05
+    CONSTRAINT CK_GS_Status    CHECK (Status IN ('Scheduled','Cancelled','Completed'))     -- GRP-06
+);
+GO
+CREATE UNIQUE NONCLUSTERED INDEX UQ_GS_Instructor ON dbo.GROUP_SESSION(EmployeeID, SessionDate, TimeSlotID) WHERE Status <> 'Cancelled';   -- GRP-04
+CREATE NONCLUSTERED INDEX IX_GS_Date ON dbo.GROUP_SESSION(SessionDate, TimeSlotID) INCLUDE (GroupClassID, EmployeeID, Capacity, Status);
+CREATE NONCLUSTERED INDEX IX_GS_Class ON dbo.GROUP_SESSION(GroupClassID);
+CREATE NONCLUSTERED INDEX IX_GS_TimeSlot ON dbo.GROUP_SESSION(TimeSlotID);
+GO
+
+-- Dang ky buoi nhom bang goi GroupClass; dang ky lai cung buoi = dua dong cu ve Registered (GRP-11)
+CREATE TABLE dbo.GROUP_PARTICIPATION (
+    GroupSessionID     INT         NOT NULL,
+    PurchasedPackageID INT         NOT NULL,
+    Status             VARCHAR(20) NOT NULL CONSTRAINT DF_GP_Status DEFAULT 'Registered',
+    CONSTRAINT PK_GroupParticipation PRIMARY KEY (GroupSessionID, PurchasedPackageID),
+    CONSTRAINT FK_GP_Session         FOREIGN KEY (GroupSessionID)     REFERENCES dbo.GROUP_SESSION(GroupSessionID),
+    CONSTRAINT FK_GP_Package         FOREIGN KEY (PurchasedPackageID) REFERENCES dbo.PURCHASED_PACKAGE(PurchasedPackageID),
+    CONSTRAINT CK_GP_Status          CHECK (Status IN ('Registered','Cancelled'))
+);
+GO
+CREATE NONCLUSTERED INDEX IX_GP_Package ON dbo.GROUP_PARTICIPATION(PurchasedPackageID) INCLUDE (Status);
+GO
+
+-- =========================================================================
+-- PHAN 7: CHI SO CO THE, THU VIEN BAI TAP
+-- =========================================================================
+
+-- Thuc the yeu (MemberID, MeasureDate): toi da 1 lan do / ngay (BOD-02). [BMI] khong luu (BOD-04).
+-- Don vi: Weight, MuscleMass kg; Height, WaistSize cm.
+CREATE TABLE dbo.BODY_MEASUREMENT (
+    MemberID       INT          NOT NULL,
+    MeasureDate    DATE         NOT NULL,
+    Weight         DECIMAL(5,2) NOT NULL,
+    Height         DECIMAL(5,2) NOT NULL,
+    WaistSize      DECIMAL(5,2) NULL,
+    BodyFatPercent DECIMAL(5,2) NULL,
+    MuscleMass     DECIMAL(5,2) NULL,
+    CONSTRAINT PK_BodyMeasurement PRIMARY KEY (MemberID, MeasureDate),
+    CONSTRAINT FK_BM_Member       FOREIGN KEY (MemberID) REFERENCES dbo.MEMBER(MemberID),
+    CONSTRAINT CK_BM_Date         CHECK (MeasureDate <= CAST(GETDATE() AS DATE)),          -- BOD-02
+    CONSTRAINT CK_BM_Weight       CHECK (Weight > 0 AND Height > 0),                       -- BOD-03
+    CONSTRAINT CK_BM_Waist        CHECK (WaistSize IS NULL OR WaistSize > 0),
+    CONSTRAINT CK_BM_Muscle       CHECK (MuscleMass IS NULL OR (MuscleMass > 0 AND MuscleMass < Weight)),
+    CONSTRAINT CK_BM_BodyFat      CHECK (BodyFatPercent IS NULL OR BodyFatPercent BETWEEN 0 AND 100)
+);
+GO
+
+-- Danh sach tham chieu doc lap, khong co khoa ngoai (EXE-03)
+CREATE TABLE dbo.EXERCISE (
+    ExerciseID   INT           IDENTITY(1,1) NOT NULL,
+    ExerciseName NVARCHAR(100) NOT NULL,
+    Category     VARCHAR(20)   NOT NULL,
+    Level        VARCHAR(20)   NOT NULL,
+    Description  NVARCHAR(1000) NULL,
+    CONSTRAINT PK_Exercise          PRIMARY KEY (ExerciseID),
+    CONSTRAINT UQ_Exercise_Name     UNIQUE (ExerciseName),                                              -- EXE-01
+    CONSTRAINT CK_Exercise_Category CHECK (Category IN ('Gym','Yoga','Cardio','Stretching')),           -- EXE-02
+    CONSTRAINT CK_Exercise_Level    CHECK (Level IN ('Beginner','Intermediate','Advanced'))
+);
 GO

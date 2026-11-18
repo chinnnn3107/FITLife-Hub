@@ -1,6 +1,6 @@
 # FITLife – Database
 
-Microsoft SQL Server scripts for the FITLife database (`FITLifeDB`): the 20 tables of *FITLife Conceptual and Logical Design v1.0*, integrity triggers, derived-data views, business stored procedures and demo data. The folder layout follows Figure 28 of the Software Architecture Document (`src/database`, next to `src/client` and `src/server`).
+Microsoft SQL Server scripts for the FITLife database (`FITLifeDB`): the 27 tables (34 foreign keys) of *FITLife Conceptual and Logical Design v1.2*, integrity triggers, derived-data views, business stored procedures and demo data. The folder layout follows Figure 28 of the Software Architecture Document (`src/database`, next to `src/client` and `src/server`).
 
 ## 1. Requirements
 
@@ -15,17 +15,20 @@ src/database/
 ├── run-all.ps1                          Rebuilds the whole database in the right order
 ├── schema/                              tables, keys, constraints
 │   ├── 00-create-database.sql           Creates FITLifeDB if it does not exist
-│   ├── 01-create-tables.sql             20 tables, PK/FK/UNIQUE/CHECK, filtered unique indexes. DROPS all tables first
-│   └── 02-unique-indexed-views.sql      Indexed views: no member PT double booking; daily revenue per branch
+│   ├── 01-create-tables.sql             27 tables, PK/FK/UNIQUE/CHECK, filtered unique indexes. DROPS all tables first
+│   └── 02-unique-indexed-views.sql      Indexed views: no member double booking (PT, group); daily revenue per branch
 ├── triggers/
-│   └── 03-integrity-triggers.sql        Cross-table rules of Table 22 (roles, assignments, schedules, PT, invoices,
-│                                        stock, check-in); keeps RemainingSessions and stock up to date; errors 50001–50099
+│   └── 03-integrity-triggers.sql        Cross-table rules of Table 26 (roles, assignments, schedules, PT, booking
+│                                        requests, group classes, invoices, stock, check-in, body measurements);
+│                                        keeps RemainingSessions, stock and Account.Role up to date; errors 50001–50099
 ├── views/
-│   └── 04-derived-views.sql             Derived data (package EndDate/state, invoice totals, points, occupancy,
-│                                        commission, gross pay, revenue)
+│   └── 04-derived-views.sql             Derived data (package StartDate/EndDate/state, invoice totals, points, occupancy,
+│                                        commission, gross pay, revenue, group session branch/places, BMI,
+│                                        expired booking requests)
 ├── procedures/
-│   └── 05-business-procedures.sql       One-transaction business operations (invoice, PT booking, transfer, leave,
-│                                        jobs); errors 50100–50199
+│   └── 05-business-procedures.sql       One-transaction business operations (invoice, PT booking / NoShow / plan,
+│                                        booking requests, group registration, Spa visit, transfer, leave, jobs);
+│                                        errors 50100–50199
 ├── migrations/                          Reserved for reviewed, versioned database upgrades
 └── seed/
     └── 06-demo-seed.sql                 Demo data (run through the procedures) + verification queries
@@ -33,7 +36,7 @@ src/database/
 
 The number in each file name is the global run order. Files are kebab-case, as required by the SAD naming conventions.
 
-Related design documents in `docs/analysis and design/`: *FITLife Conceptual And Logical Design v1.0* (Table 21 relational schema, Table 22 integrity constraints, business rules in section 3.4), `FITLife_Conceptual_ERD.html` (page "erd ver 1.0") and `FITLife_Logical_ERD.html` (page "logical ver 1.0"). The seed is adapted from the FITLife Mock Data document (snapshot 2026-11-04), which is not yet stored in the repository.
+Related design documents in `docs/analysis and design/`: *FITLife Conceptual And Logical Design v1.2* (Table 25 relational schema, Table 26 integrity constraints, business rules in section 3.4) and the draw.io diagrams `FITLife-ERD.json` (page "ERD") and `FITLife-RM.json` (page "RM", ver 1.2); use cases: *FITLife Use Case Specification v1.2* (UC 2.1–2.54). The seed is adapted from the FITLife Mock Data document (snapshot 2026-11-04), which is not yet stored in the repository.
 
 ## 3. Connection settings
 
@@ -80,7 +83,7 @@ ALTER ROLE db_datawriter ADD MEMBER fitlife_app;
 GRANT EXECUTE TO fitlife_app;   -- stored procedures in procedures/
 ```
 
-The AI assistant will get its own SELECT-only login on approved views (created with the AI module). Table and column names follow *FITLife Conceptual and Logical Design v1.0*, Table 21 (UPPER_SNAKE tables, PascalCase columns).
+The AI assistant will get its own SELECT-only login on approved views (created with the AI module). Table and column names follow *FITLife Conceptual and Logical Design v1.2*, Table 25 (UPPER_SNAKE tables, PascalCase columns).
 
 ## 4. Build or rebuild the database
 
@@ -132,18 +135,22 @@ Open and execute the seven files in the same order. If Vietnamese text looks bro
 
 ## 5. Verifying the seed
 
-The seed creates invoices, PT appointments, the transfer of James Parker and the leave of Andrew Collins through the stored procedures, so stock, points, tiers, remaining sessions and commissions are computed by the database itself. The end of `seed/06-demo-seed.sql` prints verification queries. Expected results:
+The seed creates invoices, PT appointments (with training plans and notes), a Spa visit, a PT booking request, group session registrations, the transfer of James Parker and the leave of Andrew Collins through the stored procedures, so stock, points, tiers, remaining sessions and commissions are computed by the database itself. The end of `seed/06-demo-seed.sql` prints verification queries. Expected results:
 
 | Check | Expected |
 |---|---|
 | Points 2026 and tier, members 1–4 (`vw_Member_Loyalty`) | 138 Gold / 40 Silver / 21 Silver / 122 Gold, `Difference = 0` |
 | `TotalAmount`, invoices 1–7 (`vw_Invoice_Totals`) | 8,190,000 / 2,150,000 / 5,500,000 / 4,050,000 / 285,000 (Gold 5% = 15,000) / 12,290,000 / 150,000 |
 | Problems (`vw_Invoice_Inconsistent`, `vw_Account_Owner`) | no rows |
-| Package state on 2026-11-15 (`fn_PurchasedPackage_State`) | 1–3 Expired, 4–7 Valid; `RemainingSessions` 1 = 0, 7 = 7; package 7 now coached by PT 3 |
+| Package state on 2026-11-15 (`fn_PurchasedPackage_State`) | 1–3 Expired, 4–7 Valid; `RemainingSessions` 1 = 0, 3 = 0 (Spa used), 7 = 7; `PlanURL` set on 1 and 7 |
 | Stock (`vw_Inventory_Status`) | (1,1) 20, (1,3) 7, (1,5) 46, (1,6) 0, (2,1) 11, (2,5) 29 |
 | PT commission (`vw_PT_MonthlyCommission`) | James, branch 1: Jan 200,000, Feb 800,000, Mar 800,000, Apr 200,000; Andrew, branch 2: Sep 180,000, Oct 180,000 |
 | Revenue by day (`vw_Revenue_ByDay`) | branch 1: 8,190,000 / 5,500,000 / 4,050,000 / 285,000; branch 2: 2,150,000 / 12,290,000 / 150,000 |
 | Branch managers (`vw_Branch_Manager`) | 1 Michael Turner, 2 Hannah Reed |
+| Mia's appointments (`vw_PTAppointment_Detail`) | 25/09 Completed (4★), 02/10 Completed, 20/10 Cancelled by System, 20/11 Booked with PT 3 |
+| Booking requests (`vw_BookingRequest_Detail`) | 1 Pending: Mia, 2026-11-27, slot 12, branch 2 |
+| Group sessions (`vw_GroupSession_Detail`) | 1 Completed (1 registered), 2 Scheduled (1), 3 Scheduled (0, Betty cancelled); all branch 1 |
+| BMI (`vw_BodyMeasurement`) | Adam 26.94 → 25.47, Mia 20.96 |
 
 ## 6. Changing the schema
 
@@ -153,13 +160,14 @@ The seed creates invoices, PT appointments, the transfer of James Parker and the
 
 ## 7. Notes
 
-- **Demo password:** all 14 seeded accounts use `abc123` (stored as bcrypt). Development only.
-- **Roles:** `Admin`, `BranchManager`, `PT`, `Receptionist` for employees and `Member` (EMP-01, ACC-03). The branch manager is not a column of `BRANCH`: it is the working employee with `Role = BranchManager` whose open assignment is at that branch (`vw_Branch_Manager`, at most one per branch, BRA-03).
+- **Demo password:** all 15 seeded accounts use `abc123` (stored as bcrypt). Development only.
+- **Roles:** `Admin`, `BranchManager`, `PT`, `Instructor`, `Receptionist` for employees and `Member` (EMP-01, ACC-03). Instructors teach group sessions and have no work schedules. The branch manager is not a column of `BRANCH`: it is the working employee with `Role = BranchManager` whose open assignment is at that branch (`vw_Branch_Manager`, at most one per branch, BRA-03).
 - **Branch assignments are half-open** `[StartDate, EndDate)`: a transfer on day D closes the old assignment with `EndDate = D` and opens the new one with `StartDate = D` (ASG-01). The branch of a work schedule or PT session is the assignment that covers its date (ASG-03, PT-08).
-- **Derived data is not stored** (section 4.4): package `EndDate`, owner and state (`vw_PurchasedPackage`, `fn_PurchasedPackage_State(@AsOfDate)`), invoice subtotal and tier discount (`vw_Invoice_Totals`), occupancy (`fn_Branch_Occupancy`, `vw_Branch_CurrentOccupancy`), session date/branch (`vw_PTAppointment_Detail`), free PT slots (`vw_PT_FreeSlot`), commission and gross pay (`vw_PT_MonthlyCommission`, `fn_Employee_MonthlyGrossPay`), revenue (`vw_Revenue_ByDay`, `vw_Revenue_ByMonth`).
-- **Stored on purpose:** `INVOICE.TotalAmount`, `MEMBER.LoyaltyPoints` / `PointsYear` (written by `sp_CreateInvoice`, checked by `vw_Member_Loyalty`) and `PURCHASED_PACKAGE.RemainingSessions` (kept by the `PT_APPOINTMENT` trigger with a conditional update: booking −1, cancelling a booked session +1).
+- **Derived data is not stored** (section 4.4): package `StartDate` (= invoice date), `EndDate`, owner and state (`vw_PurchasedPackage`, `fn_PurchasedPackage_State(@AsOfDate)`), invoice subtotal and tier discount (`vw_Invoice_Totals`), occupancy (`fn_Branch_Occupancy`, `vw_Branch_CurrentOccupancy`), session date/branch (`vw_PTAppointment_Detail`), free PT slots (`vw_PT_FreeSlot`), commission and gross pay (`vw_PT_MonthlyCommission`, `fn_Employee_MonthlyGrossPay`), revenue (`vw_Revenue_ByDay`, `vw_Revenue_ByMonth`), group session branch and free places (`vw_GroupSession_Detail`), BMI (`vw_BodyMeasurement`), expired booking requests (`vw_BookingRequest_Detail.IsExpired`).
+- **Stored on purpose:** `INVOICE.TotalAmount`, `MEMBER.LoyaltyPoints` / `PointsYear` (written by `sp_CreateInvoice`, checked by `vw_Member_Loyalty`), `PURCHASED_PACKAGE.RemainingSessions` (PT: kept by the `PT_APPOINTMENT` trigger with a conditional update: booking −1, cancelling a booked session +1, NoShow 0; Spa: `sp_ConfirmSpaVisit` −1, never returned) and `ACCOUNT.Role` (copied from `EMPLOYEE.Role` by the `EMPLOYEE` trigger).
 - **Stock** decreases in the `INVOICE_PRODUCT_LINE` trigger with a conditional update (never negative, STK-02). Restocking is a direct `UPDATE` of `BRANCH_INVENTORY` by the branch manager (STK-03).
-- **Business operations** should go through `procedures/` (one transaction each): `sp_CreateMember`, `sp_CreateEmployee`, `sp_CreateInvoice` (products/packages as JSON), `sp_BookPTAppointment`, `sp_CancelPTAppointment`, `sp_CompletePTAppointment`, `sp_RatePTAppointment`, `sp_ChangePackageTrainer`, `sp_TransferEmployee`, `sp_EmployeeLeave`, `sp_CloseOpenCheckIns` (job F1), `sp_ApplyLoyaltyYearStart` (job F2). Their `@Now` parameter is only for seed and tests.
-- **Changing an employee's role:** update `ACCOUNT.Role` first, then `EMPLOYEE.Role` (and `SessionCommission`), in one transaction.
-- **Left to the service layer:** permissions (who may call what), ACC-02 "every account has an owner" (create account and profile together; `vw_Account_Owner` shows orphans), choosing whether a transferred PT keeps their packages (ASG-04: call `sp_ChangePackageTrainer` before `sp_TransferEmployee` otherwise).
+- **Business operations** should go through `procedures/` (one transaction each): `sp_CreateMember`, `sp_CreateEmployee`, `sp_CreateInvoice` (products/packages as JSON; no `trainerId`/`startDate` any more), `sp_BookPTAppointment` (any working PT; closes the matching booking request), `sp_CancelPTAppointment`, `sp_MarkPTNoShow`, `sp_CompletePTAppointment` (`@Note`, `@PlanURL` required for the assessment session), `sp_UploadTrainingPlan`, `sp_RatePTAppointment`, `sp_CreateBookingRequest`, `sp_CloseBookingRequest`, `sp_RegisterGroupSession`, `sp_CancelGroupRegistration`, `sp_CompleteGroupSession`, `sp_ConfirmSpaVisit`, `sp_TransferEmployee`, `sp_EmployeeLeave`, `sp_CloseOpenCheckIns` (job F1), `sp_ApplyLoyaltyYearStart` (job F2). Their `@Now` parameter is only for seed and tests. Group sessions, categories, classes, body measurements and exercises are plain INSERT/UPDATE; the triggers enforce the rules.
+- **Changing an employee's role:** update `EMPLOYEE.Role` (and `SessionCommission`); the trigger copies it to `ACCOUNT.Role` in the same transaction. Changing `ACCOUNT.Role` of an employee directly is rejected (50006).
+- **PT booking limits** (PT-02, REQ-03): per package, non-cancelled appointments plus Pending booking requests ≤ 3 per week (Monday–Sunday) and ≤ 1 per day; while `PlanURL` is empty at most one Booked appointment (PLN-02).
+- **Left to the service layer:** permissions (who may call what), ACC-02 "every account has an owner" (create account and profile together; `vw_Account_Owner` shows orphans), notifying members of a freed PT slot (REQ-05, read `vw_BookingRequest_Open`), and giving an Instructor's Scheduled group sessions to another instructor or cancelling them before a transfer or leave (GRP-06; otherwise error 50091).
 - **`ARITHABORT ON`** is required for every session that writes to tables used by the indexed views. The scripts set it; the backend sets `enableArithAbort: true`.

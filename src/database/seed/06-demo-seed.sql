@@ -1,14 +1,16 @@
 -- =========================================================================
 -- FITLife | seed/06-demo-seed.sql
--- Du lieu demo theo FITLife Mock Data (snapshot 2026-11-04), chuyen sang schema v1.0 (20 bang).
+-- Du lieu demo theo FITLife Mock Data (snapshot 2026-11-04), chuyen sang schema v1.2 (27 bang).
 -- Chay SAU schema/, triggers/, views/, procedures/ tren CSDL RONG (chay lai run-all.ps1 de reset).
 --
 -- Du lieu danh muc / nhan su chen truc tiep (giu ID bang IDENTITY_INSERT). Nghiep vu (hoa don, lich hen PT,
--- dieu chuyen, nghi viec) chay qua procedures/ voi @Now trong qua khu, nen seed cung kiem tra trigger + procedure:
+-- dieu chuyen, nghi viec, buoi Spa, buoi nhom, yeu cau dat PT) chay qua procedures/ voi @Now trong qua khu, nen seed
+-- cung kiem tra trigger + procedure:
 -- ton kho, diem, hang, so buoi con lai, hoa hong deu do he thong tinh, khong nhap tay.
 --
 -- Doi so voi Mock Data cu: vai tro YogaCoach / SalesStaff / SpaStaff bo khoi thiet ke ->
---   Olivia Bennett = PT, Daniel Brooks va Linda Morgan = Receptionist. Khong con Yoga class, payroll, VAT.
+--   Olivia Bennett = PT, Daniel Brooks va Linda Morgan = Receptionist. Goi Yoga -> GroupClass, them Instructor
+--   Sophia Ramirez day lop nhom. Goi PT khong gan PT (v1.2). Khong con payroll, VAT.
 -- Mat khau demo cua MOI tai khoan: abc123 (bcrypt, chi dung cho moi truong dev).
 -- =========================================================================
 USE FITLifeDB;
@@ -83,9 +85,9 @@ SET IDENTITY_INSERT dbo.PACKAGE ON;
 INSERT INTO dbo.PACKAGE (PackageID, PackageName, DurationDays, TotalSessions, PackageType, Price, IsOnSale, ImageUrl) VALUES
 (1, N'Gym 3 Months'           ,  90, NULL, 'Gym' , 1800000, 1, '/uploads/packages/P01.jpg'),
 (2, N'Gym 12 Months'          , 365, NULL, 'Gym' , 5500000, 1, '/uploads/packages/P02.jpg'),
-(3, N'Yoga 6 Months'          , 180, NULL, 'Yoga', 3600000, 1, '/uploads/packages/P03.jpg'),
+(3, N'Group Class 6 Months'   , 180, NULL, 'GroupClass', 3600000, 1, '/uploads/packages/P03.jpg'),
 (4, N'PT 1-on-1 (10 sessions)', 180,   10, 'PT'  , 4000000, 1, '/uploads/packages/P04.jpg'),
-(5, N'Single Spa Pass'        ,   1, NULL, 'Spa' ,  350000, 1, '/uploads/packages/P05.jpg'),
+(5, N'Single Spa Pass'        ,   1,    1, 'Spa' ,  350000, 1, '/uploads/packages/P05.jpg'),
 (6, N'Gym 6 Months'           , 180, NULL, 'Gym' , 3200000, 0, '/uploads/packages/P06.jpg');   -- ngung ban
 SET IDENTITY_INSERT dbo.PACKAGE OFF;
 
@@ -133,7 +135,8 @@ INSERT INTO dbo.ACCOUNT (AccountID, Email, PasswordHash, Role, CreatedAt, Status
 (11, 'adam.nelson@gmail.com'   , @hash, 'Member'       , '2026-01-10T10:10:00', 'Active'),
 (12, 'betty.thompson@gmail.com', @hash, 'Member'       , '2026-08-01T09:15:00', 'Active'),
 (13, 'peter.lewis@gmail.com'   , @hash, 'Member'       , '2026-03-05T18:35:00', 'Active'),
-(14, 'mia.palmer@gmail.com'    , @hash, 'Member'       , '2026-09-20T18:25:00', 'Active');
+(14, 'mia.palmer@gmail.com'    , @hash, 'Member'       , '2026-09-20T18:25:00', 'Active'),
+(15, 'sophia.ramirez@gmail.com', @hash, 'Instructor'   , '2025-07-01T08:00:00', 'Active');
 SET IDENTITY_INSERT dbo.ACCOUNT OFF;
 
 SET IDENTITY_INSERT dbo.EMPLOYEE ON;
@@ -147,7 +150,8 @@ INSERT INTO dbo.EMPLOYEE (EmployeeID, FullName, PhoneNumber, Role, BaseSalary, S
 ( 7, N'Grace Mitchell', '0908111007', 'Receptionist' ,  8000000,   NULL, '2025-03-01', 'Working', NULL,  7),
 ( 8, N'Andrew Collins', '0908111008', 'PT'           ,  8500000, 180000, '2025-06-01', 'Working', NULL,  8),
 ( 9, N'Hannah Reed'   , '0908111009', 'BranchManager', 15000000,   NULL, '2024-05-01', 'Working', NULL,  9),
-(10, N'Linda Morgan'  , '0908111010', 'Receptionist' ,  7000000,   NULL, '2025-09-01', 'Working', NULL, 10);
+(10, N'Linda Morgan'  , '0908111010', 'Receptionist' ,  7000000,   NULL, '2025-09-01', 'Working', NULL, 10),
+(11, N'Sophia Ramirez', '0908111011', 'Instructor'   ,  8000000,   NULL, '2025-07-01', 'Working', NULL, 15);
 SET IDENTITY_INSERT dbo.EMPLOYEE OFF;
 
 -- Quan ly: NV01 -> CN01, NV09 -> CN02 (BRA-03). James (3) dieu chuyen, Andrew (8) nghi viec: buoc 6, 8.
@@ -162,7 +166,8 @@ INSERT INTO dbo.BRANCH_ASSIGNMENT (BranchAssignmentID, EmployeeID, BranchID, Sta
 ( 7,  7, 2, '2025-03-01', NULL),
 ( 8,  8, 2, '2025-06-01', NULL),
 ( 9,  9, 2, '2024-05-01', NULL),
-(10, 10, 2, '2025-09-01', NULL);
+(10, 10, 2, '2025-09-01', NULL),
+(11, 11, 1, '2025-07-01', NULL);
 SET IDENTITY_INSERT dbo.BRANCH_ASSIGNMENT OFF;
 
 -- -------------------------------------------------------------------------
@@ -178,13 +183,13 @@ SET IDENTITY_INSERT dbo.MEMBER OFF;
 
 -- -------------------------------------------------------------------------
 -- 5. HOA DON (sp_CreateInvoice, theo thu tu thoi gian). PurchasedPackageID duoc cap theo thu tu:
---    HD1 -> PP1 (PT, Adam, PT James) | HD2 -> PP2 (Gym 3M), PP3 (Spa) | HD3 -> PP4 (Gym 12M)
---    HD4 -> PP5 (Yoga) | HD6 -> PP6 (Gym 12M), PP7 (PT, Mia, PT Andrew)
+--    HD1 -> PP1 (PT, Adam) | HD2 -> PP2 (Gym 3M), PP3 (Spa) | HD3 -> PP4 (Gym 12M)
+--    HD4 -> PP5 (GroupClass, Betty) | HD6 -> PP6 (Gym 12M), PP7 (PT, Mia)
 -- -------------------------------------------------------------------------
 DECLARE @inv INT, @appt INT;
 
 EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @PaymentMethod = 'Card',
-     @Packages = N'[{"packageId":4,"trainerId":3}]', @Products = N'[{"variantId":3,"quantity":1}]',
+     @Packages = N'[{"packageId":4}]', @Products = N'[{"variantId":3,"quantity":1}]',
      @IssuedAt = '2026-01-10T10:15:00', @InvoiceID = @inv OUTPUT;                      -- HD1
 
 -- -------------------------------------------------------------------------
@@ -201,6 +206,7 @@ INSERT INTO dbo.WORK_SCHEDULE (WorkScheduleID, EmployeeID, ShiftID, WorkDate, St
 SET IDENTITY_INSERT dbo.WORK_SCHEDULE OFF;
 
 -- Dat truoc 1 ngay; buoi 2 (22/01) hoi vien huy; cac buoi con lai PT xac nhan luc 18:05. Buoi 1 duoc danh gia 5.
+-- Buoi 1 la buoi danh gia: James tai giao an len cung buoc xac nhan (PLN-02, PLN-03).
 DECLARE @plan TABLE (WorkScheduleID INT PRIMARY KEY, Outcome VARCHAR(10) NOT NULL, Rating TINYINT NULL);
 INSERT INTO @plan (WorkScheduleID, Outcome, Rating) VALUES
 (1, 'Completed', 5), (2, 'Cancelled', NULL), (3, 'Completed', NULL), (4, 'Completed', NULL),
@@ -221,7 +227,14 @@ BEGIN
     IF @outcome = 'Completed'
     BEGIN
         SET @at = DATEADD(MINUTE, 18 * 60 + 5, @day);                 -- 18:05 cung ngay
-        EXEC dbo.sp_CompletePTAppointment @AppointmentID = @appt, @TrainerID = 3, @Now = @at;
+        IF @ws = 1
+        BEGIN
+            EXEC dbo.sp_CompletePTAppointment @AppointmentID = @appt, @TrainerID = 3, @Now = @at,
+                 @Note = N'Assessment: squat, push-up and plank tests. Focus on core stability.',
+                 @PlanURL = 'plans/pp1/v1.pdf';
+        END
+        ELSE
+            EXEC dbo.sp_CompletePTAppointment @AppointmentID = @appt, @TrainerID = 3, @Now = @at;
         IF @rating IS NOT NULL
             EXEC dbo.sp_RatePTAppointment @AppointmentID = @appt, @MemberID = 1, @Rating = @rating;
     END
@@ -241,6 +254,9 @@ EXEC dbo.sp_CreateInvoice @BranchID = 2, @EmployeeID = 7, @MemberID = 3, @Paymen
      @Packages = N'[{"packageId":1},{"packageId":5}]',
      @IssuedAt = '2026-03-05T18:40:00', @InvoiceID = @inv OUTPUT;                      -- HD2
 
+-- Peter dung ve Spa ngay mua (PKG-08): PP3 RemainingSessions 1 -> 0
+EXEC dbo.sp_ConfirmSpaVisit @MemberID = 3, @PurchasedPackageID = 3, @Now = '2026-03-05T19:30:00';
+
 EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @PaymentMethod = 'VNPay',
      @Packages = N'[{"packageId":2}]',
      @IssuedAt = '2026-06-15T19:05:00', @InvoiceID = @inv OUTPUT;                      -- HD3: Adam 136 diem -> Gold
@@ -254,11 +270,11 @@ EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = 1, @Paymen
      @IssuedAt = '2026-09-02T17:50:00', @InvoiceID = @inv OUTPUT;                      -- HD5: Gold 5% = 15,000
 
 EXEC dbo.sp_CreateInvoice @BranchID = 2, @EmployeeID = 7, @MemberID = 4, @PaymentMethod = 'Card',
-     @Packages = N'[{"packageId":2},{"packageId":4,"trainerId":8}]', @Products = N'[{"variantId":1,"quantity":1}]',
+     @Packages = N'[{"packageId":2},{"packageId":4}]', @Products = N'[{"variantId":1,"quantity":1}]',
      @IssuedAt = '2026-09-20T18:30:00', @InvoiceID = @inv OUTPUT;                      -- HD6: Mia 122 diem -> Gold
 
 -- -------------------------------------------------------------------------
--- 8. PT CUA MIA (Andrew, CN02), DIEU CHUYEN JAMES, ANDREW NGHI VIEC
+-- 8. LICH PT CUA MIA (Andrew, CN02), DIEU CHUYEN JAMES, ANDREW NGHI VIEC
 -- -------------------------------------------------------------------------
 SET IDENTITY_INSERT dbo.WORK_SCHEDULE ON;
 INSERT INTO dbo.WORK_SCHEDULE (WorkScheduleID, EmployeeID, ShiftID, WorkDate, Status) VALUES
@@ -269,15 +285,17 @@ SET IDENTITY_INSERT dbo.WORK_SCHEDULE OFF;
 
 EXEC dbo.sp_BookPTAppointment @MemberID = 4, @PurchasedPackageID = 7, @WorkScheduleID = 12, @TimeSlotID = 12,
      @Now = '2026-09-21T09:00:00', @AppointmentID = @appt OUTPUT;
-EXEC dbo.sp_CompletePTAppointment @AppointmentID = @appt, @TrainerID = 8, @Now = '2026-09-25T18:10:00';
+EXEC dbo.sp_CompletePTAppointment @AppointmentID = @appt, @TrainerID = 8, @Now = '2026-09-25T18:10:00',
+     @Note = N'Assessment done. Beginner level, knee care on lunges.', @PlanURL = 'plans/pp7/v1.pdf';
 EXEC dbo.sp_RatePTAppointment @AppointmentID = @appt, @MemberID = 4, @Rating = 4;
 
--- James chuyen tu CN01 sang CN02 tu 01/10 (ASG-04): phan cong 3 dong lai, phan cong 11 mo
+-- James chuyen tu CN01 sang CN02 tu 01/10 (ASG-04): phan cong 3 dong lai, phan cong 12 mo
 EXEC dbo.sp_TransferEmployee @EmployeeID = 3, @NewBranchID = 2, @TransferDate = '2026-10-01', @Now = '2026-09-28T10:00:00';
 
 EXEC dbo.sp_BookPTAppointment @MemberID = 4, @PurchasedPackageID = 7, @WorkScheduleID = 13, @TimeSlotID = 12,
      @Now = '2026-09-26T09:00:00', @AppointmentID = @appt OUTPUT;
-EXEC dbo.sp_CompletePTAppointment @AppointmentID = @appt, @TrainerID = 8, @Now = '2026-10-02T18:10:00';
+EXEC dbo.sp_CompletePTAppointment @AppointmentID = @appt, @TrainerID = 8, @Now = '2026-10-02T18:10:00',
+     @Note = N'Upper body day 1 of the plan.';
 
 EXEC dbo.sp_BookPTAppointment @MemberID = 4, @PurchasedPackageID = 7, @WorkScheduleID = 14, @TimeSlotID = 12,
      @Now = '2026-10-03T09:00:00', @AppointmentID = @appt OUTPUT;
@@ -286,9 +304,9 @@ EXEC dbo.sp_CreateInvoice @BranchID = 2, @EmployeeID = 7, @MemberID = NULL, @Pay
      @Products = N'[{"variantId":5,"quantity":1}]',
      @IssuedAt = '2026-10-12T08:10:00', @InvoiceID = @inv OUTPUT;                      -- HD7: khach vang lai
 
--- Andrew nghi tu 15/10 (EMP-04): lich 20/10 va lich hen 20/10 bi huy (System), PP7 chuyen sang James,
--- phan cong 8 dong, tai khoan 8 bi khoa
-EXEC dbo.sp_EmployeeLeave @EmployeeID = 8, @TerminationDate = '2026-10-15', @ReassignTrainerID = 3, @Now = '2026-10-15T18:00:00';
+-- Andrew nghi tu 15/10 (EMP-04): lich 20/10 va lich hen 20/10 bi huy (System, tra buoi), phan cong 8 dong,
+-- tai khoan 8 bi khoa. Goi PT khong gan PT nen Mia dat tiep voi PT khac (PKG-07).
+EXEC dbo.sp_EmployeeLeave @EmployeeID = 8, @TerminationDate = '2026-10-15', @Now = '2026-10-15T18:00:00';
 
 -- -------------------------------------------------------------------------
 -- 9. LICH LAM THANG 11 va lich hen sap toi cua Mia voi James (CN02)
@@ -307,6 +325,57 @@ UPDATE dbo.WORK_SCHEDULE SET Status = 'Cancelled' WHERE WorkScheduleID = 18;
 
 EXEC dbo.sp_BookPTAppointment @MemberID = 4, @PurchasedPackageID = 7, @WorkScheduleID = 19, @TimeSlotID = 12,
      @Now = '2026-11-10T09:00:00', @AppointmentID = @appt OUTPUT;
+
+-- 27/11 17:00 khong co PT nao trong o CN02 -> Mia tao yeu cau dat PT (REQ-01)
+DECLARE @req INT;
+EXEC dbo.sp_CreateBookingRequest @MemberID = 4, @PurchasedPackageID = 7, @RequestedDate = '2026-11-27', @TimeSlotID = 12,
+     @BranchID = 2, @Now = '2026-11-10T09:05:00', @RequestID = @req OUTPUT;
+
+-- -------------------------------------------------------------------------
+-- 9b. LOP NHOM: danh muc, lop, buoi cua Instructor Sophia (CN01, khung 18:00 = 13); Betty dang ky bang PP5
+-- -------------------------------------------------------------------------
+SET IDENTITY_INSERT dbo.GROUP_CLASS_CATEGORY ON;
+INSERT INTO dbo.GROUP_CLASS_CATEGORY (GroupClassCategoryID, CategoryName) VALUES
+(1, N'Yoga'), (2, N'Zumba'), (3, N'Boxing');
+SET IDENTITY_INSERT dbo.GROUP_CLASS_CATEGORY OFF;
+
+SET IDENTITY_INSERT dbo.GROUP_CLASS ON;
+INSERT INTO dbo.GROUP_CLASS (GroupClassID, ClassName, GroupClassCategoryID) VALUES
+(1, N'Morning Hatha Yoga', 1),
+(2, N'Evening Vinyasa Flow', 1),
+(3, N'Zumba Party', 2);
+SET IDENTITY_INSERT dbo.GROUP_CLASS OFF;
+
+SET IDENTITY_INSERT dbo.GROUP_SESSION ON;
+INSERT INTO dbo.GROUP_SESSION (GroupSessionID, SessionDate, GroupClassID, EmployeeID, TimeSlotID, Capacity, Status) VALUES
+(1, '2026-11-05', 2, 11, 13, 20, 'Scheduled'),
+(2, '2026-11-21', 2, 11, 13, 20, 'Scheduled'),
+(3, '2026-11-22', 3, 11,  4, 25, 'Scheduled');
+SET IDENTITY_INSERT dbo.GROUP_SESSION OFF;
+
+EXEC dbo.sp_RegisterGroupSession @MemberID = 2, @GroupSessionID = 1, @PurchasedPackageID = 5, @Now = '2026-11-01T10:00:00';
+EXEC dbo.sp_CompleteGroupSession @GroupSessionID = 1, @Now = '2026-11-05T19:05:00';
+EXEC dbo.sp_RegisterGroupSession @MemberID = 2, @GroupSessionID = 2, @PurchasedPackageID = 5, @Now = '2026-11-10T10:00:00';
+EXEC dbo.sp_RegisterGroupSession @MemberID = 2, @GroupSessionID = 3, @PurchasedPackageID = 5, @Now = '2026-11-10T10:01:00';
+EXEC dbo.sp_CancelGroupRegistration @MemberID = 2, @GroupSessionID = 3, @Now = '2026-11-12T08:00:00';
+
+-- -------------------------------------------------------------------------
+-- 9c. CHI SO CO THE (Receptionist ghi, BOD-01) va THU VIEN BAI TAP (EXE-01)
+-- -------------------------------------------------------------------------
+INSERT INTO dbo.BODY_MEASUREMENT (MemberID, MeasureDate, Weight, Height, WaistSize, BodyFatPercent, MuscleMass) VALUES
+(1, '2026-01-10', 82.50, 175.00, 92.00, 24.50, 35.20),
+(1, '2026-04-02', 78.00, 175.00, 87.50, 20.10, 36.40),
+(4, '2026-09-20', 55.00, 162.00, NULL , NULL , NULL );
+
+SET IDENTITY_INSERT dbo.EXERCISE ON;
+INSERT INTO dbo.EXERCISE (ExerciseID, ExerciseName, Category, Level, Description) VALUES
+(1, N'Barbell Back Squat', 'Gym'       , 'Intermediate', N'Bar on upper back, squat until thighs are parallel to the floor.'),
+(2, N'Deadlift'          , 'Gym'       , 'Advanced'    , N'Lift the bar from the floor with a neutral spine.'),
+(3, N'Bench Press'       , 'Gym'       , 'Intermediate', NULL),
+(4, N'Downward Dog'      , 'Yoga'      , 'Beginner'    , N'Hips up, heels toward the floor, long spine.'),
+(5, N'Jump Rope'         , 'Cardio'    , 'Beginner'    , N'Light jumps on the balls of the feet.'),
+(6, N'Hamstring Stretch' , 'Stretching', 'Beginner'    , NULL);
+SET IDENTITY_INSERT dbo.EXERCISE OFF;
 
 -- -------------------------------------------------------------------------
 -- 10. CHECK-IN (CI4 dang mo)
@@ -343,8 +412,8 @@ SELECT 'Inconsistent invoice' AS Problem, InvoiceID FROM dbo.vw_Invoice_Inconsis
 UNION ALL
 SELECT 'Account without owner', AccountID FROM dbo.vw_Account_Owner WHERE OwnerType IN ('None','Both');
 
--- Goi ngay 2026-11-15: PP1-3 Expired, PP4-7 Valid; RemainingSessions PP1 = 0, PP7 = 7, PP7 TrainerID = 3
-SELECT PurchasedPackageID, MemberID, PackageName, StartDate, EndDate, TrainerID, RemainingSessions, State
+-- Goi ngay 2026-11-15: PP1-3 Expired, PP4-7 Valid; RemainingSessions PP1 = 0, PP3 = 0, PP7 = 7; PlanURL PP1, PP7
+SELECT PurchasedPackageID, MemberID, PackageName, StartDate, EndDate, RemainingSessions, PlanURL, State
 FROM dbo.fn_PurchasedPackage_State('2026-11-15') ORDER BY PurchasedPackageID;
 
 -- Ton kho: (1,1)20 (1,3)7 (1,5)46 (1,6)0 (2,1)11 (2,5)29
@@ -357,11 +426,21 @@ FROM dbo.vw_PT_MonthlyCommission ORDER BY TrainerID, [Year], [Month];
 -- Doanh thu theo ngay: CN01 8,190,000 / 5,500,000 / 4,050,000 / 285,000; CN02 2,150,000 / 12,290,000 / 150,000
 SELECT BranchID, RevenueDate, TotalRevenue, InvoiceCount FROM dbo.vw_Revenue_ByDay ORDER BY BranchID, RevenueDate;
 
--- Quan ly: CN01 Michael Turner, CN02 Hannah Reed. Phan cong: James 3 (dong 2026-10-01) + 11 (CN02), Andrew 8 dong 2026-10-15
+-- Quan ly: CN01 Michael Turner, CN02 Hannah Reed. Phan cong: James 3 (dong 2026-10-01) + 12 (CN02), Andrew 8 dong 2026-10-15
 SELECT BranchID, BranchName, ManagerID, ManagerName FROM dbo.vw_Branch_Manager ORDER BY BranchID;
 SELECT BranchAssignmentID, EmployeeID, BranchID, StartDate, EndDate FROM dbo.BRANCH_ASSIGNMENT WHERE EmployeeID IN (3, 8) ORDER BY BranchAssignmentID;
 
 -- Lich hen cua Mia: 25/09 Completed (4 sao), 02/10 Completed, 20/10 Cancelled by System, 20/11 Booked voi James
-SELECT AppointmentID, MemberID, TrainerID, WorkDate, StartTime, BranchID, Status, Rating, CancelledBy, CommissionAmount
+SELECT AppointmentID, MemberID, TrainerID, WorkDate, StartTime, BranchID, Status, Rating, CancelledBy, CommissionAmount, Note
 FROM dbo.vw_PTAppointment_Detail WHERE MemberID = 4 ORDER BY WorkDate;
+
+-- Yeu cau dat PT: 1 dong Pending (Mia, 27/11, khung 12, CN02)
+SELECT RequestID, MemberID, RequestedDate, TimeSlotID, BranchID, Status FROM dbo.vw_BookingRequest_Detail;
+
+-- Buoi nhom: 1 Completed 1 dang ky, 2 Scheduled 1 dang ky, 3 Scheduled 0 (Betty da huy); chi nhanh 1
+SELECT GroupSessionID, SessionDate, ClassName, InstructorName, BranchID, Capacity, RegisteredCount, Status
+FROM dbo.vw_GroupSession_Detail ORDER BY GroupSessionID;
+
+-- BMI: Adam 26.94 -> 25.47, Mia 20.96
+SELECT MemberID, MeasureDate, Weight, Height, BMI FROM dbo.vw_BodyMeasurement ORDER BY MemberID, MeasureDate;
 GO
