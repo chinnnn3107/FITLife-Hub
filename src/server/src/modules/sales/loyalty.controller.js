@@ -1,22 +1,44 @@
-'use strict';
-const service = require('./loyalty.service');
-const { ok, created, noContent } = require('../../shared/response');
+"use strict";
+// Express handlers of the member tiers and the loyalty view.
+const loyaltyService = require("./loyalty.service");
+const { ok, created, noContent } = require("../../shared/response");
 
-// Tiers: short list, returned whole without meta (API Contract, Section 2.5)
-const listTiers = async (_req, res) => ok(res, await service.listTiers());
-
-async function createTier(req, res) {
-  const tier = await service.createTier(req.body);
-  created(res, tier, `/api/v1/member-tiers/${tier.tierId}`);
+// GET /member-tiers. A short list, returned whole without meta (API Contract, Section 2.5).
+async function listTiers(req, res) {
+  const tiers = await loyaltyService.listTiers();
+  ok(res, tiers);
 }
 
-const updateTier = async (req, res) => ok(res, await service.updateTier(req.params.tierId, req.body));
+// POST /member-tiers
+async function createTier(req, res) {
+  const tier = await loyaltyService.createTier(req.body);
+  created(res, tier, "/api/v1/member-tiers/" + tier.tierId);
+}
 
+// PATCH /member-tiers/{tierId}
+async function updateTier(req, res) {
+  const tier = await loyaltyService.updateTier(req.params.tierId, req.body);
+  ok(res, tier);
+}
+
+// DELETE /member-tiers/{tierId}
 async function deleteTier(req, res) {
-  await service.deleteTier(req.params.tierId);
+  await loyaltyService.deleteTier(req.params.tierId);
   noContent(res);
 }
 
-const getMemberLoyalty = async (req, res) => ok(res, await service.getMemberLoyalty(req.user, req.params.memberId));
+// GET /members/{memberId}/loyalty
+async function getMemberLoyalty(req, res) {
+  let memberId = req.params.memberId;
+  if (memberId === "me") memberId = req.user.personId;
+  const loyalty = await loyaltyService.getMemberLoyalty(req.user, memberId);
+  ok(res, loyalty);
+}
 
-module.exports = { listTiers, createTier, updateTier, deleteTier, getMemberLoyalty };
+module.exports = {
+  listTiers,
+  createTier,
+  updateTier,
+  deleteTier,
+  getMemberLoyalty,
+};

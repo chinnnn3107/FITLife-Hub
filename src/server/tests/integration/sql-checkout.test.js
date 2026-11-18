@@ -67,7 +67,7 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
         BEGIN IF UPDATE(LoyaltyPoints) AND EXISTS(SELECT 1 FROM inserted WHERE FullName=N'Rollback candidate') THROW 50990,'Injected loyalty failure',1; END;`);
       const before=await state();
       const body={discountAmount:0,newMember:{fullName:'Rollback candidate',phoneNumber:'0909999000',nationalId:'079999999000',gender:'MALE',dateOfBirth:'2000-01-01',email:'rollback@example.test'},
-        lines:[...cart.lines,{type:'PACKAGE',packageId:1,startDate:today()}]};
+        lines:[...cart.lines,{type:'PACKAGE',packageId:1}]};
       await assert.rejects(checkout(body));assert.equal(await state(),before);
       assert.equal((await pool.request().query("SELECT COUNT(*) AS n FROM dbo.ACCOUNT WHERE Email='rollback@example.test'")).recordset[0].n,0);
       await pool.request().batch('DROP TRIGGER dbo.TR_Test_LoyaltyFailure;');
@@ -88,7 +88,7 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       await assert.rejects(catalog.addVariant(2,{size:'1L',flavour:null,colour:'Black',price:150000,isOnSale:true}),{code:'DUPLICATE_VALUE'});
     });
     await t.test('new member, PT purchased package and points commit together',async()=>{
-      const result=await checkout({discountAmount:0,newMember:{fullName:'Checkout candidate',phoneNumber:'0909999001',nationalId:'079999999001',gender:'FEMALE',dateOfBirth:'2000-01-01',email:'new@example.test'},lines:[{type:'PACKAGE',packageId:4,trainerId:3,startDate:today()}]});
+      const result=await checkout({discountAmount:0,newMember:{fullName:'Checkout candidate',phoneNumber:'0909999001',nationalId:'079999999001',gender:'FEMALE',dateOfBirth:'2000-01-01',email:'new@example.test'},lines:[{type:'PACKAGE',packageId:4,trainerId:3}]});
       assert.ok(result.newMember.memberId);assert.deepEqual(Object.keys(result.newMember).sort(),['accountId','memberId']);assert.equal(result.purchasedPackages[0].remainingSessions,10);assert.equal(result.purchasedPackages[0].pricePaid,4000000);
       assert.equal(result.pointsEarned,40);
     });

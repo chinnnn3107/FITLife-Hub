@@ -43,7 +43,7 @@ router.delete(
 router.get(
   '/members/:memberId/loyalty',
   requireRole(MEMBER, RECEPTIONIST, BRANCH_MANAGER),
-  validate({ params: z.object({ memberId: id }) }),
+  validate({ params: z.object({ memberId: z.union([z.literal('me'), id]) }) }), // "me" = the member of the token
   controller.getMemberLoyalty,
 );
 
