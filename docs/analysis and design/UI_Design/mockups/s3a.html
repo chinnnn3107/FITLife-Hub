@@ -12,18 +12,21 @@
 .sum div.r{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--color-border);font-size:14px}
 .legend{display:flex;gap:16px;font-size:12px;color:var(--color-text-muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.pt{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--color-border-strong);border-radius:var(--radius-pill);background:var(--color-surface);margin-top:10px}
+.pt.on{background:var(--color-primary);color:#fff;border-color:var(--color-primary)}
 </style></head><body>
 <div class="wrap" id="w"></div>
 <script>
-const taken = STATE==='taken', noq = STATE==='noquota';
-const slots=[['06:00','07:00',''],['07:00','08:00',''],['08:00','09:00','off','Already booked'],['09:00','10:00',''],['17:00','18:00',''],['18:00','19:00',taken?'off':'sel',taken?'Just taken':''],['19:00','20:00',''],['20:00','21:00','off','You have another booking']];
+const taken = STATE==='taken', noq = STATE==='noquota', limit = STATE==='limit', req = STATE==='request';
+const slots=[['06:00','07:00','','2 PTs free'],['07:00','08:00','','1 PT free'],['08:00','09:00','off','No PT free'],['09:00','10:00','','2 PTs free'],['17:00','18:00','','3 PTs free'],['18:00','19:00',taken?'off':req?'':'sel',taken?'Just taken':'3 PTs free'],['19:00','20:00','','2 PTs free'],['20:00','21:00','off','You have another booking']];
+if(req){slots[5]=['18:00','19:00','off','No PT free'];}
 document.getElementById('w').innerHTML=`
 <div class="topbar"><div class="logo">FIT<span>LIFE</span></div>
- <nav class="tnav"><a>Overview</a><a class="on">Book PT</a><a>My bookings</a><a>Packages &amp; points</a><a>AI assistant</a></nav>
+ <nav class="tnav"><a>Overview</a><a class="on">Book PT</a><a>Group classes</a><a>My bookings</a><a>My packages</a><a>My progress</a><a>AI assistant</a></nav>
  <div class="row" style="margin-left:auto"><div class="avatar">MA</div><div><div style="font-weight:700;font-size:14px">Nguyễn Minh Anh</div><div class="xs muted">Member · FL-00128</div></div></div></div>
 <div class="content">
  <div class="hero" style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:center">
-  <div><div class="mono">Member · Book a PT session</div><div style="font-size:32px;font-weight:800;margin-top:6px;letter-spacing:-.02em">Book a session with your PT</div><div style="opacity:.9;margin-top:6px">Pick a day and a free time slot. Your slot is held only after you confirm.</div></div>
+  <div><div class="mono">Member · Book a PT session</div><div style="font-size:32px;font-weight:800;margin-top:6px;letter-spacing:-.02em">Book with any available PT</div><div style="opacity:.9;margin-top:6px">Choose a branch, a date and a time slot, then select an available trainer. Each package allows up to 3 sessions per week and 1 per day.</div></div>
   <div style="background:rgba(255,255,255,.12);border-radius:var(--radius-md);padding:16px">
    <label class="mono">PT package</label>
    <div class="input" style="margin-top:6px;justify-content:space-between;color:var(--color-text)"><b>PT Foundation · 12 sessions</b><span>▾</span></div>
@@ -32,32 +35,39 @@ document.getElementById('w').innerHTML=`
  <div class="lay">
   <div>
    <div class="card">
-    <div class="row between"><div class="row"><div class="avatar">QB</div><div><b>Trần Quốc Bảo</b><div class="sm muted">Your assigned PT · Thảo Điền · package valid until 30/12/2026</div></div></div><span class="badge b-info">Assigned at purchase</span></div>
-    <div class="tile" style="margin-top:14px"><div class="mono">PT work shifts on Mon 16/11</div><div class="sm" style="margin-top:4px"><b>Morning</b> 06:00 – 14:00 · <b>Afternoon</b> 14:00 – 22:00 — free slots are the one-hour time slots inside these shifts.</div></div>
+    <div class="row between"><div><b>Package limits</b><div class="sm muted">Week 16/11 – 22/11/2026: <b>${limit?'3':'2'}/3</b> sessions or requests · Day 16/11: <b>0/1</b></div></div><span class="badge b-info">Plan uploaded</span></div>
+    <div class="mono" style="margin:16px 0 6px">Branch</div>
+    <div class="input" style="width:280px;justify-content:space-between"><span>Thảo Điền</span><span>▾</span></div>
     <div class="mono" style="margin:18px 0 8px">Choose a day</div>
     <div class="days">
-     ${[['Fri','13/11'],['Sat','14/11','','1 booked'],['Sun','15/11'],['Mon','16/11','sel'],['Tue','17/11','','1 booked'],['Wed','18/11'],['Thu','19/11']].map(([d,n,c,s])=>`<div class="day ${c||''}"><div class="xs" style="opacity:.7">${d}</div><b>${n}</b><div class="xs" style="opacity:.7;height:16px">${s||''}</div></div>`).join('')}
+     ${[['Fri','13/11','off'],['Sat','14/11','off'],['Sun','15/11','off'],['Mon','16/11','sel'],['Tue','17/11'],['Wed','18/11'],['Thu','19/11']].map(([d,n,c])=>`<div class="day ${c||''}"><div class="xs" style="opacity:.7">${d}</div><b>${n}</b></div>`).join('')}
     </div>
    </div>
    <div class="card" style="margin-top:var(--space-5)">
-    <div class="row between"><h2>Free slots · Monday 16/11/2026</h2><div class="legend"><span><i style="border:1px solid var(--color-border-strong)"></i>Free</span><span><i style="background:var(--color-primary)"></i>Selected</span><span><i style="background:var(--color-surface-muted);border:1px dashed var(--color-line)"></i>Not available</span></div></div>
-    ${taken?`<div class="alert a-warn" style="margin-top:14px">${I('alert')}<div><b>18:00 – 19:00 was just booked by someone else</b>We refreshed the free slots. Please choose another time.</div></div>`:''}
-    <div class="slots" style="margin-top:14px">${slots.map(([a,b,c,n])=>`<div class="slot ${c}">${a} – ${b}<small>${n|| (c==='sel'?'Selected':'Free')}</small></div>`).join('')}</div>
+    <div class="row between"><h2>Time slots · Thảo Điền · 16/11/2026</h2><div class="legend"><span><i style="border:1px solid var(--color-border-strong)"></i>PT free</span><span><i style="background:var(--color-primary)"></i>Selected</span><span><i style="background:var(--color-surface-muted);border:1px dashed var(--color-line)"></i>Not available</span></div></div>
+    ${taken?`<div class="alert a-warn" style="margin-top:14px">${I('alert')}<div><b>18:00 – 19:00 was just booked by someone else</b>We refreshed the slots. Please choose another time or PT.</div></div>`:''}
+    <div class="slots" style="margin-top:14px">${slots.map(([a,b,c,n])=>`<div class="slot ${c}">${a} – ${b}<small>${n}</small></div>`).join('')}</div>
+    ${req?`<div class="alert a-info" style="margin-top:14px">${I('info')}<div style="flex:1"><b>Booking request</b>No PT is free at 08:00 and 18:00. Choose a time to be notified when a PT becomes free (UC 2.47).<div class="row" style="gap:8px;margin-top:8px"><button class="btn btn-outline" style="height:34px">08:00</button><button class="btn btn-primary" style="height:34px">18:00</button></div></div></div>`:''}
    </div>
+   ${req?'':`<div class="card" style="margin-top:var(--space-5)">
+    <h2>Choose a PT · 18:00 – 19:00</h2><div class="sm muted">Thảo Điền · ${taken?'refreshed list':'3 PTs are free in this slot'}</div>
+    ${taken?'<div class="tile" style="margin-top:10px">Choose another slot above.</div>':`<div class="pt on"><span><b>Trần Quốc Bảo</b> · PT-0007</span><span class="xs">Thảo Điền</span></div><div class="pt"><span><b>Lý Gia Huy</b> · PT-0009</span><span class="xs muted">Thảo Điền</span></div><div class="pt"><span><b>Đỗ Minh Khoa</b> · PT-0011</span><span class="xs muted">Thảo Điền</span></div>`}
+   </div>`}
   </div>
   <div class="card sum">
    <div class="row between"><h2>Booking summary</h2></div>
    <div style="margin-top:14px">
-    <div class="r"><span class="muted">PT</span><b>Trần Quốc Bảo</b></div>
-    <div class="r"><span class="muted">Date</span><b>Mon 16/11/2026</b></div>
-    <div class="r"><span class="muted">Time</span><b>${taken?'— choose a slot':'18:00 – 19:00'}</b></div>
-    <div class="r"><span class="muted">Branch</span><b>Thảo Điền (PT's branch)</b></div>
-    <div class="r"><span class="muted">Sessions left after booking</span><b>${taken?'7 sessions':noq?'—':'6 sessions'}</b></div>
+    <div class="r"><span class="muted">Branch</span><b>Thảo Điền</b></div>
+    <div class="r"><span class="muted">Day</span><b>Mon 16/11/2026</b></div>
+    <div class="r"><span class="muted">Time</span><b>${taken||req?'— choose a slot':'18:00 – 19:00'}</b></div>
+    <div class="r"><span class="muted">PT</span><b>${taken||req?'— choose a PT':'Trần Quốc Bảo'}</b></div>
+    <div class="r"><span class="muted">Sessions left after booking</span><b>${taken||req?'7 sessions':noq?'—':'6 sessions'}</b></div>
    </div>
-   ${noq?`<div class="alert a-err" style="margin-top:14px">${I('x')}<div><b>Booking rejected — no sessions left</b>RemainingSessions of this package is 0 (all 12 sessions are booked or completed). Select another eligible PT package.</div></div>`:''}
+   ${noq?`<div class="alert a-err" style="margin-top:14px">${I('x')}<div><b>Booking rejected — no sessions left</b>RemainingSessions of this package is 0 (all 12 sessions are booked, completed or lost). Select another eligible PT package.</div></div>`:''}
+   ${limit?`<div class="alert a-err" style="margin-top:14px">${I('x')}<div><b>Weekly limit reached</b>This week the package already has 3 sessions or requests (maximum 3 per week). Choose a day in another week, or cancel a session or request.</div></div>`:''}
    <div class="alert a-info" style="margin-top:14px">${I('info')}<div>One session is deducted when you book and returned if you cancel. You can cancel until the start time; to change the time, cancel and book again.</div></div>
    <div class="row" style="margin-top:16px;flex-direction:column;align-items:stretch;gap:10px">
-    ${taken||noq?`<button class="btn btn-lg" disabled>Confirm booking</button>`:`<button class="btn btn-primary btn-lg">Confirm booking</button>`}
+    ${taken||noq||limit||req?`<button class="btn btn-lg" disabled>Confirm booking</button>`:`<button class="btn btn-primary btn-lg">Confirm booking</button>`}
    </div>
   </div>
  </div>

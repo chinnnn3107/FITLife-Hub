@@ -11,7 +11,7 @@
 <div class="wrap" style="position:relative">
  <div class="topbar">
   <div class="logo">FIT<span>LIFE</span></div>
-  <nav class="tnav"><a class="on">Overview</a><a>Book PT</a><a>My bookings</a><a>Packages &amp; points</a><a>AI assistant</a></nav>
+  <nav class="tnav"><a class="on">Overview</a><a>Book PT</a><a>Group classes</a><a>My bookings</a><a>My packages</a><a>My progress</a><a>AI assistant</a></nav>
   <div class="row" style="margin-left:auto"><div class="avatar">MA</div><div><div style="font-weight:700;font-size:14px">Nguyễn Minh Anh</div><div class="xs muted">Member · FL-00128</div></div></div>
  </div>
  <div class="content">
@@ -27,7 +27,7 @@
     <div class="row" style="align-items:baseline;gap:8px;margin-top:14px"><span class="stat" style="font-size:52px">7</span><span>/ 12 sessions left</span></div>
     <div class="bar" style="background:rgba(255,255,255,.25);margin:10px 0 16px"><i style="width:42%;background:var(--color-success)"></i></div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px;font-size:14px">
-     <div><div class="mono">Assigned PT</div><b>Trần Quốc Bảo</b></div>
+     <div><div class="mono">This week</div><b>2 of 3 sessions</b></div>
      <div><div class="mono">Valid until</div><b>30/12/2026</b></div>
      <div><div class="mono">Booked</div><b>3 sessions</b></div>
      <div><div class="mono">Can still book</div><b>7 sessions</b></div>
@@ -35,7 +35,7 @@
    </div>
    <div class="grid" style="gap:var(--space-5)">
     <div class="card"><div class="row between"><span class="mono">Loyalty points this year</span><span data-i="star" class="muted"></span></div><div class="stat" style="margin-top:8px">112</div><div class="row" style="gap:8px;margin-top:6px"><span class="badge b-info">Gold tier</span><span class="sm muted">5% off at the counter</span></div><div class="xs muted" style="margin-top:8px">188 more points to reach Platinum</div></div>
-    <div class="card"><div class="row between"><span class="mono">Upcoming sessions</span><span data-i="cal" class="muted"></span></div><div class="stat" style="margin-top:8px">3</div><div class="sm muted">3 PT sessions · next 14/11 07:00</div></div>
+    <div class="card"><div class="row between"><span class="mono">Upcoming sessions</span><span data-i="cal" class="muted"></span></div><div class="stat" style="margin-top:8px">3</div><div class="sm muted">2 PT sessions + 1 group class · next 14/11 07:00</div></div>
    </div>
    <div class="grid" style="gap:var(--space-5)">
     <div class="card"><div class="mono">Branch crowd now</div>
@@ -47,14 +47,15 @@
    </div>
   </div>
 
+  <div class="alert a-info" style="margin-top:var(--space-5)"><span data-i="info"></span><div style="flex:1"><b>Notification · a PT slot has opened</b>PT Trần Quốc Bảo · 21/11/2026 · 15:00 · Thảo Điền (your booking request).</div><button class="btn btn-outline" style="height:36px">Book now</button></div>
   <div class="grid g-mid" style="margin-top:var(--space-5)">
    <div class="card">
     <div class="row between"><h2>My packages</h2><div class="row" style="gap:16px"><span class="sm muted">Bought at the reception counter</span><a class="sm" style="color:var(--color-primary);font-weight:600">Purchase history →</a></div></div>
     <div style="margin-top:12px" id="pkgs">
      <div class="pkg"><div><b>GYM All Access · 180 days</b><div class="sm muted">01/10/2026 – 29/03/2027</div></div><span class="sm muted">Validity period only</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
-     <div class="pkg"><div><b>PT Foundation · 12 sessions</b><div class="sm muted">PT Trần Quốc Bảo · 02/10/2026 – 30/12/2026</div></div><span class="sm">7 of 12 left</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
-     <div class="pkg"><div><b>Yoga Unlimited · 90 days</b><div class="sm muted">05/07/2026 – 02/10/2026</div></div><span class="sm muted">Validity period only</span><span class="badge b-err" style="justify-self:end">Expired</span></div>
-     <div class="pkg"><div><b>Spa ticket · 1 day</b><div class="sm muted">25/11/2026 – 25/11/2026</div></div><span class="sm muted">Starts in 13 days</span><span class="badge b-info" style="justify-self:end">Not started</span></div>
+     <div class="pkg"><div><b>PT Foundation · 12 sessions</b><div class="sm muted">Training plan uploaded · 02/10/2026 – 30/12/2026</div></div><span class="sm">7 of 12 left</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
+     <div class="pkg"><div><b>Group Class Unlimited · 90 days</b><div class="sm muted">05/10/2026 – 02/01/2027</div></div><span class="sm muted">Validity period only</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
+     <div class="pkg"><div><b>Spa Relax · 5 sessions</b><div class="sm muted">05/10/2026 – 03/12/2026</div></div><span class="sm">3 of 5 left</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
     </div>
    </div>
    <div class="card" id="next">
