@@ -22,6 +22,8 @@ router.use('/purchased-packages', membership.purchasedPackages, booking.purchase
 router.use('/pt-trainers', booking.trainers);
 router.use('/pt-appointments', booking.appointments);
 router.use('/pt-ratings', booking.ratings);
+router.use('/pt-booking-requests', booking.requests);
+router.use('/time-slots', booking.timeSlots);
 
 // S3-17 (SCRUM-74): retail catalog (products, variants, package images), POS lookups, invoices, revenue, inventory.
 // Each router authenticates only its own paths, so it never answers for a path of another module.

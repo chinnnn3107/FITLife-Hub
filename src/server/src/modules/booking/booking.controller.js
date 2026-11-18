@@ -1,47 +1,117 @@
 'use strict';
-const service = require('./booking.service');
+// Express handlers of the PT booking endpoints.
+const bookingService = require('./booking.service');
 const { ok, created } = require('../../shared/response');
 
-const id = (req) => req.params.appointmentId;
+// GET /pt-trainers
+async function listTrainers(req, res) {
+  ok(res, await bookingService.listTrainers(req.validatedQuery));
+}
+
+// GET /time-slots
+async function listTimeSlots(req, res) {
+  ok(res, await bookingService.listTimeSlots());
+}
+
+// GET /purchased-packages/{id}/available-slots
+async function availableSlots(req, res) {
+  ok(res, await bookingService.availableSlots(req.params.purchasedPackageId, req.validatedQuery, req.user));
+}
+
+// GET /purchased-packages/{id}/training-plan
+async function getTrainingPlan(req, res) {
+  ok(res, await bookingService.getTrainingPlan(req.params.purchasedPackageId, req.user));
+}
+
+// GET /purchased-packages/{id}/training-plan/file (the PDF itself)
+async function downloadTrainingPlan(req, res) {
+  const filePath = await bookingService.getTrainingPlanFile(req.params.purchasedPackageId, req.user);
+  res.type('application/pdf');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.sendFile(filePath);
+}
+
+// PUT /purchased-packages/{id}/training-plan (multipart, field "file")
+async function uploadTrainingPlan(req, res) {
+  ok(res, await bookingService.uploadTrainingPlan(req.params.purchasedPackageId, req.file, req.user));
+}
+
+// POST /pt-appointments
+async function book(req, res) {
+  const appointment = await bookingService.book(req.body, req.user);
+  created(res, appointment, req.baseUrl + '/' + appointment.appointmentId);
+}
+
+// GET /pt-appointments
+async function list(req, res) {
+  const result = await bookingService.list(req.validatedQuery, req.user);
+  ok(res, result.data, result.meta);
+}
+
+// GET /pt-appointments/{appointmentId}
+async function get(req, res) {
+  ok(res, await bookingService.get(req.params.appointmentId, req.user));
+}
+
+// POST /pt-appointments/{appointmentId}/cancel
+async function cancel(req, res) {
+  ok(res, await bookingService.cancel(req.params.appointmentId, req.user));
+}
+
+// POST /pt-appointments/{appointmentId}/absence
+async function recordAbsence(req, res) {
+  ok(res, await bookingService.recordAbsence(req.params.appointmentId, req.body.absentParty, req.user));
+}
+
+// POST /pt-appointments/{appointmentId}/complete
+async function complete(req, res) {
+  ok(res, await bookingService.complete(req.params.appointmentId, req.body.note, req.user));
+}
+
+// POST /pt-appointments/{appointmentId}/rating
+async function rate(req, res) {
+  created(res, await bookingService.rate(req.params.appointmentId, req.body.rating, req.user));
+}
+
+// GET /pt-ratings
+async function listRatings(req, res) {
+  const result = await bookingService.listRatings(req.validatedQuery, req.user);
+  ok(res, result.data, result.meta);
+}
+
+// POST /pt-booking-requests
+async function createRequest(req, res) {
+  const request = await bookingService.createRequest(req.body, req.user);
+  created(res, request, req.baseUrl + '/' + request.requestId);
+}
+
+// GET /pt-booking-requests
+async function listRequests(req, res) {
+  const result = await bookingService.listRequests(req.validatedQuery, req.user);
+  ok(res, result.data, result.meta);
+}
+
+// POST /pt-booking-requests/{requestId}/close
+async function closeRequest(req, res) {
+  ok(res, await bookingService.closeRequest(req.params.requestId, req.user));
+}
 
 module.exports = {
-  async listTrainers(req, res) {
-    ok(res, await service.listTrainers(req.validatedQuery, req.user));
-  },
-  async availableSlots(req, res) {
-    ok(res, await service.availableSlots(req.params.purchasedPackageId, req.validatedQuery.date, req.user));
-  },
-  async previewReassignment(req, res) {
-    ok(res, await service.previewReassignment(req.params.purchasedPackageId, req.body.trainerId, req.user));
-  },
-  async reassignTrainer(req, res) {
-    ok(res, await service.reassignTrainer(req.params.purchasedPackageId, req.body.trainerId, req.user));
-  },
-  async book(req, res) {
-    const a = await service.book(req.body, req.user);
-    created(res, a, `${req.baseUrl}/${a.appointmentId}`);
-  },
-  async list(req, res) {
-    const { data, meta } = await service.list(req.validatedQuery, req.user);
-    ok(res, data, meta);
-  },
-  async get(req, res) {
-    ok(res, await service.get(id(req), req.user));
-  },
-  async cancel(req, res) {
-    ok(res, await service.cancel(id(req), req.user));
-  },
-  async noShow(req, res) {
-    ok(res, await service.noShow(id(req), req.body.absentParty, req.user));
-  },
-  async complete(req, res) {
-    ok(res, await service.complete(id(req), req.user));
-  },
-  async rate(req, res) {
-    created(res, await service.rate(id(req), req.body.rating, req.user));
-  },
-  async listRatings(req, res) {
-    const { data, meta } = await service.listRatings(req.validatedQuery, req.user);
-    ok(res, data, meta);
-  },
+  listTrainers,
+  listTimeSlots,
+  availableSlots,
+  getTrainingPlan,
+  downloadTrainingPlan,
+  uploadTrainingPlan,
+  book,
+  list,
+  get,
+  cancel,
+  recordAbsence,
+  complete,
+  rate,
+  listRatings,
+  createRequest,
+  listRequests,
+  closeRequest,
 };
