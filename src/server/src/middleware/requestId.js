@@ -1,8 +1,13 @@
-'use strict';
-const { randomUUID } = require('node:crypto');
+"use strict";
+// Gives every request an id (header X-Request-Id). The id is written in the log and in every error answer.
+const { randomUUID } = require("node:crypto");
 
-module.exports = (req, res, next) => {
-  req.id = req.headers['x-request-id'] || randomUUID();
-  res.setHeader('X-Request-Id', req.id);
+function requestId(req, res, next) {
+  let id = req.headers["x-request-id"];
+  if (!id) id = randomUUID();
+  req.id = id;
+  res.setHeader("X-Request-Id", id);
   next();
-};
+}
+
+module.exports = requestId;

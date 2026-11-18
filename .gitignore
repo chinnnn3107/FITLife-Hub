@@ -38,3 +38,6 @@ Desktop.ini
 
 # Temporary Office files
 ~$*
+
+# Uploaded training plans (private files, never committed)
+src/server/private-uploads/

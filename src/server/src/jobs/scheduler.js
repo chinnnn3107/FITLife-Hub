@@ -12,7 +12,7 @@ const baseLogger = require('../shared/logger');
  * A job never runs twice at the same time; a failed job with retry=true is tried again after
  * RETRY_DELAY_MS, at most MAX_RETRIES times.
  */
-const JOBS = [require('./auto-check-out.job'), require('./loyalty-cycle.job')];
+const JOBS = [require('./auto-check-out.job'), require('./loyalty-cycle.job'), require('./freed-slot-notification.job')];
 const TIMEZONE = 'Asia/Ho_Chi_Minh';
 const RETRY_DELAY_MS = 5 * 60 * 1000;
 const MAX_RETRIES = 3;

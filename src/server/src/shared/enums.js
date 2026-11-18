@@ -1,56 +1,86 @@
-'use strict';
+"use strict";
+// Enumerations: the API value (UPPER_SNAKE_CASE) and the value stored in the database (PascalCase).
+// API Contract v1.2, Table 7. Repositories call toDb() before writing and toApi() after reading.
+//
+// Example:
+//   PaymentMethod.toDb('VNPAY')   -> 'VNPay'
+//   PaymentMethod.toApi('VNPay')  -> 'VNPAY'
+//   PaymentMethod.values          -> ['CASH', 'VNPAY', 'CARD']
 
-/**
- * Enumerations: API values (UPPER_SNAKE_CASE) <-> database values (PascalCase).
- * API Contract, Table 7. Repositories use toDb() before writing and toApi() after reading.
- */
-function makeEnum(pairs) {
-  const toApiMap = Object.fromEntries(pairs);
-  const toDbMap = Object.fromEntries(pairs.map(([db, api]) => [api, db]));
-  return Object.freeze({
-    apiValues: Object.freeze(pairs.map(([, api]) => api)),
-    values: pairs.map(([, api]) => api),
-    toApi: (dbValue) => (dbValue == null ? null : toApiMap[dbValue] ?? null),
-    toDb: (apiValue) => (apiValue == null ? null : toDbMap[apiValue] ?? null),
-  });
+// apiToDb: { API value: database value }
+function makeEnum(apiToDb) {
+  const values = Object.keys(apiToDb);
+
+  function toDb(apiValue) {
+    if (apiValue === null || apiValue === undefined) return apiValue;
+    return apiToDb[apiValue];
+  }
+
+  function toApi(dbValue) {
+    if (dbValue === null || dbValue === undefined) return null;
+
+    for (const apiValue of values)
+      if (apiToDb[apiValue] === dbValue) return apiValue;
+
+    return dbValue; // unknown value: returned unchanged
+  }
+
+  return { values: values, toDb: toDb, toApi: toApi };
 }
 
-const Role = makeEnum([
-  ['Member', 'MEMBER'],
-  ['Receptionist', 'RECEPTIONIST'],
-  ['PT', 'PT'],
-  ['BranchManager', 'BRANCH_MANAGER'],
-  ['Admin', 'ADMIN'],
-]);
+const Role = makeEnum({
+  MEMBER: "Member",
+  RECEPTIONIST: "Receptionist",
+  PT: "PT",
+  BRANCH_MANAGER: "BranchManager",
+  ADMIN: "Admin",
+});
+const AccountStatus = makeEnum({ ACTIVE: "Active", DISABLED: "Disabled" });
+const EmployeeStatus = makeEnum({ WORKING: "Working", LEFT: "Left" });
+const Gender = makeEnum({ MALE: "Male", FEMALE: "Female" });
 
-const AccountStatus = makeEnum([
-  ['Active', 'ACTIVE'],
-  ['Disabled', 'DISABLED'],
-]);
+const PackageType = makeEnum({
+  GYM: "Gym",
+  YOGA: "Yoga",
+  PT: "PT",
+  SPA: "Spa",
+});
+const PackageState = makeEnum({
+  VALID: "Valid",
+  EXPIRED: "Expired",
+  USED_UP: "UsedUp",
+});
+const ProductType = makeEnum({
+  WHEY_PROTEIN: "WheyProtein",
+  WATER_BOTTLE: "WaterBottle",
+  YOGA_MAT: "YogaMat",
+});
+const PaymentMethod = makeEnum({ CASH: "Cash", VNPAY: "VNPay", CARD: "Card" });
 
-const EmployeeStatus = makeEnum([
-  ['Working', 'WORKING'],
-  ['Left', 'LEFT'],
-]);
+const AppointmentStatus = makeEnum({
+  BOOKED: "Booked",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  NO_SHOW: "NoShow",
+});
+const BookingRequestStatus = makeEnum({ PENDING: "Pending", CLOSED: "Closed" });
+const CancelledBy = makeEnum({
+  MEMBER: "Member",
+  PT: "PT",
+  RECEPTIONIST: "Receptionist",
+  SYSTEM: "System",
+});
 
-
-
-// S3-16 (PT booking) enumerations
-function pair(map) {
-  const reverse = Object.fromEntries(Object.entries(map).map(([api, db]) => [db, api]));
-  return {
-    values: Object.keys(map),
-    toDb: (apiValue) => (apiValue == null ? apiValue : map[apiValue]),
-    toApi: (dbValue) => (dbValue == null ? null : reverse[dbValue] ?? dbValue),
-  };
-}
-
-const PackageType = pair({ GYM: 'Gym', YOGA: 'Yoga', PT: 'PT', SPA: 'Spa' });
-
-const PackageState = pair({ NOT_STARTED: 'NotStarted', VALID: 'Valid', EXPIRED: 'Expired', USED_UP: 'UsedUp' });
-
-const AppointmentStatus = pair({ BOOKED: 'Booked', COMPLETED: 'Completed', CANCELLED: 'Cancelled' });
-
-const CancelledBy = pair({ MEMBER: 'Member', PT: 'PT', RECEPTIONIST: 'Receptionist', SYSTEM: 'System' });
-
-module.exports = { Role, AccountStatus, EmployeeStatus, PackageType, PackageState, AppointmentStatus, CancelledBy };
+module.exports = {
+  Role,
+  AccountStatus,
+  EmployeeStatus,
+  Gender,
+  PackageType,
+  PackageState,
+  ProductType,
+  PaymentMethod,
+  AppointmentStatus,
+  BookingRequestStatus,
+  CancelledBy,
+};

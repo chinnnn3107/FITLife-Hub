@@ -1,29 +1,50 @@
-'use strict';
-const repo = require('./identity.repository');
-const passwordHasher = require('./passwordHasher');
-const tokenService = require('./tokenService');
-const mailService = require('./mailService');
-const env = require('../../config/env');
-const { AppError, msg } = require('../../shared/errors');
-const { Role } = require('../../shared/enums');
+"use strict";
+const repo = require("./identity.repository");
+const passwordHasher = require("./passwordHasher");
+const tokenService = require("./tokenService");
+const mailService = require("./mailService");
+const env = require("../../config/env");
+const { AppError, msg } = require("../../shared/errors");
+const { Role } = require("../../shared/enums");
 
 const invalidCredentials = () =>
-  new AppError(401, 'INVALID_CREDENTIALS', msg('Email hoặc mật khẩu không đúng.', 'Wrong email or password.'));
+  new AppError(
+    401,
+    "INVALID_CREDENTIALS",
+    msg("Email hoặc mật khẩu không đúng.", "Wrong email or password."),
+  );
 
 const accountDisabled = () =>
-  new AppError(403, 'ACCOUNT_DISABLED', msg('Tài khoản đã bị khóa.', 'The account is disabled.'));
+  new AppError(
+    403,
+    "ACCOUNT_DISABLED",
+    msg("Tài khoản đã bị khóa.", "The account is disabled."),
+  );
 
 /** Turns a database row into the user summary of the API (API Contract, Table 13). */
 function toUser(row) {
   const role = Role.toApi(row.Role);
+
+  // The person who owns the account: a member or an employee.
+  let personId = null;
+  if (row.MemberID) personId = row.MemberID;
+  else if (row.EmployeeID) personId = row.EmployeeID;
+
+  // The Admin works across all branches and members have no branch (API Contract, Table 9).
+  let branchId = null;
+  let branchName = null;
+  if (role !== "ADMIN" && role !== "MEMBER") {
+    branchId = row.BranchID || null;
+    branchName = row.BranchName || null;
+  }
+
   return {
     accountId: row.AccountID,
-    role,
-    personId: row.MemberID ?? row.EmployeeID ?? null,
+    role: role,
+    personId: personId,
     fullName: row.FullName,
-    // The Admin works across all branches and members have no branch (API Contract, Table 9).
-    branchId: role === 'ADMIN' || role === 'MEMBER' ? null : row.BranchID ?? null,
-    branchName: role === 'ADMIN' || role === 'MEMBER' ? null : row.BranchName ?? null,
+    branchId: branchId,
+    branchName: branchName,
   };
 }
 
@@ -35,7 +56,8 @@ async function login({ email, password }) {
   const row = await repo.findAccountByEmail(email);
 
   // Always run bcrypt, even for an unknown email, so both cases take the same time.
-  const passwordOk = await passwordHasher.verify(password, row?.PasswordHash);
+  const storedHash = row ? row.PasswordHash : null;
+  const passwordOk = await passwordHasher.verify(password, storedHash);
   if (!row || !passwordOk) throw invalidCredentials();
 
   // ACC-02: every account belongs to one member or one employee. An orphan account cannot log in.
@@ -45,15 +67,21 @@ async function login({ email, password }) {
   if (!isUsable(row)) throw accountDisabled();
 
   const user = toUser(row);
-  const { accessToken, expiresIn } = tokenService.signAccessToken({ ...user, passwordHash: row.PasswordHash });
-  return { accessToken, tokenType: 'Bearer', expiresIn, user };
+  const { accessToken, expiresIn } = tokenService.signAccessToken({
+    ...user,
+    passwordHash: row.PasswordHash,
+  });
+  return { accessToken, tokenType: "Bearer", expiresIn, user };
 }
 
 const resetLinkInvalid = () =>
   new AppError(
     401,
-    'TOKEN_EXPIRED',
-    msg('Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được dùng.', 'The reset link has expired or was already used.'),
+    "TOKEN_EXPIRED",
+    msg(
+      "Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được dùng.",
+      "The reset link has expired or was already used.",
+    ),
   );
 
 /**
@@ -62,22 +90,45 @@ const resetLinkInvalid = () =>
  */
 async function changePassword(user, { currentPassword, newPassword }) {
   const row = await repo.findAccountById(user.accountId);
-  if (!(await passwordHasher.verify(currentPassword, row?.PasswordHash))) {
+  const storedHash = row ? row.PasswordHash : null;
+  const currentPasswordOk = await passwordHasher.verify(
+    currentPassword,
+    storedHash,
+  );
+  if (!currentPasswordOk) {
     throw new AppError(
       401,
-      'INVALID_CREDENTIALS',
-      msg('Mật khẩu hiện tại không đúng.', 'The current password is wrong.'),
-      [{ field: 'currentPassword', code: 'INVALID_VALUE', message: 'The current password is wrong.' }],
+      "INVALID_CREDENTIALS",
+      msg("Mật khẩu hiện tại không đúng.", "The current password is wrong."),
+      [
+        {
+          field: "currentPassword",
+          code: "INVALID_VALUE",
+          message: "The current password is wrong.",
+        },
+      ],
     );
   }
   const newHash = await passwordHasher.hash(newPassword);
   // Fails only if the password was changed in the meantime on another device: this session has ended.
-  if (!(await repo.updatePasswordHash(row.AccountID, row.PasswordHash, newHash))) {
-    throw new AppError(401, 'SESSION_REVOKED', msg('Phiên đăng nhập không còn hiệu lực.', 'The session is no longer valid.'));
+  if (
+    !(await repo.updatePasswordHash(row.AccountID, row.PasswordHash, newHash))
+  ) {
+    throw new AppError(
+      401,
+      "SESSION_REVOKED",
+      msg(
+        "Phiên đăng nhập không còn hiệu lực.",
+        "The session is no longer valid.",
+      ),
+    );
   }
 
-  const { accessToken, expiresIn } = tokenService.signAccessToken({ ...user, passwordHash: newHash });
-  return { accessToken, tokenType: 'Bearer', expiresIn };
+  const { accessToken, expiresIn } = tokenService.signAccessToken({
+    ...user,
+    passwordHash: newHash,
+  });
+  return { accessToken, tokenType: "Bearer", expiresIn };
 }
 
 /**
@@ -90,22 +141,33 @@ async function requestPasswordReset({ email }, lang, log) {
   if (!(await mailService.isAvailable())) {
     throw new AppError(
       503,
-      'SERVICE_UNAVAILABLE',
-      msg('Không gửi được email lúc này, vui lòng thử lại sau.', 'The email cannot be sent now, try again later.'),
+      "SERVICE_UNAVAILABLE",
+      msg(
+        "Không gửi được email lúc này, vui lòng thử lại sau.",
+        "The email cannot be sent now, try again later.",
+      ),
     );
   }
 
   const row = await repo.findAccountByEmail(email);
   if (!isUsable(row)) return; // alternative flow 1: unknown or inactive email, nothing is sent
 
-  const token = tokenService.signResetToken({ accountId: row.AccountID, passwordHash: row.PasswordHash });
+  const token = tokenService.signResetToken({
+    accountId: row.AccountID,
+    passwordHash: row.PasswordHash,
+  });
   // The token is in the fragment (#), which the browser never sends to a server or writes to a log.
   const link = `${env.clientUrl}/pages/public/reset-password.html#token=${encodeURIComponent(token)}`;
 
   // Not awaited: the answer must not take longer for a registered email than for an unknown one.
   mailService
     .sendPasswordReset({ to: row.Email, fullName: row.FullName, link, lang })
-    .catch((err) => log.error({ err, accountId: row.AccountID }, 'Password reset email failed'));
+    .catch((err) =>
+      log.error(
+        { err, accountId: row.AccountID },
+        "Password reset email failed",
+      ),
+    );
 }
 
 /** UC 2.3 step 5. The link works once: after the change the fingerprint no longer matches. */
@@ -115,18 +177,29 @@ async function resetPassword({ resetToken, newPassword }) {
 
   const row = await repo.findAccountById(claims.accountId);
   if (!isUsable(row)) throw resetLinkInvalid();
-  if (claims.pwdFp !== tokenService.passwordFingerprint(row.PasswordHash)) throw resetLinkInvalid();
+  if (claims.pwdFp !== tokenService.passwordFingerprint(row.PasswordHash))
+    throw resetLinkInvalid();
 
   const newHash = await passwordHasher.hash(newPassword);
-  if (!(await repo.updatePasswordHash(row.AccountID, row.PasswordHash, newHash))) throw resetLinkInvalid();
+  if (
+    !(await repo.updatePasswordHash(row.AccountID, row.PasswordHash, newHash))
+  )
+    throw resetLinkInvalid();
 }
 
 /** true when the account may still use the API: Active and, for staff, Working (UC 2.2, alt. flow 4). */
 function isUsable(row) {
   if (!row || (!row.MemberID && !row.EmployeeID)) return false;
-  if (row.AccountStatus !== 'Active') return false;
-  if (row.EmployeeID && row.EmployeeStatus !== 'Working') return false;
+  if (row.AccountStatus !== "Active") return false;
+  if (row.EmployeeID && row.EmployeeStatus !== "Working") return false;
   return true;
 }
 
-module.exports = { login, changePassword, requestPasswordReset, resetPassword, toUser, isUsable };
+module.exports = {
+  login,
+  changePassword,
+  requestPasswordReset,
+  resetPassword,
+  toUser,
+  isUsable,
+};

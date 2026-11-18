@@ -1,56 +1,45 @@
 'use strict';
-/**
- * PT Booking endpoints (API Contract v1.2, Table 17). Separate routers per base path; routes.js mounts them.
- *   /pt-trainers, /pt-appointments, /pt-ratings,
- *   /purchased-packages/{id}/available-slots | reassignment-preview | reassign-trainer
- */
+// PT booking endpoints (API Contract v1.2, Table 17) and the time slot list (Table 14).
+// One router per base path; routes.js mounts them:
+//   /pt-trainers, /time-slots, /pt-appointments, /pt-ratings, /pt-booking-requests,
+//   /purchased-packages/{id}/available-slots | training-plan | training-plan/file
 const { Router } = require('express');
 const { z } = require('zod');
 const { validate } = require('../../middleware/validate');
 const { authenticate, authorize } = require('../../middleware/auth');
 const { pageQuery } = require('../../shared/pagination');
-const { AppointmentStatus } = require('../../shared/enums');
-const c = require('./booking.controller');
+const { AppointmentStatus, BookingRequestStatus } = require('../../shared/enums');
+const controller = require('./booking.controller');
+const trainingPlans = require('./trainingPlans');
 
-const posInt = z.coerce.number().int().positive();
+const id = z.coerce.number().int().positive();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use yyyy-MM-dd.');
-const appointmentParams = z.object({ appointmentId: posInt });
-const packageParams = z.object({ purchasedPackageId: posInt });
-const trainerBody = z.object({ trainerId: z.number().int().positive() });
+const appointmentParams = z.object({ appointmentId: id });
+const packageParams = z.object({ purchasedPackageId: id });
+const requestParams = z.object({ requestId: id });
+
+const ALL_STAFF_AND_MEMBERS = ['MEMBER', 'PT', 'RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'];
 
 // ---- /pt-trainers ----
 const trainers = Router();
-trainers.get(
-  '/',
-  authenticate,
-  authorize('RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'),
-  validate({ query: z.object({ branchId: posInt.optional() }) }),
-  c.listTrainers,
-);
+trainers.get('/', authenticate, authorize('MEMBER', 'RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'), validate({ query: z.object({ branchId: id.optional() }) }), controller.listTrainers);
 
-// ---- /purchased-packages/{id}/... (booking actions on a purchased package) ----
+// ---- /time-slots ----
+const timeSlots = Router();
+timeSlots.get('/', authenticate, controller.listTimeSlots);
+
+// ---- /purchased-packages/{id}/... ----
 const purchasedPackages = Router();
 purchasedPackages.get(
   '/:purchasedPackageId/available-slots',
   authenticate,
   authorize('MEMBER'),
-  validate({ params: packageParams, query: z.object({ date: isoDate }) }),
-  c.availableSlots,
+  validate({ params: packageParams, query: z.object({ date: isoDate, branchId: id.optional(), trainerId: id.optional() }) }),
+  controller.availableSlots,
 );
-purchasedPackages.post(
-  '/:purchasedPackageId/reassignment-preview',
-  authenticate,
-  authorize('BRANCH_MANAGER', 'ADMIN'),
-  validate({ params: packageParams, body: trainerBody }),
-  c.previewReassignment,
-);
-purchasedPackages.post(
-  '/:purchasedPackageId/reassign-trainer',
-  authenticate,
-  authorize('BRANCH_MANAGER', 'ADMIN'),
-  validate({ params: packageParams, body: trainerBody }),
-  c.reassignTrainer,
-);
+purchasedPackages.get('/:purchasedPackageId/training-plan', authenticate, authorize('MEMBER', 'PT', 'BRANCH_MANAGER', 'ADMIN'), validate({ params: packageParams }), controller.getTrainingPlan);
+purchasedPackages.get('/:purchasedPackageId/training-plan/file', authenticate, authorize('MEMBER', 'PT', 'BRANCH_MANAGER', 'ADMIN'), validate({ params: packageParams }), controller.downloadTrainingPlan);
+purchasedPackages.put('/:purchasedPackageId/training-plan', authenticate, authorize('PT'), validate({ params: packageParams }), trainingPlans.receive, controller.uploadTrainingPlan);
 
 // ---- /pt-appointments ----
 const appointments = Router();
@@ -58,55 +47,49 @@ appointments.post(
   '/',
   authenticate,
   authorize('MEMBER'),
-  validate({
-    body: z.object({
-      purchasedPackageId: z.number().int().positive(),
-      workScheduleId: z.number().int().positive(),
-      timeSlotId: z.number().int().positive(),
-    }),
-  }),
-  c.book,
+  validate({ body: z.object({ purchasedPackageId: id, workScheduleId: id, timeSlotId: id }) }),
+  controller.book,
 );
 appointments.get(
   '/',
   authenticate,
-  authorize('MEMBER', 'PT', 'RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'),
+  authorize(...ALL_STAFF_AND_MEMBERS),
   validate({
     query: pageQuery.extend({
-      memberId: posInt.optional(),
-      trainerId: posInt.optional(),
-      branchId: posInt.optional(),
-      purchasedPackageId: posInt.optional(),
+      memberId: id.optional(),
+      trainerId: id.optional(),
+      branchId: id.optional(),
+      purchasedPackageId: id.optional(),
       status: z.enum(AppointmentStatus.values).optional(),
       from: isoDate.optional(),
       to: isoDate.optional(),
       sort: z.enum(['date', '-date']).optional(),
     }),
   }),
-  c.list,
+  controller.list,
 );
-appointments.get(
-  '/:appointmentId',
-  authenticate,
-  authorize('MEMBER', 'PT', 'RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'),
-  validate({ params: appointmentParams }),
-  c.get,
-);
-appointments.post('/:appointmentId/cancel', authenticate, authorize('MEMBER', 'PT'), validate({ params: appointmentParams }), c.cancel);
+appointments.get('/:appointmentId', authenticate, authorize(...ALL_STAFF_AND_MEMBERS), validate({ params: appointmentParams }), controller.get);
+appointments.post('/:appointmentId/cancel', authenticate, authorize('MEMBER', 'PT'), validate({ params: appointmentParams }), controller.cancel);
 appointments.post(
-  '/:appointmentId/no-show',
+  '/:appointmentId/absence',
   authenticate,
   authorize('RECEPTIONIST'),
   validate({ params: appointmentParams, body: z.object({ absentParty: z.enum(['MEMBER', 'PT']) }) }),
-  c.noShow,
+  controller.recordAbsence,
 );
-appointments.post('/:appointmentId/complete', authenticate, authorize('PT'), validate({ params: appointmentParams }), c.complete);
+appointments.post(
+  '/:appointmentId/complete',
+  authenticate,
+  authorize('PT'),
+  validate({ params: appointmentParams, body: z.object({ note: z.string().trim().max(1000).optional() }) }),
+  controller.complete,
+);
 appointments.post(
   '/:appointmentId/rating',
   authenticate,
   authorize('MEMBER'),
   validate({ params: appointmentParams, body: z.object({ rating: z.number().int().min(1).max(5) }) }),
-  c.rate,
+  controller.rate,
 );
 
 // ---- /pt-ratings ----
@@ -115,15 +98,35 @@ ratings.get(
   '/',
   authenticate,
   authorize('PT', 'BRANCH_MANAGER', 'ADMIN'),
-  validate({
-    query: pageQuery.extend({
-      trainerId: posInt.optional(),
-      branchId: posInt.optional(),
-      from: isoDate.optional(),
-      to: isoDate.optional(),
-    }),
-  }),
-  c.listRatings,
+  validate({ query: pageQuery.extend({ trainerId: id.optional(), branchId: id.optional(), from: isoDate.optional(), to: isoDate.optional() }) }),
+  controller.listRatings,
 );
 
-module.exports = { trainers, purchasedPackages, appointments, ratings };
+// ---- /pt-booking-requests ----
+const requests = Router();
+requests.post(
+  '/',
+  authenticate,
+  authorize('MEMBER'),
+  validate({ body: z.object({ purchasedPackageId: id, requestedDate: isoDate, timeSlotId: id, branchId: id.optional() }) }),
+  controller.createRequest,
+);
+requests.get(
+  '/',
+  authenticate,
+  authorize('MEMBER', 'BRANCH_MANAGER', 'ADMIN'),
+  validate({
+    query: pageQuery.extend({
+      purchasedPackageId: id.optional(),
+      branchId: id.optional(),
+      date: isoDate.optional(),
+      from: isoDate.optional(),
+      to: isoDate.optional(),
+      status: z.enum(BookingRequestStatus.values).optional(),
+    }),
+  }),
+  controller.listRequests,
+);
+requests.post('/:requestId/close', authenticate, authorize('MEMBER', 'BRANCH_MANAGER', 'ADMIN'), validate({ params: requestParams }), controller.closeRequest);
+
+module.exports = { trainers, timeSlots, purchasedPackages, appointments, ratings, requests };

@@ -1,12 +1,20 @@
 'use strict';
-const { assert, at, fakeTransaction, rejectsWith } = require('./helpers');
+const { assert, at, fakeTransaction, rejectsWith, useFakes, restoreFakes } = require('./helpers');
 const { describe, it, beforeEach } = require('node:test');
-const {
-  createLoyaltyService,
-  pointsForAmount,
-  findTierForPoints,
-  checkTierLadder,
-} = require('../src/modules/sales/loyalty.service');
+const loyaltyService = require('../src/modules/sales/loyalty.service');
+const loyaltyRepository = require('../src/modules/sales/loyalty.repository');
+const unitOfWork = require('../src/db/unitOfWork');
+const clockModule = require('../src/shared/clock');
+const { pointsForAmount, findTierForPoints, checkTierLadder } = loyaltyService;
+
+/** Gives the real loyalty service the in-memory repository, transaction and clock of a test. */
+function createLoyaltyService({ repo, withTransaction, now }) {
+  restoreFakes();
+  useFakes(loyaltyRepository, repo);
+  useFakes(unitOfWork, { withTransaction });
+  if (now) useFakes(clockModule, { now });
+  return loyaltyService;
+}
 
 const DEFAULT_TIERS = [
   { TierID: 1, TierName: 'Silver', TierRank: 1, MinYearlyPoints: 0, DiscountPercent: 0 },

@@ -1,15 +1,19 @@
 /**
  * pages/staff/sessions.html - PT sessions (UC 2.15).
- *   PT:           own sessions; cancel before the start (UC 2.12), confirm completion after the end (UC 2.17, PT-07).
- *   Receptionist: sessions of the branch; record a no-show after the start (UC 2.13, PT-06).
- * API (Contract v1.2): GET /pt-appointments (scope from the token), POST .../cancel | complete | no-show.
+ *   PT:           own sessions; cancel before the start (UC 2.12); confirm completion after the end with an
+ *                 optional note, reading the plan and the notes of earlier sessions (UC 2.17, PT-07, PT-10);
+ *                 the assessment session needs the training plan PDF first (UC 2.49, PLN-03).
+ *   Receptionist: sessions of the branch; record who did not come after the start (UC 2.13, PT-06):
+ *                 the member (NoShow, the session is lost) or the PT (cancelled, the session is returned).
+ * API (Contract v1.2): GET /pt-appointments, POST .../cancel | complete | absence,
+ *   GET | PUT /purchased-packages/{id}/training-plan.
  */
 import { mountShell } from '../../layout/shell.js';
 import { ROLES } from '../../config.js';
 import { ptBooking } from '../../api/ptBooking.js';
 import { confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
-import { sessionItem, stars, cancelledNote, choiceDialog, dayLabel } from '../../components/ptSession.js';
+import { sessionItem, stars, cancelledNote, choiceDialog, completeDialog, dayLabel } from '../../components/ptSession.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { formatCurrency, toIsoDate, addDays } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
@@ -33,7 +37,7 @@ function setupHeader() {
   replaceChildren(
     $('status'),
     el('option', { value: '' }, t('staff.sessions.all')),
-    ['BOOKED', 'COMPLETED', 'CANCELLED'].map((s) => el('option', { value: s }, t(`status.${s}`))),
+    ['BOOKED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].map((s) => el('option', { value: s }, t(`status.${s}`))),
   );
 }
 
@@ -58,6 +62,7 @@ function item(a) {
   } else if (booked && a.hasStarted) {
     actions.push(el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => noShow(a, when) }, t('staff.sessions.noShow')));
   }
+  if (a.note) lines.push(t('staff.sessions.noteLine', { note: a.note }));
   if (a.rating != null) lines.push(stars(a.rating));
   if (a.status === 'CANCELLED') lines.push(cancelledNote(a, 'staff.sessions.cancelledNote'));
 
@@ -96,8 +101,30 @@ async function cancel(a, when) {
 }
 
 async function complete(a, when) {
-  if (!(await confirmDialog({ title: t('staff.sessions.completeTitle'), message: t('staff.sessions.completeText', when) }))) return;
-  await act(() => ptBooking.complete(a.appointmentId), 'staff.sessions.completed');
+  let plan;
+  try {
+    plan = await ptBooking.trainingPlan(a.purchasedPackageId);
+  } catch (err) {
+    showError(err);
+    return;
+  }
+  const needsPlan = !plan.planUrl; // the assessment session: upload the plan first (PLN-03)
+  const answer = await completeDialog({
+    title: t('staff.sessions.completeTitle'),
+    text: t('staff.sessions.completeText', when),
+    plan,
+    needsPlan,
+    confirmText: t('staff.sessions.complete'),
+    onOpenPlan: (url) => ptBooking.openTrainingPlan(url).catch(showError),
+  });
+  if (!answer) return;
+  await act(async function () {
+    if (needsPlan) {
+      await ptBooking.uploadTrainingPlan(a.purchasedPackageId, answer.file);
+      toast.success(t('staff.sessions.planUploaded'));
+    }
+    await ptBooking.complete(a.appointmentId, answer.note);
+  }, 'staff.sessions.completed');
 }
 
 async function noShow(a, when) {
@@ -109,7 +136,7 @@ async function noShow(a, when) {
     confirmText: t('staff.sessions.noShow'),
   });
   if (!absentParty) return;
-  await act(() => ptBooking.noShow(a.appointmentId, absentParty), 'staff.sessions.noShowDone');
+  await act(() => ptBooking.recordAbsence(a.appointmentId, absentParty), 'staff.sessions.noShowDone');
 }
 
 if (ctx) {

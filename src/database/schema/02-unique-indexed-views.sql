@@ -42,6 +42,25 @@ GO
 CREATE UNIQUE CLUSTERED INDEX UQ_vw_Member_PTSlot ON dbo.vw_Member_PTSlot(MemberID, WorkDate, TimeSlotID);
 GO
 
+-- A2. Mot hoi vien khong dang ky 2 buoi nhom cung ngay + cung khung gio (GRP-10).
+--     Trung giua buoi nhom va lich hen PT: trigger TR_PTAppointment_Rules / TR_GroupParticipation_Rules.
+DROP VIEW IF EXISTS dbo.vw_Member_GroupSlot;
+GO
+CREATE VIEW dbo.vw_Member_GroupSlot WITH SCHEMABINDING AS
+SELECT i.MemberID            AS MemberID,
+       gs.SessionDate        AS SessionDate,
+       gs.TimeSlotID         AS TimeSlotID,
+       gp.GroupSessionID     AS GroupSessionID,
+       gp.PurchasedPackageID AS PurchasedPackageID
+FROM dbo.GROUP_PARTICIPATION gp
+JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = gp.PurchasedPackageID
+JOIN dbo.INVOICE i            ON i.InvoiceID = pp.InvoiceID
+JOIN dbo.GROUP_SESSION gs     ON gs.GroupSessionID = gp.GroupSessionID
+WHERE gp.Status = 'Registered';
+GO
+CREATE UNIQUE CLUSTERED INDEX UQ_vw_Member_GroupSlot ON dbo.vw_Member_GroupSlot(MemberID, SessionDate, TimeSlotID);
+GO
+
 -- =========================================================================
 -- B. DOANH THU THEO CHI NHANH + NGAY (REV-01, REV-03)
 --    INVOICE la nguon su that; view duoc SQL Server tu cap nhat khi them hoa don.

@@ -1,24 +1,54 @@
 'use strict';
-const {Router}=require('express');
-const s=require('../../shared/salesSchemas');
-const {authenticate,allow}=require('../../middleware/authenticate');
-const {validate}=require('../../middleware/validate');
-const {ok,created}=require('../../shared/response');
-const service=require('./sales.service');
-const repo=require('./sales.repository');
-const {filters}=require('../reporting/reporting.service');
-const {IdempotencyStore}=require('./idempotency');
-const store=new IdempotencyStore();
-const router=Router();
-router.use('/invoices',authenticate);
-router.post('/invoices/preview',allow('RECEPTIONIST'),validate({body:s.preview}),async(req,res)=>ok(res,await service.preview(req.user,req.body)));
-router.post('/invoices',allow('RECEPTIONIST'),validate({body:s.checkout}),async(req,res)=>{
-  const result=await store.run(req.user.accountId,req.get('Idempotency-Key'),req.body,()=>service.checkout(req.user,req.body));
-  created(res,result,`/api/v1/invoices/${result.invoice.invoiceId}`);
-});
-router.get('/invoices',allow('RECEPTIONIST','BRANCH_MANAGER','ADMIN'),validate({query:s.invoiceQuery}),async(req,res)=>{
-  const q=req.validatedQuery,r=await repo.list(null,{...q,...filters(req.user,q)});
-  ok(res,r.data,{page:q.page,pageSize:q.pageSize,totalItems:r.total,totalPages:Math.ceil(r.total/q.pageSize)});
-});
-router.get('/invoices/:invoiceId',allow('RECEPTIONIST','BRANCH_MANAGER','ADMIN'),validate({params:s.z.object({invoiceId:s.id})}),async(req,res)=>ok(res,await service.detail(req.user,req.params.invoiceId)));
-module.exports=router;
+// Endpoints of POS & Invoice (API Contract v1.2, Table 20; UC 2.31, UC 2.32).
+const { Router } = require('express');
+const schemas = require('../../shared/salesSchemas');
+const { authenticate, allow } = require('../../middleware/authenticate');
+const { validate } = require('../../middleware/validate');
+const { ok, created } = require('../../shared/response');
+const { pageMeta } = require('../../shared/salesUtils');
+const salesService = require('./sales.service');
+const salesRepository = require('./sales.repository');
+const reportingService = require('../reporting/reporting.service');
+const idempotency = require('./idempotency');
+
+const router = Router();
+const invoiceIdParams = schemas.z.object({ invoiceId: schemas.id });
+
+// POST /invoices/preview
+async function previewInvoice(req, res) {
+  const draft = await salesService.preview(req.user, req.body);
+  ok(res, draft);
+}
+
+// POST /invoices (header Idempotency-Key is required)
+async function createInvoice(req, res) {
+  const key = req.get('Idempotency-Key');
+  // The same key and body twice give the same answer and only one invoice.
+  const result = await idempotency.runOnce(req.user.accountId, key, req.body, function () {
+    return salesService.checkout(req.user, req.body);
+  });
+  created(res, result, '/api/v1/invoices/' + result.invoice.invoiceId);
+}
+
+// GET /invoices
+async function listInvoices(req, res) {
+  const query = req.validatedQuery;
+  // The same branch and date rules as the reports: REC today at their branch, BM their branch, ADM all.
+  const scopeFilters = reportingService.filters(req.user, query);
+  const result = await salesRepository.list(null, { ...query, ...scopeFilters });
+  ok(res, result.data, pageMeta(query.page, query.pageSize, result.total));
+}
+
+// GET /invoices/{invoiceId}
+async function getInvoice(req, res) {
+  const invoice = await salesService.detail(req.user, req.params.invoiceId);
+  ok(res, invoice);
+}
+
+router.use('/invoices', authenticate);
+router.post('/invoices/preview', allow('RECEPTIONIST'), validate({ body: schemas.preview }), previewInvoice);
+router.post('/invoices', allow('RECEPTIONIST'), validate({ body: schemas.checkout }), createInvoice);
+router.get('/invoices', allow('RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'), validate({ query: schemas.invoiceQuery }), listInvoices);
+router.get('/invoices/:invoiceId', allow('RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'), validate({ params: invoiceIdParams }), getInvoice);
+
+module.exports = router;

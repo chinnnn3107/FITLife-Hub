@@ -1,6 +1,6 @@
-'use strict';
-const { z } = require('zod');
-const { badRequest, msg } = require('../shared/errors');
+"use strict";
+const { z } = require("zod");
+const { badRequest, msg } = require("../shared/errors");
 
 /**
  * DEVELOPMENT ONLY - temporary stand-in for the JWT AuthMiddleware of S3-15 (Identity & Access).
@@ -15,14 +15,15 @@ const { badRequest, msg } = require('../shared/errors');
  */
 const devUser = z.object({
   accountId: z.coerce.number().int().positive().optional(),
-  role: z.enum(['MEMBER', 'RECEPTIONIST', 'PT', 'BRANCH_MANAGER', 'ADMIN']),
+  role: z.enum(["MEMBER", "RECEPTIONIST", "PT", "BRANCH_MANAGER", "ADMIN"]),
   personId: z.coerce.number().int().positive().nullable().optional(),
   branchId: z.coerce.number().int().positive().nullable().optional(),
 });
 
-module.exports = function devAuth(req, _res, next) {
-  const raw = req.headers['x-dev-user'];
+function devAuth(req, res, next) {
+  const raw = req.headers["x-dev-user"];
   if (!raw || req.user) return next();
+
   let parsed;
   try {
     parsed = devUser.safeParse(JSON.parse(raw));
@@ -30,15 +31,24 @@ module.exports = function devAuth(req, _res, next) {
     parsed = { success: false };
   }
   if (!parsed.success) {
-    return next(badRequest(msg('Header X-Dev-User không hợp lệ.', 'The X-Dev-User header is not valid.')));
+    return next(
+      badRequest(
+        msg(
+          "Header X-Dev-User không hợp lệ.",
+          "The X-Dev-User header is not valid.",
+        ),
+      ),
+    );
   }
-  const u = parsed.data;
+  const devData = parsed.data;
   req.user = {
-    accountId: u.accountId ?? null,
-    role: u.role,
-    personId: u.personId ?? null,
-    branchId: u.branchId ?? null,
+    accountId: devData.accountId || null,
+    role: devData.role,
+    personId: devData.personId || null,
+    branchId: devData.branchId || null,
     dev: true,
   };
   next();
-};
+}
+
+module.exports = devAuth;

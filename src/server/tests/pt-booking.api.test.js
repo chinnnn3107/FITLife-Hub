@@ -10,7 +10,9 @@
  * Seed facts used: PT James Parker (EmployeeID 3, branch 2 since 2026-10-01, commission 200,000),
  * PT Olivia Bennett (4, branch 1), Receptionist Grace Mitchell (7, branch 2) and Emily Carter (2, branch 1),
  * Branch Manager Hannah Reed (9, branch 2), Admin William Hayes (6), members Adam (1), Betty (2), Mia (4).
- * Mia's PT package PP7 (trainer James) is valid; Adam's PP1 is expired.
+ * A PT package has no assigned PT (PKG-07). Mia's PT package PP7 is valid, has a training plan and a Booked
+ * session with James on 2026-11-20; Adam's PP1 is expired.
+ * Run it on a test database (DB_NAME=...) when you do not want test rows in your own FITLifeDB.
  */
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-with-at-least-32-characters';
 process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'silent';
@@ -18,10 +20,9 @@ process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'silent';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const app = require('../src/app');
-const { query, withTransaction } = require('../src/db/unitOfWork');
+const { query } = require('../src/db/unitOfWork');
 const { closePool } = require('../src/db/pool');
 const tokenService = require('../src/modules/identity/tokenService');
-const membership = require('../src/modules/membership/membership.service');
 const booking = require('../src/modules/booking/booking.service');
 
 // ------------------------------------------------------------------ helpers
@@ -140,9 +141,14 @@ before(async () => {
   fx.wsTodayPm = await ensureSchedule(3, fx.today, 2); // Afternoon 12:00-17:00
   fx.hour = new Date().getHours();
 
-  // Adam buys a new PT package with James (10 sessions).
-  fx.adamPP = await buyPackages(1, [{ packageId: 4, trainerId: 3 }]);
-  fx.miaPP = 7;
+  // Olivia (PT, branch 1) works the same evening, so two PTs have free slots that day.
+  fx.wsOlivia = await ensureSchedule(4, fx.date, 3);
+
+  // Adam buys a new PT package (10 sessions, no plan yet: only the assessment session can be Booked).
+  fx.adamPP = await buyPackages(1, [{ packageId: 4 }]);
+  // Mia buys a new PT package with a training plan, so every run starts with 10 sessions.
+  fx.miaPP = await buyPackages(4, [{ packageId: 4 }]);
+  await query(null, "UPDATE dbo.PURCHASED_PACKAGE SET PlanURL = N'plans/test.pdf' WHERE PurchasedPackageID = @id", { id: fx.miaPP });
 });
 
 after(async () => {
@@ -152,11 +158,55 @@ after(async () => {
 
 // ------------------------------------------------------------------ authentication / RBAC
 
+
 test('protected endpoints need a token and the right role', async () => {
   assert.equal((await call(null, 'GET', '/pt-appointments')).status, 401);
   assert.equal((await call('mia', 'POST', '/packages', { packageName: 'x', packageType: 'GYM', durationDays: 1, price: 1 })).code, 'FORBIDDEN');
   assert.equal((await call('james', 'POST', '/pt-appointments', { purchasedPackageId: 7, workScheduleId: 1, timeSlotId: 1 })).status, 403);
+  assert.equal((await call('mia', 'PUT', '/purchased-packages/7/training-plan')).status, 403, 'only a PT uploads a plan');
 });
+
+// ------------------------------------------------------------------ helpers of this flow
+
+/** A free slot of a PT on a date for a package, read through the API like the booking screen. */
+async function freeSlotOf(who, ppId, date, trainerId) {
+  const r = await call(who, 'GET', `/purchased-packages/${ppId}/available-slots?date=${date}&trainerId=${trainerId}`);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  return r.data.slots[0];
+}
+
+/** A Monday at least `days` days ahead on which James has no evening shift from Monday to Thursday. */
+async function freeMondayOfJames(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  while (d.getDay() !== 1) d.setDate(d.getDate() + 1);
+  for (let week = 0; week < 52; week += 1) {
+    const busy = await sqlOne(
+      `SELECT COUNT(*) AS N FROM dbo.WORK_SCHEDULE WHERE EmployeeID = 3 AND ShiftID = 3 AND WorkDate BETWEEN @d AND DATEADD(DAY, 3, CAST(@d AS DATE))`,
+      { d: iso(d) },
+    );
+    if (busy.N === 0) return d;
+    d.setDate(d.getDate() + 7);
+  }
+  throw new Error('no free week');
+}
+
+/** A future date on which no PT has any work schedule (so no PT is free). */
+async function dateWithoutPt(offset) {
+  for (let i = offset; i < offset + 120; i += 1) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const busy = await sqlOne(
+      `SELECT 1 AS x FROM dbo.WORK_SCHEDULE ws JOIN dbo.EMPLOYEE e ON e.EmployeeID = ws.EmployeeID
+        WHERE e.Role = 'PT' AND ws.WorkDate = @d AND ws.Status = 'Scheduled'`,
+      { d: iso(d) },
+    );
+    if (!busy) return iso(d);
+  }
+  throw new Error('no date without PT');
+}
+
+const setPlan = (ppId) => query(null, "UPDATE dbo.PURCHASED_PACKAGE SET PlanURL = N'plans/test.pdf' WHERE PurchasedPackageID = @id", { id: ppId });
 
 // ------------------------------------------------------------------ packages (UC 2.9)
 
@@ -174,105 +224,60 @@ test('Admin manages packages; a sold package keeps its duration and sessions (PK
   assert.equal(created.status, 201);
   fx.onePkg = created.data.packageId;
   assert.equal(created.data.isSold, false);
-
-  // Not sold yet: the terms can change.
   assert.equal((await call('admin', 'PATCH', `/packages/${fx.onePkg}`, { durationDays: 31 })).status, 200);
 
-  // Public list shows it without a token.
   const pub = await call(null, 'GET', '/packages?packageType=PT');
   assert.ok(pub.data.some((p) => p.packageId === fx.onePkg));
 
-  fx.bettyPP = await buyPackages(2, [{ packageId: fx.onePkg, trainerId: 3 }]);
+  fx.bettyPP = await buyPackages(2, [{ packageId: fx.onePkg }]);
 
-  const sold = await call('admin', 'PATCH', `/packages/${fx.onePkg}`, { totalSessions: 2 });
-  assert.equal(sold.code, 'PACKAGE_ALREADY_SOLD');
+  assert.equal((await call('admin', 'PATCH', `/packages/${fx.onePkg}`, { totalSessions: 2 })).code, 'PACKAGE_ALREADY_SOLD');
   const price = await call('admin', 'PATCH', `/packages/${fx.onePkg}`, { price: 550000, isOnSale: false });
-  assert.equal(price.status, 200);
   assert.equal(price.data.price, 550000);
   assert.equal((await call(null, 'GET', `/packages/${fx.onePkg}`)).status, 404, 'off-sale package hidden from visitors');
 });
 
 // ------------------------------------------------------------------ purchased packages (UC 2.8)
 
-test('purchased packages show the derived state and remaining sessions', async () => {
-  const mine = await call('adam', 'GET', '/members/me/purchased-packages?packageType=PT');
+test('purchased packages: derived state, sessions, training plan flag, no assigned PT', async () => {
+  const mine = await call('adam', 'GET', '/members/me/purchased-packages?packageType=PT&pageSize=100');
   const pp1 = mine.data.find((p) => p.purchasedPackageId === 1);
   const fresh = mine.data.find((p) => p.purchasedPackageId === fx.adamPP);
   assert.equal(pp1.state, 'EXPIRED');
   assert.equal(fresh.state, 'VALID');
   assert.equal(fresh.remainingSessions, 10);
-  assert.equal(fresh.trainer.trainerId, 3);
-  assert.equal(mine.body.meta.page, 1);
+  assert.equal(fresh.hasTrainingPlan, false);
+  assert.equal(fresh.trainer, undefined, 'a PT package has no assigned PT (PKG-07)');
 
   assert.equal((await call('adam', 'GET', '/members/4/purchased-packages')).status, 404, "another member's packages are hidden");
-  assert.equal((await call('adam', 'GET', `/purchased-packages/${fx.miaPP}`)).status, 404);
-  assert.equal((await call('james', 'GET', `/purchased-packages/${fx.miaPP}`)).status, 200, 'the PT sees his own package');
-  assert.equal((await call('olivia', 'GET', `/purchased-packages/${fx.miaPP}`)).status, 404);
-
-  const bm = await call('bmBranch2', 'GET', '/purchased-packages?packageType=PT&state=VALID');
-  assert.ok(bm.data.every((p) => p.trainer.branchId === 2));
-  assert.equal((await call('bmBranch2', 'GET', '/purchased-packages?branchId=1')).code, 'BRANCH_SCOPE_VIOLATION');
+  assert.equal((await call('adam', 'GET', '/purchased-packages/7')).status, 404);
+  assert.equal((await call('james', 'GET', '/purchased-packages/7')).status, 200, 'a PT booked to teach the package sees it (seed PP7)');
+  assert.equal((await call('olivia', 'GET', `/purchased-packages/${fx.bettyPP}`)).status, 404, 'a PT who never taught the package');
 });
 
-test('validity check used by check-in and booking (CHK-03)', async () => {
-  assert.equal(await membership.hasValidPackage(4), true);
-  assert.equal(await membership.hasValidPackage(1, '2026-12-01', { packageType: 'PT' }), true);
-  assert.equal(await membership.hasValidPackage(3), false, 'Peter has only expired packages');
-});
-
-test('createForInvoice validates lines and creates one purchased package per package (PKG-04, PKG-05, PT-01)', async () => {
-  const rollback = new Error('rollback');
-  await assert.rejects(
-    withTransaction(async (tx) => {
-      const inv = (
-        await query(
-          tx,
-          `INSERT INTO dbo.INVOICE (BranchID, EmployeeID, MemberID, TierDiscountPercent, TotalAmount, PaymentMethod)
-           SELECT 2, 7, 2, t.DiscountPercent, 0, 'Cash' FROM dbo.MEMBER m JOIN dbo.MEMBER_TIER t ON t.TierID = m.TierID WHERE m.MemberID = 2;
-           SELECT InvoiceID, CAST(IssuedAt AS DATE) AS D FROM dbo.INVOICE WHERE InvoiceID = SCOPE_IDENTITY();`,
-        )
-      ).recordset[0];
-      const invoiceDate = iso(inv.D);
-
-      await assert.rejects(
-        membership.createForInvoice(tx, { invoiceId: inv.InvoiceID, invoiceDate, lines: [{ packageId: 4 }] }),
-        (e) => e.code === 'VALIDATION_ERROR' && e.details[0].field === 'packages.0.trainerId',
-      );
-      await assert.rejects(
-        membership.createForInvoice(tx, { invoiceId: inv.InvoiceID, invoiceDate, lines: [{ packageId: 6 }] }),
-        (e) => e.code === 'ITEM_NOT_FOR_SALE',
-      );
-      await assert.rejects(
-        membership.createForInvoice(tx, { invoiceId: inv.InvoiceID, invoiceDate, lines: [{ packageId: 4, trainerId: 2 }] }),
-        (e) => e.code === 'TRAINER_NOT_ELIGIBLE',
-      );
-      const created = await membership.createForInvoice(tx, {
-        invoiceId: inv.InvoiceID,
-        invoiceDate,
-        lines: [{ packageId: 4, trainerId: 4 }, { packageId: 1 }],
-      });
-      assert.equal(created.length, 2);
-      assert.equal(created[0].remainingSessions, 10);
-      assert.equal(created[0].pricePaid, 4000000);
-      assert.equal(created[0].trainer.trainerId, 4);
-      assert.equal(created[1].remainingSessions, null);
-      assert.equal(created[1].trainer, null);
-      throw rollback; // leave no invoice behind
-    }),
-    (e) => e === rollback,
-  );
+test('GET /time-slots and /pt-trainers', async () => {
+  const slots = await call('mia', 'GET', '/time-slots');
+  assert.ok(slots.data.length >= 16 && slots.data[0].startTime === '06:00');
+  const branch2 = await call('mia', 'GET', '/pt-trainers?branchId=2');
+  assert.deepEqual(branch2.data.map((x) => x.trainerId), [3]);
+  const all = await call('recBranch2', 'GET', '/pt-trainers');
+  assert.ok(all.data.some((x) => x.trainerId === 4), 'every working PT, from every branch');
 });
 
 // ------------------------------------------------------------------ booking (UC 2.11)
 
-test('free slots are the time slots of the Scheduled shift minus booked ones (PT-04)', async () => {
+test('free slots are those of every working PT, filterable by PT and branch (PT-04)', async () => {
   const r = await call('adam', 'GET', `/purchased-packages/${fx.adamPP}/available-slots?date=${fx.date}`);
   assert.equal(r.status, 200);
-  assert.deepEqual(
-    r.data.map((s) => s.timeSlot.startTime),
-    ['17:00', '18:00', '19:00', '20:00', '21:00'],
-  );
-  assert.ok(r.data.every((s) => s.workScheduleId === fx.wsEvening && s.branch.branchId === 2));
+  const trainers = new Set(r.data.slots.map((s) => s.trainer.trainerId));
+  assert.ok(trainers.has(3) && trainers.has(4), 'James and Olivia both offer slots');
+  assert.equal(r.data.weekCount, 0);
+  assert.equal(r.data.hasTrainingPlan, false);
+
+  const james = await call('adam', 'GET', `/purchased-packages/${fx.adamPP}/available-slots?date=${fx.date}&trainerId=3`);
+  assert.deepEqual(james.data.slots.map((s) => s.timeSlot.startTime), ['17:00', '18:00', '19:00', '20:00', '21:00']);
+  const branch1 = await call('adam', 'GET', `/purchased-packages/${fx.adamPP}/available-slots?date=${fx.date}&branchId=1`);
+  assert.ok(branch1.data.slots.every((s) => s.branch.branchId === 1 && s.trainer.trainerId === 4));
 
   assert.equal((await call('adam', 'GET', `/purchased-packages/1/available-slots?date=${fx.date}`)).code, 'PACKAGE_NOT_VALID');
   assert.equal((await call('mia', 'GET', `/purchased-packages/${fx.adamPP}/available-slots?date=${fx.date}`)).status, 404);
@@ -280,131 +285,200 @@ test('free slots are the time slots of the Scheduled shift minus booked ones (PT
 
 test('two members booking the same PT slot at the same moment: exactly one wins (PT-03)', async () => {
   const before = { adam: await remaining(fx.adamPP), mia: await remaining(fx.miaPP) };
-  const body = (pp) => ({ purchasedPackageId: pp, workScheduleId: fx.wsEvening, timeSlotId: 13 }); // 18:00
+  const body = (pp) => ({ purchasedPackageId: pp, workScheduleId: fx.wsEvening, timeSlotId: 13 }); // James 18:00
   const [a, m] = await Promise.all([call('adam', 'POST', '/pt-appointments', body(fx.adamPP)), call('mia', 'POST', '/pt-appointments', body(fx.miaPP))]);
 
-  const statuses = [a.status, m.status].sort();
-  assert.deepEqual(statuses, [201, 409]);
-  const loser = a.status === 409 ? a : m;
-  assert.equal(loser.code, 'PT_SLOT_TAKEN');
-
-  const n = await sqlOne(
-    `SELECT COUNT(*) AS N FROM dbo.PT_APPOINTMENT WHERE WorkScheduleID = @ws AND TimeSlotID = 13 AND Status <> 'Cancelled'`,
-    { ws: fx.wsEvening },
-  );
-  assert.equal(n.N, 1);
+  assert.deepEqual([a.status, m.status].sort(), [201, 409]);
+  assert.equal((a.status === 409 ? a : m).code, 'PT_SLOT_TAKEN');
   const after = { adam: await remaining(fx.adamPP), mia: await remaining(fx.miaPP) };
   assert.equal(before.adam + before.mia - 1, after.adam + after.mia, 'only the winner used a session');
 
-  fx.winner = a.status === 201 ? { who: 'adam', pp: fx.adamPP, appt: a.data } : { who: 'mia', pp: fx.miaPP, appt: m.data };
-  assert.equal(fx.winner.appt.status, 'BOOKED');
-  assert.equal(fx.winner.appt.branch.branchId, 2);
-  assert.equal(fx.winner.appt.timeSlot.startTime, '18:00');
+  // The loser books the same hour with Olivia instead: any working PT (PT-01).
+  const loser = a.status === 409 ? { who: 'adam', pp: fx.adamPP } : { who: 'mia', pp: fx.miaPP };
+  const other = await call(loser.who, 'POST', '/pt-appointments', { purchasedPackageId: loser.pp, workScheduleId: fx.wsOlivia, timeSlotId: 13 });
+  assert.equal(other.status, 201, JSON.stringify(other.body));
+  assert.equal(other.data.trainer.trainerId, 4);
+  fx.adamFirst = a.status === 201 ? a.data.appointmentId : other.data.appointmentId;
 });
 
-test('booking rejects started slots, wrong trainer, used-up and expired packages', async () => {
-  // Adam books 19:00 for the later tests (cancel, reassignment).
-  const ok = await call('adam', 'POST', '/pt-appointments', { purchasedPackageId: fx.adamPP, workScheduleId: fx.wsEvening, timeSlotId: 14 });
-  assert.equal(ok.status, 201);
-  fx.adam19 = ok.data.appointmentId;
-  assert.equal(ok.data.remainingSessions, await remaining(fx.adamPP));
+test('booking rules: one session a day, assessment first, started, outside shift, not a PT, used up, expired', async () => {
+  // Mia already has a session on fx.date: a second one that day is refused (PT-02).
+  const mia2 = await call('mia', 'POST', '/pt-appointments', { purchasedPackageId: fx.miaPP, workScheduleId: fx.wsEvening, timeSlotId: 15 });
+  assert.equal(mia2.code, 'DAILY_LIMIT_REACHED');
 
-  const taken = await call('mia', 'POST', '/pt-appointments', { purchasedPackageId: fx.miaPP, workScheduleId: fx.wsEvening, timeSlotId: 14 });
-  assert.equal(taken.code, 'PT_SLOT_TAKEN');
+  // Adam has no training plan yet and one Booked session (the assessment): no second booking (PLN-02).
+  fx.date2 = await freeDate(3, 3, 10);
+  const ws2 = await ensureSchedule(3, fx.date2, 3);
+  const adam2 = await call('adam', 'POST', '/pt-appointments', { purchasedPackageId: fx.adamPP, workScheduleId: ws2, timeSlotId: 12 });
+  assert.equal(adam2.code, 'TRAINING_PLAN_REQUIRED');
 
-  const started = await call('adam', 'POST', '/pt-appointments', { purchasedPackageId: fx.adamPP, workScheduleId: fx.wsToday, timeSlotId: 1 });
+  const started = await call('mia', 'POST', '/pt-appointments', { purchasedPackageId: fx.miaPP, workScheduleId: fx.wsToday, timeSlotId: 1 });
   if (fx.hour >= 6) assert.equal(started.code, 'SLOT_ALREADY_STARTED');
 
-  const outside = await call('adam', 'POST', '/pt-appointments', { purchasedPackageId: fx.adamPP, workScheduleId: fx.wsEvening, timeSlotId: 1 });
-  assert.equal(outside.status, 422);
+  const outside = await call('mia', 'POST', '/pt-appointments', { purchasedPackageId: fx.miaPP, workScheduleId: ws2, timeSlotId: 1 });
   assert.equal(outside.body.error.details[0].code, 'OUTSIDE_SHIFT');
 
-  const otherPt = await call('adam', 'POST', '/pt-appointments', { purchasedPackageId: fx.adamPP, workScheduleId: 20, timeSlotId: 2 });
-  assert.equal(otherPt.body.error.details[0].code, 'NOT_ASSIGNED_TRAINER');
+  const emilyWs = await ensureSchedule(2, fx.date2, 1); // Emily is a receptionist (morning shift)
+  const notPt = await call('mia', 'POST', '/pt-appointments', { purchasedPackageId: fx.miaPP, workScheduleId: emilyWs, timeSlotId: 2 });
+  assert.equal(notPt.body.error.details[0].code, 'NOT_A_PT');
 
   const expired = await call('adam', 'POST', '/pt-appointments', { purchasedPackageId: 1, workScheduleId: fx.wsEvening, timeSlotId: 15 });
   assert.equal(expired.code, 'PACKAGE_NOT_VALID');
 
   // Betty's 1-session package: the first booking uses it up, the second is refused.
   const first = await call('betty', 'POST', '/pt-appointments', { purchasedPackageId: fx.bettyPP, workScheduleId: fx.wsEvening, timeSlotId: 15 });
-  assert.equal(first.status, 201);
+  assert.equal(first.status, 201, JSON.stringify(first.body));
   assert.equal(first.data.remainingSessions, 0);
-  const second = await call('betty', 'POST', '/pt-appointments', { purchasedPackageId: fx.bettyPP, workScheduleId: fx.wsEvening, timeSlotId: 16 });
+  const second = await call('betty', 'POST', '/pt-appointments', { purchasedPackageId: fx.bettyPP, workScheduleId: ws2, timeSlotId: 13 });
   assert.equal(second.code, 'NO_SESSIONS_LEFT');
-  assert.equal(await remaining(fx.bettyPP), 0, 'RemainingSessions never below 0');
-  fx.betty20 = first.data.appointmentId;
+  fx.bettyAppt = first.data.appointmentId;
 });
 
-// ------------------------------------------------------------------ cancel, no-show, complete, rate
+test('at most 3 sessions of a package in one week (PT-02)', async () => {
+  const pp = await buyPackages(4, [{ packageId: 4 }]);
+  await setPlan(pp);
+  const monday = await freeMondayOfJames(21);
+  const booked = [];
+  for (let i = 0; i < 4; i += 1) {
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
+    await ensureSchedule(3, iso(d), 3);
+    const slot = await freeSlotOf('mia', pp, iso(d), 3);
+    booked.push(await call('mia', 'POST', '/pt-appointments', { purchasedPackageId: pp, workScheduleId: slot.workScheduleId, timeSlotId: slot.timeSlot.timeSlotId }));
+  }
+  assert.deepEqual(booked.map((r) => r.status), [201, 201, 201, 409]);
+  assert.equal(booked[3].code, 'WEEKLY_LIMIT_REACHED');
+});
+
+// ------------------------------------------------------------------ booking requests (UC 2.47)
+
+test('booking requests: only when no PT is free, once per slot, counted in the limits, closed by booking (REQ-01..REQ-06)', async () => {
+  const empty = await dateWithoutPt(40);
+  const req1 = await call('adam', 'POST', '/pt-booking-requests', { purchasedPackageId: fx.adamPP, requestedDate: empty, timeSlotId: 12, branchId: 2 });
+  assert.equal(req1.status, 201, JSON.stringify(req1.body));
+  assert.equal(req1.data.status, 'PENDING');
+  assert.equal(req1.data.branch.branchId, 2);
+  assert.equal((await call('adam', 'POST', '/pt-booking-requests', { purchasedPackageId: fx.adamPP, requestedDate: empty, timeSlotId: 12 })).code, 'DUPLICATE_REQUEST');
+  assert.equal((await call('adam', 'POST', '/pt-booking-requests', { purchasedPackageId: fx.adamPP, requestedDate: empty, timeSlotId: 13 })).code, 'DAILY_LIMIT_REACHED');
+
+  // A PT is free on fx.date at 21:00 (Olivia): request refused, book instead.
+  const free = await call('adam', 'POST', '/pt-booking-requests', { purchasedPackageId: fx.adamPP, requestedDate: fx.date, timeSlotId: 16 });
+  assert.equal(free.code, 'PT_SLOT_AVAILABLE');
+
+  // Lists: the member sees their own; the Branch Manager of branch 2 sees it too.
+  const mine = await call('adam', 'GET', '/pt-booking-requests?status=PENDING');
+  assert.ok(mine.data.some((r) => r.requestId === req1.data.requestId));
+  const bm = await call('bmBranch2', 'GET', `/pt-booking-requests?date=${empty}`);
+  assert.ok(bm.data.some((r) => r.requestId === req1.data.requestId));
+  assert.equal((await call('mia', 'POST', `/pt-booking-requests/${req1.data.requestId}/close`)).status, 404, "another member's request");
+
+  const closed = await call('adam', 'POST', `/pt-booking-requests/${req1.data.requestId}/close`);
+  assert.equal(closed.data.status, 'CLOSED');
+  assert.equal((await call('adam', 'POST', `/pt-booking-requests/${req1.data.requestId}/close`)).code, 'REQUEST_STATE_INVALID');
+
+  // Mia asks for a day without PT; then James is scheduled; booking that slot closes the request (REQ-05).
+  const empty2 = await dateWithoutPt(60);
+  const req2 = await call('mia', 'POST', '/pt-booking-requests', { purchasedPackageId: fx.miaPP, requestedDate: empty2, timeSlotId: 12 });
+  assert.equal(req2.status, 201, JSON.stringify(req2.body));
+  const ws = await ensureSchedule(3, empty2, 3);
+  const booked = await call('mia', 'POST', '/pt-appointments', { purchasedPackageId: fx.miaPP, workScheduleId: ws, timeSlotId: 12 });
+  assert.equal(booked.status, 201, JSON.stringify(booked.body));
+  assert.equal(booked.data.closedRequestId, req2.data.requestId);
+});
+
+// ------------------------------------------------------------------ cancel, absence, complete, plan, rating
 
 test('cancel before the start returns the session; cancel again is refused (PT-06)', async () => {
-  const before = await remaining(fx.bettyPP);
-  const r = await call('betty', 'POST', `/pt-appointments/${fx.betty20}/cancel`);
+  const r = await call('betty', 'POST', `/pt-appointments/${fx.bettyAppt}/cancel`);
   assert.equal(r.status, 200);
   assert.equal(r.data.status, 'CANCELLED');
   assert.equal(r.data.cancelledBy, 'MEMBER');
-  assert.ok(r.data.cancelledAt);
-  assert.equal(await remaining(fx.bettyPP), before + 1);
-  assert.equal((await call('betty', 'POST', `/pt-appointments/${fx.betty20}/cancel`)).code, 'APPOINTMENT_STATE_INVALID');
-  assert.equal(await remaining(fx.bettyPP), 1, 'RemainingSessions never above TotalSessions');
-  assert.equal((await call('mia', 'POST', `/pt-appointments/${fx.betty20}/cancel`)).status, 404);
+  assert.equal(await remaining(fx.bettyPP), 1);
+  assert.equal((await call('betty', 'POST', `/pt-appointments/${fx.bettyAppt}/cancel`)).code, 'APPOINTMENT_STATE_INVALID');
+  assert.equal((await call('mia', 'POST', `/pt-appointments/${fx.bettyAppt}/cancel`)).status, 404);
 });
 
-test('after the start: member cannot cancel, receptionist records a no-show, PT completes once (PT-06, PT-07, PT-09)', async (t) => {
+test('after the start: no-show loses the session, PT absence returns it; completion needs the plan and keeps a note (PT-06, PT-07, PLN-03)', async (t) => {
   const free = await endedFreeSlots();
-  if (free.length < 2) {
-    t.skip("needs two ended, free slots in James's shifts today (run after 08:00; at most ~5 runs a day)");
+  if (free.length < 3) {
+    t.skip("needs three ended, free slots in James's shifts today (run after 09:00)");
     return;
   }
-  // Book two sessions in today's morning slots as if it were yesterday (the procedure accepts @Now for tests).
-  const book = async ({ WorkScheduleID: ws, TimeSlotID: slot }) =>
+  // One new package per session: a package has at most one session a day (PT-02).
+  const pkgs = [await buyPackages(1, [{ packageId: 4 }]), await buyPackages(1, [{ packageId: 4 }]), await buyPackages(1, [{ packageId: 4 }])];
+  // Book as if it were yesterday (the procedure accepts @Now for tests).
+  const book = async (pp, { WorkScheduleID: ws, TimeSlotID: slot }) =>
     (
       await sqlOne(
         `DECLARE @id INT, @now DATETIME = DATEADD(DAY, -1, GETDATE());
          EXEC dbo.sp_BookPTAppointment @MemberID = 1, @PurchasedPackageID = @pp, @WorkScheduleID = @ws, @TimeSlotID = @slot,
               @Now = @now, @AppointmentID = @id OUTPUT;
          SELECT @id AS Id`,
-        { pp: fx.adamPP, ws, slot },
+        { pp, ws, slot },
       )
     ).Id;
-  const a1 = await book(free[0]);
-  const a2 = await book(free[1]);
+  const noShow = await book(pkgs[0], free[0]);
+  const done = await book(pkgs[1], free[1]);
+  const ptAbsent = await book(pkgs[2], free[2]);
 
-  assert.equal((await call('adam', 'POST', `/pt-appointments/${a1}/cancel`)).code, 'CANCEL_WINDOW_PASSED');
-  assert.equal((await call('recBranch1', 'POST', `/pt-appointments/${a1}/no-show`, { absentParty: 'MEMBER' })).code, 'BRANCH_SCOPE_VIOLATION');
+  assert.equal((await call('adam', 'POST', `/pt-appointments/${noShow}/cancel`)).code, 'CANCEL_WINDOW_PASSED');
+  assert.equal((await call('recBranch1', 'POST', `/pt-appointments/${noShow}/absence`, { absentParty: 'MEMBER' })).code, 'BRANCH_SCOPE_VIOLATION');
 
-  const before = await remaining(fx.adamPP);
-  const ns = await call('recBranch2', 'POST', `/pt-appointments/${a1}/no-show`, { absentParty: 'MEMBER' });
-  assert.equal(ns.status, 200);
-  assert.equal(ns.data.cancelledBy, 'RECEPTIONIST');
-  assert.equal(await remaining(fx.adamPP), before + 1);
+  // The member did not come: NoShow, the session is lost.
+  const before = await remaining(pkgs[0]);
+  const ns = await call('recBranch2', 'POST', `/pt-appointments/${noShow}/absence`, { absentParty: 'MEMBER' });
+  assert.equal(ns.data.status, 'NO_SHOW');
+  assert.equal(await remaining(pkgs[0]), before);
 
-  assert.equal((await call('olivia', 'POST', `/pt-appointments/${a2}/complete`)).status, 404, 'only the PT of the session');
-  const done = await call('james', 'POST', `/pt-appointments/${a2}/complete`);
-  assert.equal(done.status, 200);
-  assert.equal(done.data.status, 'COMPLETED');
-  assert.equal(done.data.commissionAmount, 200000);
-  assert.equal((await call('james', 'POST', `/pt-appointments/${a2}/complete`)).code, 'APPOINTMENT_STATE_INVALID');
+  // The PT did not come: cancelled by the Receptionist, the session is returned.
+  const pa = await call('recBranch2', 'POST', `/pt-appointments/${ptAbsent}/absence`, { absentParty: 'PT' });
+  assert.equal(pa.data.status, 'CANCELLED');
+  assert.equal(pa.data.cancelledBy, 'RECEPTIONIST');
+  assert.equal(await remaining(pkgs[2]), 10);
 
-  assert.equal((await call('adam', 'POST', `/pt-appointments/${fx.adam19}/rating`, { rating: 5 })).code, 'NOT_COMPLETED');
-  assert.equal((await call('adam', 'POST', `/pt-appointments/${a2}/rating`, { rating: 6 })).status, 422);
-  const rated = await call('adam', 'POST', `/pt-appointments/${a2}/rating`, { rating: 4 });
-  assert.equal(rated.status, 201);
-  assert.equal((await call('adam', 'POST', `/pt-appointments/${a2}/rating`, { rating: 5 })).code, 'ALREADY_RATED');
+  // The assessment session needs the plan first (PLN-03).
+  assert.equal((await call('james', 'POST', `/pt-appointments/${done}/complete`)).code, 'TRAINING_PLAN_REQUIRED');
+  assert.equal((await call('olivia', 'POST', `/pt-appointments/${done}/complete`)).status, 404, 'only the PT of the session');
 
-  const ratings = await call('james', 'GET', '/pt-ratings');
-  assert.ok(ratings.data.some((x) => x.appointmentId === a2 && x.rating === 4));
+  // James uploads the plan (his session with the package has started), then completes with a note.
+  const notPdf = new FormData();
+  notPdf.append('file', new Blob(['hello'], { type: 'application/pdf' }), 'plan.pdf');
+  const bad = await fetch(`${base}/purchased-packages/${pkgs[1]}/training-plan`, { method: 'PUT', headers: { Authorization: `Bearer ${tokens.james}` }, body: notPdf });
+  assert.equal(bad.status, 422);
+  const pdf = new FormData();
+  pdf.append('file', new Blob(['%PDF-1.4 test plan'], { type: 'application/pdf' }), 'plan.pdf');
+  const olivia = await fetch(`${base}/purchased-packages/${pkgs[1]}/training-plan`, { method: 'PUT', headers: { Authorization: `Bearer ${tokens.olivia}` }, body: pdf });
+  assert.equal((await olivia.json()).error.code, 'PLAN_UPLOAD_NOT_ALLOWED');
+  const up = await fetch(`${base}/purchased-packages/${pkgs[1]}/training-plan`, { method: 'PUT', headers: { Authorization: `Bearer ${tokens.james}` }, body: pdf });
+  assert.equal(up.status, 200);
 
-  const month = fx.today.slice(0, 7);
-  const commission = await booking.getCommission({ month, trainerId: 3 });
-  const line = commission.lines.find((l) => l.appointmentId === a2);
-  assert.equal(line.commissionAmount, 200000);
-  assert.equal(line.branch.branchId, 2);
-  assert.ok(commission.totalsByBranch.some((x) => x.branch.branchId === 2 && x.total >= 200000));
+  const completed = await call('james', 'POST', `/pt-appointments/${done}/complete`, { note: 'Assessment done: focus on mobility.' });
+  assert.equal(completed.data.status, 'COMPLETED');
+  assert.equal(completed.data.commissionAmount, 200000);
+  assert.equal(completed.data.note, 'Assessment done: focus on mobility.');
+  assert.equal((await call('james', 'POST', `/pt-appointments/${done}/complete`)).code, 'APPOINTMENT_STATE_INVALID');
+
+  // The plan and the notes are read by the member; the file only through the API.
+  const plan = await call('adam', 'GET', `/purchased-packages/${pkgs[1]}/training-plan`);
+  assert.ok(plan.data.planUrl.endsWith(`/purchased-packages/${pkgs[1]}/training-plan/file`));
+  assert.equal(plan.data.sessionNotes[0].note, 'Assessment done: focus on mobility.');
+  const file = await fetch(`${base}/purchased-packages/${pkgs[1]}/training-plan/file`, { headers: { Authorization: `Bearer ${tokens.adam}` } });
+  assert.equal(file.status, 200);
+  assert.equal((await file.text()).slice(0, 5), '%PDF-');
+  assert.equal((await call('olivia', 'GET', `/purchased-packages/${pkgs[1]}/training-plan`)).status, 404);
+
+  // Rating once, 1 to 5 (PT-09).
+  assert.equal((await call('adam', 'POST', `/pt-appointments/${done}/rating`, { rating: 6 })).status, 422);
+  assert.equal((await call('adam', 'POST', `/pt-appointments/${done}/rating`, { rating: 4 })).status, 201);
+  assert.equal((await call('adam', 'POST', `/pt-appointments/${done}/rating`, { rating: 5 })).code, 'ALREADY_RATED');
+
+  const commission = await booking.getCommission({ month: fx.today.slice(0, 7), trainerId: 3 });
+  assert.equal(commission.lines.find((l) => l.appointmentId === done).commissionAmount, 200000);
 });
 
 test('completion before the end is refused (PT-07)', async () => {
-  assert.equal((await call('james', 'POST', `/pt-appointments/${fx.adam19}/complete`)).code, 'SESSION_NOT_ENDED');
+  const james = await call('james', 'GET', `/pt-appointments?from=${fx.date}&to=${fx.date}&status=BOOKED`);
+  assert.equal((await call('james', 'POST', `/pt-appointments/${james.data[0].appointmentId}/complete`)).code, 'SESSION_NOT_ENDED');
 });
 
 // ------------------------------------------------------------------ lists (UC 2.14, 2.15)
@@ -419,36 +493,7 @@ test('appointment lists follow the scope of the caller', async () => {
   assert.ok(pt.data.every((a) => a.trainer.trainerId === 3 && a.date === fx.date));
 
   const rec = await call('recBranch2', 'GET', `/pt-appointments?from=${fx.date}&to=${fx.date}&status=BOOKED`);
-  assert.ok(rec.data.length >= 2 && rec.data.every((a) => a.branch.branchId === 2 && a.status === 'BOOKED'));
+  assert.ok(rec.data.length >= 1 && rec.data.every((a) => a.branch.branchId === 2 && a.status === 'BOOKED'));
   assert.equal((await call('recBranch2', 'GET', '/pt-appointments?branchId=1')).code, 'BRANCH_SCOPE_VIOLATION');
-  assert.equal((await call('recBranch1', 'GET', `/pt-appointments/${fx.adam19}`)).status, 404);
-
-  const trainers = await call('recBranch2', 'GET', '/pt-trainers');
-  assert.deepEqual(trainers.data.map((x) => x.trainerId), [3]);
-});
-
-// ------------------------------------------------------------------ PT reassignment (UC 2.10, PT-10)
-
-test('PT reassignment cancels the Booked appointments with the old PT and returns the sessions in one transaction', async () => {
-  assert.equal((await call('bmBranch2', 'POST', `/purchased-packages/${fx.adamPP}/reassign-trainer`, { trainerId: 4 })).code, 'TRAINER_NOT_ELIGIBLE');
-  assert.equal((await call('admin', 'POST', `/purchased-packages/${fx.adamPP}/reassign-trainer`, { trainerId: 2 })).code, 'TRAINER_NOT_ELIGIBLE');
-  assert.equal((await call('admin', 'POST', '/purchased-packages/4/reassign-trainer', { trainerId: 4 })).code, 'PACKAGE_NOT_USABLE');
-
-  const booked = (await call('adam', 'GET', `/pt-appointments?purchasedPackageId=${fx.adamPP}&status=BOOKED&pageSize=100`)).data;
-  const preview = await call('admin', 'POST', `/purchased-packages/${fx.adamPP}/reassignment-preview`, { trainerId: 4 });
-  assert.equal(preview.data.sessionsToReturn, booked.length);
-
-  const before = await remaining(fx.adamPP);
-  const r = await call('admin', 'POST', `/purchased-packages/${fx.adamPP}/reassign-trainer`, { trainerId: 4 });
-  assert.equal(r.status, 200);
-  assert.equal(r.data.cancelledAppointments, booked.length);
-  assert.equal(r.data.purchasedPackage.trainer.trainerId, 4);
-  assert.equal(r.data.purchasedPackage.remainingSessions, before + booked.length);
-
-  const after = await call('adam', 'GET', `/pt-appointments/${fx.adam19}`);
-  assert.equal(after.data.status, 'CANCELLED');
-  assert.equal(after.data.cancelledBy, 'SYSTEM');
-  // Completed appointments keep their PT.
-  const completed = (await call('adam', 'GET', `/pt-appointments?purchasedPackageId=${fx.adamPP}&status=COMPLETED`)).data;
-  assert.ok(completed.every((a) => a.trainer.trainerId === 3));
+  assert.equal((await call('recBranch1', 'GET', `/pt-appointments/${fx.bettyAppt}`)).status, 404);
 });

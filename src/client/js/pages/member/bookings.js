@@ -1,5 +1,5 @@
 /**
- * pages/member/bookings.html - the member's PT booking history (UC 2.14), cancel before the start
+ * pages/member/bookings.html - the member's PT booking history (UC 2.14) with the PT's session notes, cancel before the start
  * time (UC 2.12, PT-06) and rate a completed session once (UC 2.18, PT-09).
  * API (Contract v1.2): GET /pt-appointments (own), POST /pt-appointments/{id}/cancel, POST .../rating.
  */
@@ -13,7 +13,7 @@ import { showError } from '../../utils/errorDisplay.js';
 import { t } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'member', active: 'bookings' });
-const FILTERS = ['', 'BOOKED', 'COMPLETED', 'CANCELLED'];
+const FILTERS = ['', 'BOOKED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
 const state = { all: [], filter: '' };
 const list = document.getElementById('list');
 
@@ -44,6 +44,8 @@ function item(a) {
   if (a.status === 'COMPLETED' && a.rating == null) {
     actions.push(el('button', { class: 'btn btn--primary btn--sm', type: 'button', onClick: () => rate(a, when) }, t('member.bookings.rate')));
   }
+  if (a.note) lines.push(t('member.bookings.note', { note: a.note }));
+  if (a.status === 'NO_SHOW') lines.push(t('member.bookings.noShowNote'));
   if (a.rating != null) lines.push(el('span', {}, `${t('member.bookings.rating')}: `, stars(a.rating)));
   if (a.status === 'CANCELLED') lines.push(cancelledNote(a, 'member.bookings.cancelledNote'));
 

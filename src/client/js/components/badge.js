@@ -19,6 +19,7 @@ export const STATUS_VARIANTS = {
   BOOKED: 'info',
   COMPLETED: 'success',
   CANCELLED: 'neutral',
+  NO_SHOW: 'warning', // the member did not come; the session is lost (PT-06)
   PAID: 'success',
   UNPAID: 'warning',
   IN: 'success',
@@ -37,7 +38,6 @@ export const STATUS_VARIANTS = {
   SUSPENDED: 'warning',
   DISABLED: 'neutral',
   // Purchased package state (API Contract v1.2, Table 7)
-  NOT_STARTED: 'info',
   USED_UP: 'warning',
 };
 

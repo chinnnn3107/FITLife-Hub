@@ -70,8 +70,7 @@ class DomainTests(unittest.TestCase):
         self.assertEqual(domain.purchased_package_state(row,date(2027,1,30)),'EXPIRED')
         row['RemainingSessions']=0
         self.assertEqual(domain.purchased_package_state(row,date(2027,1,30)),'USED_UP')
-        self.assertEqual(domain.purchased_package_state(row,date(2026,10,31)),'NOT_STARTED')
-        self.assertEqual(rows[7]['state'],'NOT_STARTED')
+        self.assertEqual(rows[7]['state'],'VALID')
         self.assertEqual({r['state'] for r in domain.purchased_packages(2)},{'EXPIRED','USED_UP'})
 
     def test_loyalty_reads_member_points_not_invoice_totals(self):
@@ -307,8 +306,7 @@ class HttpTests(unittest.TestCase):
         data=self.request('GET','/members/me/purchased-packages?pageSize=2',token=self.token)[1]
         self.assertEqual(len(data['data']),2)
         self.assertEqual(data['meta']['totalItems'],5)
-        future=self.request('GET','/members/me/purchased-packages?state=NOT_STARTED',token=self.token)[1]['data']
-        self.assertEqual([r['purchasedPackageId'] for r in future],[7])
+        self.assertEqual(self.request('GET','/members/me/purchased-packages?state=NOT_STARTED',token=self.token)[0],422)
         for query in ['page=0','pageSize=101','packageType=OTHER']:
             self.assertEqual(self.request('GET','/members/me/purchased-packages?'+query,token=self.token)[0],422)
 

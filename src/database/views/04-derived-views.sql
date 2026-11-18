@@ -1,6 +1,6 @@
 -- =========================================================================
 -- FITLife | views/04-derived-views.sql
--- Du lieu dan xuat (Section 4.4 Conceptual and Logical Design v1.0) -> view / function, khong luu cot.
+-- Du lieu dan xuat (Section 4.4 Conceptual and Logical Design v1.2) -> view / function, khong luu cot.
 -- Chay SAU schema/ va triggers/. Chay lai nhieu lan duoc (CREATE OR ALTER).
 --
 -- Quy uoc tinh toan (INV-08, LOY-02):
@@ -36,7 +36,7 @@ END;
 GO
 
 -- -------------------------------------------------------------------------
--- 2. Goi da mua: chu goi, [EndDate], trang thai theo ngay (PKG-04, PKG-06)
+-- 2. Goi da mua: chu goi, [StartDate] = ngay hoa don, [EndDate], trang thai theo ngay (PKG-04, PKG-06)
 -- -------------------------------------------------------------------------
 CREATE OR ALTER VIEW dbo.vw_PurchasedPackage AS
 SELECT pp.PurchasedPackageID,
@@ -49,28 +49,29 @@ SELECT pp.PurchasedPackageID,
        p.PackageType,
        p.DurationDays,
        p.TotalSessions,
-       pp.TrainerID,
        pp.PricePaid,
-       pp.StartDate,
-       DATEADD(DAY, p.DurationDays - 1, pp.StartDate) AS EndDate,     -- [EndDate]
-       pp.RemainingSessions
+       CAST(v.IssuedAt AS DATE)                                     AS StartDate,   -- [StartDate]
+       DATEADD(DAY, p.DurationDays - 1, CAST(v.IssuedAt AS DATE))   AS EndDate,     -- [EndDate]
+       pp.RemainingSessions,
+       pp.PlanURL
 FROM dbo.PURCHASED_PACKAGE pp
 JOIN dbo.INVOICE v ON v.InvoiceID = pp.InvoiceID
 JOIN dbo.PACKAGE p ON p.PackageID = pp.PackageID;
 GO
 
--- State: NotStarted / Valid / Expired / UsedUp (goi PT het buoi). IsValid = con han vao @AsOfDate (dung cho check-in).
+-- State: Valid / Expired / UsedUp (goi PT, Spa het buoi); khong co NotStarted vi goi kich hoat ngay mua (PKG-06).
+-- IsValid = con han vao @AsOfDate (dung cho check-in). Goi mua sau @AsOfDate khong duoc tra ve.
 CREATE OR ALTER FUNCTION dbo.fn_PurchasedPackage_State (@AsOfDate DATE)
 RETURNS TABLE
 AS
 RETURN
 SELECT x.*,
-       CASE WHEN @AsOfDate < x.StartDate                         THEN 'NotStarted'
-            WHEN @AsOfDate > x.EndDate                           THEN 'Expired'
-            WHEN x.PackageType = 'PT' AND x.RemainingSessions = 0 THEN 'UsedUp'
-            ELSE 'Valid' END                                     AS State,
-       CASE WHEN @AsOfDate BETWEEN x.StartDate AND x.EndDate THEN 1 ELSE 0 END AS IsValid
-FROM dbo.vw_PurchasedPackage x;
+       CASE WHEN @AsOfDate > x.EndDate         THEN 'Expired'
+            WHEN x.RemainingSessions = 0       THEN 'UsedUp'
+            ELSE 'Valid' END                   AS State,
+       CASE WHEN @AsOfDate <= x.EndDate THEN 1 ELSE 0 END AS IsValid
+FROM dbo.vw_PurchasedPackage x
+WHERE x.StartDate <= @AsOfDate;
 GO
 
 CREATE OR ALTER VIEW dbo.vw_PurchasedPackage_Today AS
@@ -234,7 +235,7 @@ SELECT a.AppointmentID,
        CAST(ws.WorkDate AS DATETIME) + CAST(t.EndTime AS DATETIME)   AS EndsAt,
        wd.BranchID,                                        -- PT-08: khong luu
        wd.BranchName,
-       a.Status, a.Rating, a.CancelledBy, a.CancelledAt, a.CommissionAmount
+       a.Status, a.Rating, a.CancelledBy, a.CancelledAt, a.CommissionAmount, a.Note
 FROM dbo.PT_APPOINTMENT a
 JOIN dbo.WORK_SCHEDULE ws          ON ws.WorkScheduleID = a.WorkScheduleID
 JOIN dbo.vw_WorkSchedule_Detail wd ON wd.WorkScheduleID = a.WorkScheduleID
@@ -245,8 +246,8 @@ JOIN dbo.INVOICE v                 ON v.InvoiceID = pp.InvoiceID
 JOIN dbo.MEMBER m                  ON m.MemberID = v.MemberID;
 GO
 
--- Khung gio trong: khung gio nam trong ca cua moi lich Scheduled, tru khung da co lich hen chua huy (PT-04).
--- Service loc them theo TrainerID cua goi, han goi va "chua bat dau".
+-- Khung gio trong: khung gio nam trong ca cua moi lich Scheduled cua moi PT dang lam, tru khung da co lich hen
+-- chua huy (PT-04). Hoi vien loc theo chi nhanh, ngay, PT; service loc them han goi va "chua bat dau".
 CREATE OR ALTER VIEW dbo.vw_PT_FreeSlot AS
 SELECT ws.WorkScheduleID, ws.EmployeeID AS TrainerID, ws.WorkDate, wd.BranchID,
        t.TimeSlotID, t.StartTime, t.EndTime,
@@ -286,6 +287,7 @@ CREATE OR ALTER VIEW dbo.vw_PT_Performance AS
 SELECT e.EmployeeID AS TrainerID, e.FullName AS TrainerName,
        SUM(CASE WHEN d.Status = 'Completed' THEN 1 ELSE 0 END) AS CompletedSessions,
        SUM(CASE WHEN d.Status = 'Cancelled' THEN 1 ELSE 0 END) AS CancelledSessions,
+       SUM(CASE WHEN d.Status = 'NoShow'    THEN 1 ELSE 0 END) AS NoShowSessions,
        COUNT(d.Rating)                                         AS RatingCount,
        CAST(AVG(CAST(d.Rating AS DECIMAL(5,2))) AS DECIMAL(3,2)) AS AverageRating
 FROM dbo.EMPLOYEE e
@@ -381,4 +383,79 @@ SELECT r.BranchID, YEAR(r.RevenueDate) AS [Year], MONTH(r.RevenueDate) AS [Month
        SUM(r.TotalRevenue) AS TotalRevenue, SUM(CAST(r.InvoiceCount AS INT)) AS InvoiceCount
 FROM dbo.vw_BranchDailyRevenue r WITH (NOEXPAND)
 GROUP BY r.BranchID, YEAR(r.RevenueDate), MONTH(r.RevenueDate);
+GO
+
+-- -------------------------------------------------------------------------
+-- 12. Yeu cau dat PT: het han khi khung gio da bat dau (REQ-06, dan xuat); yeu cau mo de thong bao (REQ-05)
+-- -------------------------------------------------------------------------
+CREATE OR ALTER VIEW dbo.vw_BookingRequest_Detail AS
+SELECT r.RequestID, r.PurchasedPackageID, v.MemberID, m.FullName AS MemberName,
+       r.RequestedDate, r.TimeSlotID, t.StartTime, t.EndTime,
+       CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) AS StartsAt,
+       r.BranchID, b.BranchName, r.CreatedAt, r.Status,
+       CASE WHEN r.Status = 'Pending'
+             AND CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= GETDATE()
+            THEN 1 ELSE 0 END AS IsExpired
+FROM dbo.BOOKING_REQUEST r
+JOIN dbo.TIME_SLOT t          ON t.TimeSlotID = r.TimeSlotID
+JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = r.PurchasedPackageID
+JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+JOIN dbo.MEMBER m             ON m.MemberID = v.MemberID
+LEFT JOIN dbo.BRANCH b        ON b.BranchID = r.BranchID;
+GO
+
+-- Yeu cau Pending chua het han. Khi 1 khung PT trong lai (huy lich hen, them lich lam) service thong bao cac dong
+-- co cung RequestedDate + TimeSlotID va (BranchID IS NULL OR BranchID = chi nhanh cua khung trong) (REQ-05).
+CREATE OR ALTER VIEW dbo.vw_BookingRequest_Open AS
+SELECT * FROM dbo.vw_BookingRequest_Detail WHERE Status = 'Pending' AND IsExpired = 0;
+GO
+
+-- -------------------------------------------------------------------------
+-- 13. Buoi nhom: chi nhanh (tu phan cong cua Instructor phu SessionDate, GRP-03), so cho da dang ky
+-- -------------------------------------------------------------------------
+CREATE OR ALTER VIEW dbo.vw_GroupSession_Detail AS
+SELECT gs.GroupSessionID, gs.SessionDate, gs.TimeSlotID, t.StartTime, t.EndTime,
+       CAST(gs.SessionDate AS DATETIME) + CAST(t.StartTime AS DATETIME) AS StartsAt,
+       CAST(gs.SessionDate AS DATETIME) + CAST(t.EndTime AS DATETIME)   AS EndsAt,
+       gs.GroupClassID, gc.ClassName, gc.GroupClassCategoryID, gcc.CategoryName,
+       gs.EmployeeID AS InstructorID, e.FullName AS InstructorName,
+       ba.BranchID, b.BranchName,
+       gs.Capacity, ISNULL(r.RegisteredCount, 0) AS RegisteredCount,
+       gs.Capacity - ISNULL(r.RegisteredCount, 0) AS FreePlaces,
+       gs.Status
+FROM dbo.GROUP_SESSION gs
+JOIN dbo.TIME_SLOT t              ON t.TimeSlotID = gs.TimeSlotID
+JOIN dbo.GROUP_CLASS gc           ON gc.GroupClassID = gs.GroupClassID
+JOIN dbo.GROUP_CLASS_CATEGORY gcc ON gcc.GroupClassCategoryID = gc.GroupClassCategoryID
+JOIN dbo.EMPLOYEE e               ON e.EmployeeID = gs.EmployeeID
+OUTER APPLY (
+    SELECT TOP (1) a.BranchID FROM dbo.BRANCH_ASSIGNMENT a
+    WHERE a.EmployeeID = gs.EmployeeID AND a.StartDate <= gs.SessionDate
+      AND (a.EndDate IS NULL OR gs.SessionDate < a.EndDate)
+) ba
+LEFT JOIN dbo.BRANCH b ON b.BranchID = ba.BranchID
+OUTER APPLY (
+    SELECT COUNT(*) AS RegisteredCount FROM dbo.GROUP_PARTICIPATION gp
+    WHERE gp.GroupSessionID = gs.GroupSessionID AND gp.Status = 'Registered'
+) r;
+GO
+
+CREATE OR ALTER VIEW dbo.vw_GroupParticipation_Detail AS
+SELECT gp.GroupSessionID, gp.PurchasedPackageID, v.MemberID, m.FullName AS MemberName, gp.Status,
+       d.SessionDate, d.TimeSlotID, d.StartsAt, d.ClassName, d.InstructorID, d.InstructorName, d.BranchID,
+       d.Status AS SessionStatus
+FROM dbo.GROUP_PARTICIPATION gp
+JOIN dbo.vw_GroupSession_Detail d ON d.GroupSessionID = gp.GroupSessionID
+JOIN dbo.PURCHASED_PACKAGE pp     ON pp.PurchasedPackageID = gp.PurchasedPackageID
+JOIN dbo.INVOICE v                ON v.InvoiceID = pp.InvoiceID
+JOIN dbo.MEMBER m                 ON m.MemberID = v.MemberID;
+GO
+
+-- -------------------------------------------------------------------------
+-- 14. Chi so co the: [BMI] = Weight / (Height / 100)^2, khong luu (BOD-04)
+-- -------------------------------------------------------------------------
+CREATE OR ALTER VIEW dbo.vw_BodyMeasurement AS
+SELECT bm.MemberID, bm.MeasureDate, bm.Weight, bm.Height, bm.WaistSize, bm.BodyFatPercent, bm.MuscleMass,
+       CAST(bm.Weight / POWER(bm.Height / 100.0, 2) AS DECIMAL(5,2)) AS BMI
+FROM dbo.BODY_MEASUREMENT bm;
 GO

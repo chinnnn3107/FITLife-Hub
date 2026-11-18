@@ -1,17 +1,29 @@
 'use strict';
-// Narrow read adapters for POS until Membership / Branch / PT modules are integrated.
-const {Router}=require('express');
-const repo=require('./lookup.repository');
-const {ok}=require('../../shared/response');
-const {authenticate,allow}=require('../../middleware/authenticate');
-const {validate}=require('../../middleware/validate');
-const s=require('../../shared/salesSchemas');
-const router=Router();
-// GET /branches (public list) belongs to the branch module of S3-18.
-router.get('/members',authenticate,allow('RECEPTIONIST','BRANCH_MANAGER','ADMIN'),validate({query:s.z.object({...s.page,phone:s.z.string().max(15).optional(),memberId:s.id.optional(),q:s.z.string().max(100).optional()})}),async(req,res)=>{
-  const q=req.validatedQuery;
-  const r=await repo.members(q);
-  ok(res,r.data,{page:q.page,pageSize:q.pageSize,totalItems:r.total,totalPages:Math.ceil(r.total/q.pageSize)});
+// GET /members: member search of the desk (API Contract v1.2, Table 15).
+// A PT package has no assigned PT (PKG-07), so the checkout needs no list of trainers.
+const { Router } = require('express');
+const lookupRepository = require('./lookup.repository');
+const { ok } = require('../../shared/response');
+const { authenticate, allow } = require('../../middleware/authenticate');
+const { validate } = require('../../middleware/validate');
+const { pageMeta } = require('../../shared/salesUtils');
+const schemas = require('../../shared/salesSchemas');
+
+const router = Router();
+
+const memberQuery = schemas.z.object({
+  ...schemas.page,
+  phone: schemas.z.string().max(15).optional(),
+  memberId: schemas.id.optional(),
+  q: schemas.z.string().max(100).optional(),
 });
-router.get('/trainers',authenticate,allow('RECEPTIONIST','BRANCH_MANAGER','ADMIN'),async(_req,res)=>ok(res,await repo.trainers()));
-module.exports=router;
+
+async function findMembers(req, res) {
+  const filters = req.validatedQuery;
+  const result = await lookupRepository.members(filters);
+  ok(res, result.data, pageMeta(filters.page, filters.pageSize, result.total));
+}
+
+router.get('/members', authenticate, allow('RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'), validate({ query: memberQuery }), findMembers);
+
+module.exports = router;

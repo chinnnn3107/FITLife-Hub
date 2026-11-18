@@ -1,27 +1,117 @@
-import {start,api,el,replaceChildren,text,input,select,field,section,button,table,branchSelector,all,showError,action} from './ui.js';
-const ctx=start('inventory',['ADMIN','BRANCH_MANAGER','RECEPTIONIST']);
-if(ctx) {
-  const toolbar=el('div',{class:'retail-toolbar'}),list=el('div',{}),editor=el('div',{}),search=input('q'),low=input('belowMinimum','checkbox');
-  const refresh=button('refresh',()=>action(refresh,load));let branch;
-  ctx.root.append(toolbar,list,editor);
-  async function load() {
-    const data=await all(`/branches/${branch.value}/inventory`,{q:search.value,belowMinimum:low.checked});
-    replaceChildren(list,table([['name',r=>[r.productName,r.size,r.flavour,r.colour].filter(Boolean).join(' · ')],['quantity',r=>r.quantityOnHand],['minimum',r=>r.minimumQuantity],['lowStock',r=>el('span',{class:r.isBelowMinimum?'retail-low':''},r.isBelowMinimum?'●':'')],
-      ...(['BRANCH_MANAGER','ADMIN'].includes(ctx.user.role)?[['restock',r=>button('restock',()=>edit(r,true))],['correctStock',r=>button('correctStock',()=>edit(r,false))]]:[])],data));
+// Branch stock (UC 2.30). Everybody sees the stock; the Branch Manager and the Admin restock or correct it.
+import { start, api, el, replaceChildren, text, input, select, field, section, button, table, branchSelector, all, showError, action, variantName } from './ui.js';
+
+const page = start('inventory', ['ADMIN', 'BRANCH_MANAGER', 'RECEPTIONIST']);
+if (page) {
+  setUpInventoryPage(page);
+}
+
+function setUpInventoryPage(page) {
+  const canChangeStock = page.user.role === 'BRANCH_MANAGER' || page.user.role === 'ADMIN';
+  const toolbar = el('div', { class: 'retail-toolbar' });
+  const list = el('div', {});
+  const editor = el('div', {});
+  const search = input('q');
+  const onlyLow = input('belowMinimum', 'checkbox');
+  const refresh = button('refresh', function () {
+    action(refresh, loadStock);
+  });
+  let branchSelect;
+
+  page.root.append(toolbar, list, editor);
+
+  async function loadStock() {
+    const rows = await all('/branches/' + branchSelect.value + '/inventory', { q: search.value, belowMinimum: onlyLow.checked });
+
+    const columns = [
+      ['name', function (row) { return variantName(row.productName, row); }],
+      ['quantity', function (row) { return row.quantityOnHand; }],
+      ['minimum', function (row) { return row.minimumQuantity; }],
+      ['lowStock', function (row) {
+        return el('span', { class: row.isBelowMinimum ? 'retail-low' : '' }, row.isBelowMinimum ? '●' : '');
+      }],
+    ];
+    if (canChangeStock) {
+      columns.push(['restock', function (row) {
+        return button('restock', function () { showStockForm(row, true); });
+      }]);
+      columns.push(['correctStock', function (row) {
+        return button('correctStock', function () { showStockForm(row, false); });
+      }]);
+    }
+    replaceChildren(list, table(columns, rows));
   }
-  async function edit(row,restock) {
+
+  // restock = true: add goods; restock = false: set the counted quantity.
+  // row = null: restock a variant that the branch does not have yet (choose it from the list).
+  async function showStockForm(row, restock) {
     try {
-      let variant;
-      if(!row){const products=await all('/products');variant=select('variantId',products.flatMap(p=>p.variants.map(v=>[v.variantId,[p.productName,v.size,v.flavour,v.colour].filter(Boolean).join(' · ')])));}
-      const qty=input('quantity','number',{min:restock?1:0,max:2147483647,step:1,required:true,value:restock?1:row?.quantityOnHand??0}),minimum=input('minimumQuantity','number',{min:0,max:2147483647,step:1,value:row?.minimumQuantity??0,required:true});
-      const form=el('form',{},variant?field('choose',variant):el('p',{},row.productName),field('quantity',qty),field('minimum',minimum));
-      const save=el('button',{type:'submit',class:'btn btn--primary'},text('save'));form.append(save);
-      form.addEventListener('submit',e=>{e.preventDefault();action(save,async()=>{
-        const id=row?.variantId||Number(variant.value),url=`/branches/${branch.value}/inventory/${id}`;
-        await (restock?api.post(url+'/restock',{body:{quantity:Number(qty.value),minimumQuantity:Number(minimum.value)}}):api.put(url,{body:{quantityOnHand:Number(qty.value),minimumQuantity:Number(minimum.value)}}));
-        replaceChildren(editor);await load();
-      });});replaceChildren(editor,section(restock?'restock':'correctStock',form));
-    }catch(e){showError(e);}
+      let variantSelect = null;
+      if (!row) {
+        const products = await all('/products');
+        const options = [];
+        for (const product of products) {
+          for (const variant of product.variants) {
+            options.push([variant.variantId, variantName(product.productName, variant)]);
+          }
+        }
+        variantSelect = select('variantId', options);
+      }
+
+      let startQuantity = 1;
+      if (!restock) {
+        startQuantity = row ? row.quantityOnHand : 0;
+      }
+      const quantityInput = input('quantity', 'number', { min: restock ? 1 : 0, max: 2147483647, step: 1, required: true, value: startQuantity });
+      const minimumInput = input('minimumQuantity', 'number', { min: 0, max: 2147483647, step: 1, required: true, value: row ? row.minimumQuantity : 0 });
+
+      const form = el('form', {});
+      if (variantSelect) {
+        form.append(field('choose', variantSelect));
+      } else {
+        form.append(el('p', {}, row.productName));
+      }
+      form.append(field('quantity', quantityInput), field('minimum', minimumInput));
+      const save = el('button', { type: 'submit', class: 'btn btn--primary' }, text('save'));
+      form.append(save);
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        action(save, async function () {
+          const variantId = row ? row.variantId : Number(variantSelect.value);
+          const url = '/branches/' + branchSelect.value + '/inventory/' + variantId;
+          if (restock) {
+            await api.post(url + '/restock', { body: { quantity: Number(quantityInput.value), minimumQuantity: Number(minimumInput.value) } });
+          } else {
+            await api.put(url, { body: { quantityOnHand: Number(quantityInput.value), minimumQuantity: Number(minimumInput.value) } });
+          }
+          replaceChildren(editor);
+          await loadStock();
+        });
+      });
+
+      replaceChildren(editor, section(restock ? 'restock' : 'correctStock', form));
+    } catch (err) {
+      showError(err);
+    }
   }
-  (async()=>{try{branch=await branchSelector(ctx.user);toolbar.append(field('branch',branch),field('search',search),field('onlyLow',low),refresh);if(['BRANCH_MANAGER','ADMIN'].includes(ctx.user.role))toolbar.append(button('restock',()=>edit(null,true)));branch.addEventListener('change',()=>{replaceChildren(editor);action(refresh,load);});await load();}catch(e){showError(e);}})();
+
+  async function init() {
+    try {
+      branchSelect = await branchSelector(page.user);
+      toolbar.append(field('branch', branchSelect), field('search', search), field('onlyLow', onlyLow), refresh);
+      if (canChangeStock) {
+        toolbar.append(button('restock', function () { showStockForm(null, true); }));
+      }
+      branchSelect.addEventListener('change', function () {
+        replaceChildren(editor);
+        action(refresh, loadStock);
+      });
+      await loadStock();
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  init();
 }

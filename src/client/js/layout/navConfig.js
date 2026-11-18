@@ -46,7 +46,7 @@ export const NAV = {
     { id: 'invoices', href: 'pages/staff/invoices.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.32
     { id: 'inventory', href: 'pages/staff/inventory.html', icon: 'box', roles: [RECEPTIONIST] }, // UC 2.30, read only
     { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
-    // PT sessions: PT (own: cancel, complete - UC 2.12, 2.17) and Receptionist (branch: no-show - UC 2.13, 2.15)
+    // PT sessions: PT (own: cancel, complete - UC 2.12, 2.17) and Receptionist (branch: absence - UC 2.13, 2.15)
     { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PT, RECEPTIONIST] },
     // Everyone on staff
     { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock' },                              // UC 2.17
