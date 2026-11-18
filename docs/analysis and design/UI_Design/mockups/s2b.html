@@ -1,9 +1,9 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><script src="icons.js"></script>
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><script src="icons.js"></script><script src="staffside.js"></script>
 <style>
 .wrap{width:1440px;background:var(--color-bg);padding-bottom:8px}
 .cbar{height:64px;background:var(--color-text);color:var(--color-text-inverse);display:flex;align-items:center;gap:24px;padding:0 32px}
 .cbar .mono{color:var(--color-text-subtle)}
-.lay{display:grid;grid-template-columns:1fr 340px;gap:var(--space-6);padding:var(--space-6) var(--space-8)}
+.lay{display:grid;grid-template-columns:1fr 340px;gap:var(--space-6);margin-top:var(--space-6)}
 .scan{background:var(--color-surface);border:2px solid var(--color-primary);border-radius:var(--radius-xl);padding:var(--space-5) var(--space-6);display:flex;align-items:center;gap:var(--space-5);box-shadow:0 0 0 6px var(--color-primary-soft)}
 .scan .ico{width:32px;height:32px;color:var(--color-primary)}
 .verify{display:grid;grid-template-columns:240px 1fr;gap:var(--space-6);margin-top:var(--space-6)}
@@ -14,7 +14,7 @@
 .cam{height:360px;border-radius:var(--radius-md);background:#1c2b33;color:#cfe3ea;display:grid;place-items:center;text-align:center;position:relative;border:2px dashed var(--color-warning-border)}
 .cam .ico{width:44px;height:44px}
 </style></head><body>
-<div class="wrap" id="w" style="position:relative"></div>
+<div class="frame" id="w"></div>
 <script>
 const st = STATE; // default | expired | disabled | inside | noopen
 const inside = st==='inside', expired = st==='expired', disabled = st==='disabled', noopen = st==='noopen';
@@ -36,8 +36,8 @@ const action = expired ? `<div class="alert a-err" style="margin-top:18px">${I('
    <div class="row" style="margin-top:18px"><button class="btn btn-dark btn-lg" style="flex:1">${I('logout')}Check out now <span class="kbd" style="background:transparent;color:#fff">Enter</span></button><button class="btn btn-outline btn-lg">Cancel <span class="kbd">Esc</span></button></div>`
  : `<div class="row" style="margin-top:18px"><button class="btn btn-primary btn-lg" style="flex:1">${I('ok')}Record check-in <span class="kbd" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Enter</span></button><button class="btn btn-outline btn-lg">Cancel <span class="kbd">Esc</span></button></div>`;
 document.getElementById('w').innerHTML = `
-<div class="cbar"><div class="logo" style="color:#fff">FIT<span>LIFE</span></div><span class="mono">Counter mode · Check-in</span>
- <div class="row" style="margin-left:auto;gap:28px;font-size:14px"><span>Thảo Điền · open until 22:00</span><span><b style="font-size:18px">43</b> / 80 in gym</span><span>Lê Thu Hà</span><button class="btn btn-outline" style="height:36px;background:transparent;color:#fff;border-color:#3B4A52">Exit counter mode</button></div></div>
+${staffSide('Check-in')}<main class="main">
+<div class="row between"><div><div class="mono">Front desk · Thảo Điền · Thu 12/11/2026 · 10:15</div><h1 style="margin-top:6px">Check-in / Check-out</h1><div class="sm muted" style="margin-top:4px">Scan a QR code or type a phone number to check the package and record entry and exit times.</div></div><div class="row"><span class="badge">UC 2.20</span><span class="badge b-info"><b>43</b> / 80 in gym</span></div></div>
 <div class="lay">
  <div>
   <div class="scan">${I('qr')}<div style="flex:1"><div style="font-weight:800;font-size:18px">Scan QR or type phone number</div><div class="sm muted">The QR code carries the member ID · last read: <b>${id}</b></div></div><button class="btn btn-outline" style="height:40px">${I('logout')}Record exit</button><div class="input" style="width:180px">${I('search')}<span>090…</span></div></div>
@@ -65,5 +65,5 @@ document.getElementById('w').innerHTML = `
   </div>
   <div class="tile" style="margin-top:14px"><div class="mono">Shortcuts</div><div class="sm" style="margin-top:6px"><span class="kbd">Enter</span> confirm · <span class="kbd">Esc</span> cancel · <span class="kbd">F2</span> focus scan</div></div>
  </div>
-</div>`;
+</div></main>`;
 </script></body></html>
