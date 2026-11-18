@@ -1,5 +1,5 @@
-'use strict';
-const { AppError, msg } = require('./errors');
+"use strict";
+const { AppError, msg } = require("./errors");
 
 /**
  * Maps SQL Server errors to AppError. The API never sends SQL text to the client (API Contract),
@@ -22,32 +22,86 @@ function mapDbError(err) {
 
 function toAppError(num) {
   const business = {
-    50064: [409, 'INSUFFICIENT_STOCK', 'Không đủ hàng tại chi nhánh.', 'Insufficient branch stock.'],
-    50063: [409, 'ITEM_NOT_FOR_SALE', 'Sản phẩm hoặc giá đã thay đổi.', 'The variant or its price changed.'],
-    50102: [409, 'ITEM_NOT_FOR_SALE', 'Mặt hàng không được bán.', 'The item is not on sale.'],
-    50101: [422, 'MEMBER_REQUIRED', 'Gói tập cần hội viên.', 'A package requires a member.'],
-    50103: [422, 'DISCOUNT_EXCEEDS_SUBTOTAL', 'Giảm giá không hợp lệ.', 'Invalid invoice discount.'],
-    50053: [409, 'TRAINER_NOT_ELIGIBLE', 'PT không hợp lệ.', 'The trainer is not eligible.'],
-    50061: [403, 'FORBIDDEN', 'Phân công lễ tân không hợp lệ.', 'The receptionist assignment is not valid.'],
-    50080: [409, 'BUSINESS_RULE_VIOLATION', 'Không thể đổi cấu trúc gói đã bán.', 'A sold package cannot change its structure.'],
+    50064: [
+      409,
+      "INSUFFICIENT_STOCK",
+      "Không đủ hàng tại chi nhánh.",
+      "Insufficient branch stock.",
+    ],
+    50063: [
+      409,
+      "ITEM_NOT_FOR_SALE",
+      "Sản phẩm hoặc giá đã thay đổi.",
+      "The variant or its price changed.",
+    ],
+    50102: [
+      409,
+      "ITEM_NOT_FOR_SALE",
+      "Mặt hàng không được bán.",
+      "The item is not on sale.",
+    ],
+    50101: [
+      422,
+      "MEMBER_REQUIRED",
+      "Gói tập cần hội viên.",
+      "A package requires a member.",
+    ],
+    50103: [
+      422,
+      "DISCOUNT_EXCEEDS_SUBTOTAL",
+      "Giảm giá không hợp lệ.",
+      "Invalid invoice discount.",
+    ],
+    50061: [
+      403,
+      "FORBIDDEN",
+      "Phân công lễ tân không hợp lệ.",
+      "The receptionist assignment is not valid.",
+    ],
+    50080: [
+      409,
+      "BUSINESS_RULE_VIOLATION",
+      "Không thể đổi cấu trúc gói đã bán.",
+      "A sold package cannot change its structure.",
+    ],
   };
+
   if (business[num]) {
     const [status, code, vi, en] = business[num];
     return new AppError(status, code, msg(vi, en));
   }
-  if (num === 2627 || num === 2601) {
-    return new AppError(409, 'DUPLICATE_VALUE', msg('Giá trị đã được sử dụng.', 'The value is already used.'));
-  }
-  if (num === 1205) {
-    return new AppError(503, 'SERVICE_UNAVAILABLE', msg('Hệ thống đang bận, vui lòng thử lại.', 'The service is busy, please retry.'));
-  }
-  if (num === 547 || (num >= 50000 && num < 60000)) {
-    return new AppError(409, 'BUSINESS_RULE_VIOLATION', msg('Thao tác vi phạm quy tắc nghiệp vụ.', 'The request breaks a business rule.'));
-  }
+
+  if (num === 2627 || num === 2601)
+    return new AppError(
+      409,
+      "DUPLICATE_VALUE",
+      msg("Giá trị đã được sử dụng.", "The value is already used."),
+    );
+
+  if (num === 1205)
+    return new AppError(
+      503,
+      "SERVICE_UNAVAILABLE",
+      msg(
+        "Hệ thống đang bận, vui lòng thử lại.",
+        "The service is busy, please retry.",
+      ),
+    );
+
+  if (num === 547 || (num >= 50000 && num < 60000))
+    return new AppError(
+      409,
+      "BUSINESS_RULE_VIOLATION",
+      msg(
+        "Thao tác vi phạm quy tắc nghiệp vụ.",
+        "The request breaks a business rule.",
+      ),
+    );
   return null;
 }
 
 // query() already turns 1205 into an AppError(503) that keeps dbNumber, so check both.
-const isDeadlock = (err) => !!err && (err.number === 1205 || err.dbNumber === 1205);
+const isDeadlock = (err) =>
+  !!err && (err.number === 1205 || err.dbNumber === 1205);
 
 module.exports = { mapDbError, isDeadlock };

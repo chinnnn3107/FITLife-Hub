@@ -1,29 +1,52 @@
-'use strict';
-/**
- * Date formats of the API Contract (Table 4). The pool uses useUTC = false and the process runs in
- * Asia/Ho_Chi_Minh, so DATE / TIME / DATETIME values arrive as local JS Dates.
- *   toIsoDate -> 'yyyy-MM-dd'   toTime -> 'HH:mm'   toIsoDateTime -> 'yyyy-MM-ddTHH:mm:ss+07:00'
- */
-const pad = (n) => String(n).padStart(2, '0');
+"use strict";
+// Date formats of the API Contract (Table 4). The database driver returns DATE, TIME and DATETIME values
+// as local JavaScript Dates (the server runs in Asia/Ho_Chi_Minh).
+//   toIsoDate     -> "yyyy-MM-dd"
+//   toTime        -> "HH:mm"
+//   toIsoDateTime -> "yyyy-MM-ddTHH:mm:ss+07:00"
 
-function toIsoDate(d) {
-  if (d == null) return null;
-  const x = d instanceof Date ? d : new Date(d);
-  return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+function pad(number) {
+  return String(number).padStart(2, "0");
 }
 
-function toTime(d) {
-  if (d == null) return null;
-  if (typeof d === 'string') return d.slice(0, 5);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function toIsoDate(value) {
+  if (value === null || value === undefined) return null;
+
+  const date = value instanceof Date ? value : new Date(value);
+  return (
+    date.getFullYear() +
+    "-" +
+    pad(date.getMonth() + 1) +
+    "-" +
+    pad(date.getDate())
+  );
 }
 
-function toIsoDateTime(d) {
-  if (d == null) return null;
-  return `${toIsoDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}+07:00`;
+function toTime(value) {
+  if (value === null || value === undefined) return null;
+
+  if (typeof value === "string") return value.slice(0, 5); // "18:00:00" -> "18:00"
+
+  return pad(value.getHours()) + ":" + pad(value.getMinutes());
 }
 
-/** 'yyyy-MM-dd' for today in the server time zone. */
-const today = () => toIsoDate(new Date());
+function toIsoDateTime(value) {
+  if (value === null || value === undefined) return null;
+  return (
+    toIsoDate(value) +
+    "T" +
+    pad(value.getHours()) +
+    ":" +
+    pad(value.getMinutes()) +
+    ":" +
+    pad(value.getSeconds()) +
+    "+07:00"
+  );
+}
+
+// Today in the server time zone, "yyyy-MM-dd".
+function today() {
+  return toIsoDate(new Date());
+}
 
 module.exports = { toIsoDate, toTime, toIsoDateTime, today };
