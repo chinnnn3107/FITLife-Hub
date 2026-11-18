@@ -1,66 +1,222 @@
+// Helpers shared by the retail pages (products, packages, inventory, checkout, invoices, reports).
 import { mountShell } from '../../layout/shell.js';
 import { api } from '../../api/apiClient.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { t } from '../../i18n/index.js';
 import { formatCurrency } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
+
+// The pages import everything from this file.
 export { api, el, replaceChildren, formatCurrency, showError };
-export const text = (key) => t('retail.' + key);
-export const localDay = () => new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit' }).format(new Date());
-export function start(active,roles) {
-  const portal=location.pathname.includes('/public/')?'public':location.pathname.includes('/management/')?'management':'staff';
-  const ctx=mountShell({portal,active});
-  const root=document.getElementById('retail');
-  document.title=text(active)+' · FITLife';
-  root.append(el('header',{class:'page__header'},el('h1',{class:'page__title u-display'},text(active))));
-  if(portal!=='public' && (!ctx||!roles.includes(ctx.user.role)||ctx.session.mock)) {
-    root.append(el('p',{role:'alert'},text(ctx?.session.mock?'realLogin':'accessDenied')));
-    return null;
+
+// The translated text of a retail key, for example text('save').
+export function text(key) {
+  return t('retail.' + key);
+}
+
+// Today in Vietnam, "yyyy-MM-dd".
+export function localDay() {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  return formatter.format(new Date());
+}
+
+// Builds the page: menu, title, and a check that the user has one of the roles.
+// Returns { root, portal, user, session, ... } or null when the user may not open the page.
+export function start(active, roles) {
+  let portal = 'staff';
+  if (location.pathname.includes('/public/')) {
+    portal = 'public';
+  } else if (location.pathname.includes('/management/')) {
+    portal = 'management';
   }
-  return {root,portal,...ctx};
+
+  const shell = mountShell({ portal: portal, active: active });
+  const root = document.getElementById('retail');
+  document.title = text(active) + ' · FITLife';
+  root.append(el('header', { class: 'page__header' }, el('h1', { class: 'page__title u-display' }, text(active))));
+
+  if (portal !== 'public') {
+    const isMockSession = Boolean(shell && shell.session.mock);
+    const hasRole = Boolean(shell && roles.includes(shell.user.role));
+    if (!hasRole || isMockSession) {
+      root.append(el('p', { role: 'alert' }, text(isMockSession ? 'realLogin' : 'accessDenied')));
+      return null;
+    }
+  }
+
+  return { ...shell, root: root, portal: portal };
 }
-export const button=(key,onClick,primary=false)=>el('button',{type:'button',class:'btn '+(primary?'btn--primary':'btn--outline'),onClick},text(key));
-export const input=(name,type='text',attrs={})=>el('input',{class:'input',name,type,...attrs});
-export function select(name,options,attrs={}) {
-  return el('select',{class:'input',name,...attrs},options.map(([value,label])=>el('option',{value},label)));
+
+// A button with a translated label.
+export function button(key, onClick, primary) {
+  const style = primary ? 'btn--primary' : 'btn--outline';
+  return el('button', { type: 'button', class: 'btn ' + style, onClick: onClick }, text(key));
 }
-export const field=(key,control)=>el('label',{class:'retail-field'},el('span',{},text(key)),control);
-export const section=(key,...children)=>el('section',{class:'card retail-section'},el('h2',{class:'card__title'},text(key)),...children);
-export function table(columns,data) {
-  return el('div',{class:'table-wrap'},el('table',{class:'table'},el('thead',{},el('tr',{},columns.map(([key])=>el('th',{},text(key))))),
-    el('tbody',{},data.length?data.map(row=>el('tr',{},columns.map(([,render])=>el('td',{},render(row))))):el('tr',{},el('td',{colspan:columns.length},text('noData'))))));
+
+// An <input>. attrs are more attributes, for example { min: 1 }.
+export function input(name, type, attrs) {
+  return el('input', { class: 'input', name: name, type: type || 'text', ...attrs });
 }
-export function notice(node,key) {replaceChildren(node,el('p',{role:'status'},text(key)));}
-export async function action(btn,work) {
-  btn.disabled=true;
-  try {return await work();} catch(err) {showError(err);return null;} finally {btn.disabled=false;}
+
+// A <select>. options: [[value, label], ...]
+export function select(name, options, attrs) {
+  const optionElements = options.map(function (option) {
+    return el('option', { value: option[0] }, option[1]);
+  });
+  return el('select', { class: 'input', name: name, ...attrs }, optionElements);
 }
-export async function all(path,query={}) {
-  const first=await api.get(path,{query:{...query,page:1,pageSize:100},raw:true});
-  const data=[...first.data];
-  for(let page=2;page<=(first.meta?.totalPages||1);page++)data.push(...await api.get(path,{query:{...query,page,pageSize:100}}));
-  return data;
+
+// A label with a control inside.
+export function field(key, control) {
+  return el('label', { class: 'retail-field' }, el('span', {}, text(key)), control);
 }
-export async function branchSelector(user,{allowAll=false}={}) {
-  const branches=await api.get('/branches',{auth:false});
-  const own=user&&user.role!=='ADMIN';
-  return select('branchId',[
-    ...(allowAll&&!own?[['',text('allBranches')]]:[]),
-    ...branches.filter(b=>!own||b.branchId===user.branchId).map(b=>[b.branchId,b.branchName])
-  ],own?{disabled:true}:{});
+
+// A card with a title and some content.
+export function section(key, ...children) {
+  return el('section', { class: 'card retail-section' }, el('h2', { class: 'card__title' }, text(key)), ...children);
 }
+
+// A table. columns: [[headerKey, function (row) { return cell content }], ...]
+export function table(columns, rows) {
+  const headerCells = columns.map(function (column) {
+    return el('th', {}, text(column[0]));
+  });
+
+  let bodyRows;
+  if (rows.length === 0) {
+    bodyRows = el('tr', {}, el('td', { colspan: columns.length }, text('noData')));
+  } else {
+    bodyRows = rows.map(function (row) {
+      const cells = columns.map(function (column) {
+        const render = column[1];
+        return el('td', {}, render(row));
+      });
+      return el('tr', {}, cells);
+    });
+  }
+
+  return el('div', { class: 'table-wrap' },
+    el('table', { class: 'table' },
+      el('thead', {}, el('tr', {}, headerCells)),
+      el('tbody', {}, bodyRows)));
+}
+
+// Shows a short status message inside a node.
+export function notice(node, key) {
+  replaceChildren(node, el('p', { role: 'status' }, text(key)));
+}
+
+// Runs work() while the button is disabled, so it cannot be clicked twice. Errors are shown on the screen.
+export async function action(btn, work) {
+  btn.disabled = true;
+  try {
+    return await work();
+  } catch (err) {
+    showError(err);
+    return null;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Reads every page of a paged list and returns all the items.
+export async function all(path, query) {
+  const first = await api.get(path, { query: { ...query, page: 1, pageSize: 100 }, raw: true });
+  const items = first.data.slice();
+  let totalPages = 1;
+  if (first.meta && first.meta.totalPages) {
+    totalPages = first.meta.totalPages;
+  }
+  for (let page = 2; page <= totalPages; page++) {
+    const more = await api.get(path, { query: { ...query, page: page, pageSize: 100 } });
+    items.push(...more);
+  }
+  return items;
+}
+
+// A branch <select>. Staff see only their own branch; the Admin sees all (and "All branches" when allowAll).
+export async function branchSelector(user, options) {
+  const allowAll = Boolean(options && options.allowAll);
+  const branches = await api.get('/branches', { auth: false });
+  const onlyOwnBranch = Boolean(user) && user.role !== 'ADMIN';
+
+  const choices = [];
+  if (allowAll && !onlyOwnBranch) {
+    choices.push(['', text('allBranches')]);
+  }
+  for (const branch of branches) {
+    if (!onlyOwnBranch || branch.branchId === user.branchId) {
+      choices.push([branch.branchId, branch.branchName]);
+    }
+  }
+  return select('branchId', choices, onlyOwnBranch ? { disabled: true } : {});
+}
+
+// The totals of a draft or an invoice.
 export function totals(data) {
-  return el('dl',{class:'retail-totals'},['subtotal','tierDiscountPercent','tierDiscountAmount','discountAmount','totalAmount','pointsToEarn'].map(key=>[
-    el('dt',{},text(key)),el('dd',{},key.endsWith('Percent')?data[key]+'%':key==='pointsToEarn'?data[key]:formatCurrency(data[key]))
-  ]));
+  const keys = ['subtotal', 'tierDiscountPercent', 'tierDiscountAmount', 'discountAmount', 'totalAmount', 'pointsToEarn'];
+  const items = [];
+  for (const key of keys) {
+    let value;
+    if (key === 'tierDiscountPercent') {
+      value = data[key] + '%';
+    } else if (key === 'pointsToEarn') {
+      value = data[key];
+    } else {
+      value = formatCurrency(data[key]);
+    }
+    items.push(el('dt', {}, text(key)));
+    items.push(el('dd', {}, value));
+  }
+  return el('dl', { class: 'retail-totals' }, items);
 }
+
+// The name of a variant: "Whey Protein · 2 kg · Chocolate"
+export function variantName(productName, variant) {
+  const parts = [productName, variant.size, variant.flavour, variant.colour];
+  return parts.filter(Boolean).join(' · ');
+}
+
+// Shows an invoice: its lines, totals, the member's tier after the purchase.
 export function invoiceView(result) {
-  const i=result.invoice;
-  return section('details',el('p',{},text('invoiceId')+': '+i.invoiceId),el('p',{},text('issuedAt')+': '+new Date(i.issuedAt).toLocaleString()),
-    table([['name',r=>r.name],['quantity',r=>r.quantity],['price',r=>formatCurrency(r.price)]],[
-      ...result.productLines.map(l=>({name:[l.productName,l.size,l.flavour,l.colour].filter(Boolean).join(' · '),quantity:l.quantity,price:l.unitPrice})),
-      ...result.purchasedPackages.map(p=>({name:p.packageName,quantity:1,price:p.pricePaid}))
-    ]),totals({...i,pointsToEarn:i.pointsEarned}),
-    result.memberTierAfter?el('p',{},text('memberTierAfter')+': '+(result.memberTierAfter.tierName||result.memberTierAfter.tierId)):null,
-    result.newMember?el('p',{},text('passwordRecovery')):null);
+  const invoice = result.invoice;
+
+  const lines = [];
+  for (const line of result.productLines) {
+    const name = variantName(line.productName, line);
+    lines.push({ name: name, quantity: line.quantity, price: line.unitPrice });
+  }
+  for (const pkg of result.purchasedPackages) {
+    lines.push({ name: pkg.packageName, quantity: 1, price: pkg.pricePaid });
+  }
+
+  const linesTable = table([
+    ['name', function (row) { return row.name; }],
+    ['quantity', function (row) { return row.quantity; }],
+    ['price', function (row) { return formatCurrency(row.price); }],
+  ], lines);
+
+  let tierLine = null;
+  if (result.memberTierAfter) {
+    const tierName = result.memberTierAfter.tierName || result.memberTierAfter.tierId;
+    tierLine = el('p', {}, text('memberTierAfter') + ': ' + tierName);
+  }
+
+  let newMemberLine = null;
+  if (result.newMember) {
+    newMemberLine = el('p', {}, text('passwordRecovery'));
+  }
+
+  return section('details',
+    el('p', {}, text('invoiceId') + ': ' + invoice.invoiceId),
+    el('p', {}, text('issuedAt') + ': ' + new Date(invoice.issuedAt).toLocaleString()),
+    linesTable,
+    totals({ ...invoice, pointsToEarn: invoice.pointsEarned }),
+    tierLine,
+    newMemberLine);
 }

@@ -1,17 +1,81 @@
-import {start,api,el,replaceChildren,text,input,field,section,button,table,branchSelector,formatCurrency,invoiceView,showError,action,localDay} from './ui.js';
-const ctx=start('invoices',['ADMIN','BRANCH_MANAGER','RECEPTIONIST']);
-if(ctx) {
-  const toolbar=el('div',{class:'retail-toolbar'}),list=el('div',{}),revenue=el('div',{}),detail=el('div',{}),paging=el('div',{class:'retail-toolbar'});
-  const date=input('date','date',{value:localDay(),...(ctx.user.role==='RECEPTIONIST'?{disabled:true}:{})});
-  const refresh=button('refresh',()=>{page=1;action(refresh,load);});let branch,page=1;
-  ctx.root.append(toolbar,revenue,list,paging,detail);
-  async function load() {
-    const q={branchId:branch.value,date:date.value,page,pageSize:20};
-    const [result,totals]=await Promise.all([api.get('/invoices',{query:q,raw:true}),api.get(`/branches/${branch.value}/daily-revenue`,{query:{date:date.value}})]);
-    replaceChildren(revenue,section('totalRevenue',el('strong',{},formatCurrency(totals.totalRevenue)),el('p',{},text('invoiceCount')+': '+totals.invoiceCount)));
-    replaceChildren(list,table([['invoiceId',i=>i.invoiceId],['issuedAt',i=>new Date(i.issuedAt).toLocaleString()],['customer',i=>i.memberName||text('walkIn')],['paymentMethod',i=>text({Cash:'CASH',VNPay:'VNPAY',Card:'CARD'}[i.paymentMethod]||i.paymentMethod)],['totalAmount',i=>formatCurrency(i.totalAmount)],['view',i=>button('view',async()=>{try{replaceChildren(detail,invoiceView(await api.get('/invoices/'+i.invoiceId)));}catch(e){showError(e);}})]],result.data));
-    const back=button('back',()=>{page--;action(back,load);}),next=button('next',()=>{page++;action(next,load);});back.disabled=page<=1;next.disabled=page>=result.meta.totalPages;
-    replaceChildren(paging,back,el('span',{},text('page')+': '+page),next);
+// Invoices and daily revenue of a branch (UC 2.32). A Receptionist sees only today at their branch.
+import { start, api, el, replaceChildren, text, input, field, section, button, table, branchSelector, formatCurrency, invoiceView, showError, action, localDay } from './ui.js';
+
+const page = start('invoices', ['ADMIN', 'BRANCH_MANAGER', 'RECEPTIONIST']);
+if (page) {
+  setUpInvoicesPage(page);
+}
+
+function setUpInvoicesPage(page) {
+  const toolbar = el('div', { class: 'retail-toolbar' });
+  const list = el('div', {});
+  const revenueBox = el('div', {});
+  const detail = el('div', {});
+  const paging = el('div', { class: 'retail-toolbar' });
+  const dateInput = input('date', 'date', { value: localDay(), disabled: page.user.role === 'RECEPTIONIST' });
+  let branchSelect;
+  let pageNumber = 1;
+
+  const refresh = button('refresh', function () {
+    pageNumber = 1;
+    action(refresh, loadInvoices);
+  });
+
+  page.root.append(toolbar, revenueBox, list, paging, detail);
+
+  async function showInvoice(invoiceId) {
+    try {
+      const invoice = await api.get('/invoices/' + invoiceId);
+      replaceChildren(detail, invoiceView(invoice));
+    } catch (err) {
+      showError(err);
+    }
   }
-  (async()=>{try{branch=await branchSelector(ctx.user);toolbar.append(field('branch',branch),field('date',date),refresh);await load();}catch(e){showError(e);}})();
+
+  async function loadInvoices() {
+    const query = { branchId: branchSelect.value, date: dateInput.value, page: pageNumber, pageSize: 20 };
+    const result = await api.get('/invoices', { query: query, raw: true });
+    const revenue = await api.get('/branches/' + branchSelect.value + '/daily-revenue', { query: { date: dateInput.value } });
+
+    replaceChildren(revenueBox, section('totalRevenue',
+      el('strong', {}, formatCurrency(revenue.totalRevenue)),
+      el('p', {}, text('invoiceCount') + ': ' + revenue.invoiceCount)));
+
+    const columns = [
+      ['invoiceId', function (invoice) { return invoice.invoiceId; }],
+      ['issuedAt', function (invoice) { return new Date(invoice.issuedAt).toLocaleString(); }],
+      ['customer', function (invoice) { return invoice.memberName || text('walkIn'); }],
+      ['paymentMethod', function (invoice) { return text(invoice.paymentMethod); }],
+      ['totalAmount', function (invoice) { return formatCurrency(invoice.totalAmount); }],
+      ['view', function (invoice) {
+        return button('view', function () { showInvoice(invoice.invoiceId); });
+      }],
+    ];
+    replaceChildren(list, table(columns, result.data));
+
+    // Previous / next page.
+    const back = button('back', function () {
+      pageNumber = pageNumber - 1;
+      action(back, loadInvoices);
+    });
+    const next = button('next', function () {
+      pageNumber = pageNumber + 1;
+      action(next, loadInvoices);
+    });
+    back.disabled = pageNumber <= 1;
+    next.disabled = pageNumber >= result.meta.totalPages;
+    replaceChildren(paging, back, el('span', {}, text('page') + ': ' + pageNumber), next);
+  }
+
+  async function init() {
+    try {
+      branchSelect = await branchSelector(page.user);
+      toolbar.append(field('branch', branchSelect), field('date', dateInput), refresh);
+      await loadInvoices();
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  init();
 }

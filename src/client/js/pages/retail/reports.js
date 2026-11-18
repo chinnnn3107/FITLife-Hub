@@ -1,16 +1,79 @@
-import {start,api,el,replaceChildren,text,input,select,field,section,button,table,branchSelector,formatCurrency,showError,action,localDay} from './ui.js';
-const ctx=start('reports',['ADMIN','BRANCH_MANAGER']);
-if(ctx) {
-  const toolbar=el('div',{class:'retail-toolbar'}),results=el('div',{});
-  const from=input('from','date',{value:localDay().slice(0,4)+'-01-01'}),to=input('to','date',{value:localDay()}),granularity=select('granularity',['DAY','MONTH','QUARTER','YEAR'].map(k=>[k,text(k)]));
-  let branch;const refresh=button('refresh',()=>action(refresh,load));ctx.root.append(toolbar,results);
-  async function load() {
-    const query={branchId:branch.value||undefined,from:from.value,to:to.value,granularity:granularity.value};
-    const [revenue,best,comparison,topPackages]=await Promise.all([api.get('/reports/revenue',{query}),api.get('/reports/best-sellers',{query}),ctx.user.role==='ADMIN'?api.get('/reports/revenue/branch-comparison',{query}):[],ctx.user.role==='ADMIN'?api.get('/reports/top-packages',{query:{months:6,limit:10}}):[]]);
-    replaceChildren(results,section('totalRevenue',table([['period',r=>r.period],['invoiceCount',r=>r.invoiceCount],['revenue',r=>formatCurrency(r.totalRevenue)]],revenue)),
-      section('bestSellers',table([['name',r=>r.itemName],['quantity',r=>r.quantity],['revenue',r=>formatCurrency(r.revenue)]],best)),
-      ctx.user.role==='ADMIN'?section('comparison',table([['branch',r=>r.branchName],['invoiceCount',r=>r.invoiceCount],['revenue',r=>formatCurrency(r.totalRevenue)],['share',r=>(r.share*100).toFixed(1)+'%']],comparison)):null,
-      ctx.user.role==='ADMIN'?section('topPackages',table([['name',r=>r.packageName],['quantity',r=>r.quantity],['revenue',r=>formatCurrency(r.revenue)]],topPackages)):null);
+// Revenue reports (UC 2.33). The Branch Manager sees their branch; the Admin also compares the branches.
+import { start, api, el, replaceChildren, text, input, select, field, section, button, table, branchSelector, formatCurrency, showError, action, localDay } from './ui.js';
+
+const page = start('reports', ['ADMIN', 'BRANCH_MANAGER']);
+if (page) {
+  setUpReportsPage(page);
+}
+
+function setUpReportsPage(page) {
+  const isAdmin = page.user.role === 'ADMIN';
+  const toolbar = el('div', { class: 'retail-toolbar' });
+  const results = el('div', {});
+  const firstDayOfYear = localDay().slice(0, 4) + '-01-01';
+  const fromInput = input('from', 'date', { value: firstDayOfYear });
+  const toInput = input('to', 'date', { value: localDay() });
+  const granularity = select('granularity', ['DAY', 'MONTH', 'QUARTER', 'YEAR'].map((period) => [period, text(period)]));
+  const refresh = button('refresh', function () {
+    action(refresh, loadReports);
+  });
+  let branchSelect;
+
+  page.root.append(toolbar, results);
+
+  async function loadReports() {
+    const query = {
+      branchId: branchSelect.value || undefined,
+      from: fromInput.value,
+      to: toInput.value,
+      granularity: granularity.value,
+    };
+
+    const revenue = await api.get('/reports/revenue', { query: query });
+    const bestSellers = await api.get('/reports/best-sellers', { query: query });
+
+    const sections = [
+      section('totalRevenue', table([
+        ['period', function (row) { return row.period; }],
+        ['invoiceCount', function (row) { return row.invoiceCount; }],
+        ['revenue', function (row) { return formatCurrency(row.totalRevenue); }],
+      ], revenue)),
+      section('bestSellers', table([
+        ['name', function (row) { return row.itemName; }],
+        ['quantity', function (row) { return row.quantity; }],
+        ['revenue', function (row) { return formatCurrency(row.revenue); }],
+      ], bestSellers)),
+    ];
+
+    // Only the Admin compares the branches and sees the top packages of the last 6 months.
+    if (isAdmin) {
+      const comparison = await api.get('/reports/revenue/branch-comparison', { query: query });
+      const topPackages = await api.get('/reports/top-packages', { query: { months: 6, limit: 10 } });
+      sections.push(section('comparison', table([
+        ['branch', function (row) { return row.branchName; }],
+        ['invoiceCount', function (row) { return row.invoiceCount; }],
+        ['revenue', function (row) { return formatCurrency(row.totalRevenue); }],
+        ['share', function (row) { return (row.share * 100).toFixed(1) + '%'; }],
+      ], comparison)));
+      sections.push(section('topPackages', table([
+        ['name', function (row) { return row.packageName; }],
+        ['quantity', function (row) { return row.quantity; }],
+        ['revenue', function (row) { return formatCurrency(row.revenue); }],
+      ], topPackages)));
+    }
+
+    replaceChildren(results, ...sections);
   }
-  (async()=>{try{branch=await branchSelector(ctx.user,{allowAll:true});toolbar.append(field('branch',branch),field('from',from),field('to',to),field('period',granularity),refresh);await load();}catch(e){showError(e);}})();
+
+  async function init() {
+    try {
+      branchSelect = await branchSelector(page.user, { allowAll: true });
+      toolbar.append(field('branch', branchSelect), field('from', fromInput), field('to', toInput), field('period', granularity), refresh);
+      await loadReports();
+    } catch (err) {
+      showError(err);
+    }
+  }
+
+  init();
 }
