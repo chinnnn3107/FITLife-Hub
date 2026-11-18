@@ -1,7 +1,19 @@
 'use strict';
-const { assert, fakeTransaction, rejectsWith } = require('./helpers');
+const { assert, fakeTransaction, rejectsWith, useFakes, restoreFakes } = require('./helpers');
 const { describe, it, beforeEach } = require('node:test');
-const { createBranchService } = require('../src/modules/branch/branch.service');
+const branchService = require('../src/modules/branch/branch.service');
+const branchRepository = require('../src/modules/branch/branch.repository');
+const checkInService = require('../src/modules/membership/check-in.service');
+const unitOfWork = require('../src/db/unitOfWork');
+
+/** Gives the real branch service the in-memory repository, occupancy and transaction of a test. */
+function createBranchService({ repo, occupancy, withTransaction }) {
+  restoreFakes();
+  useFakes(branchRepository, repo);
+  useFakes(checkInService, occupancy);
+  useFakes(unitOfWork, { withTransaction });
+  return branchService;
+}
 
 /** In-memory BRANCH, AMENITY and BRANCH_AMENITY. */
 function createFakeRepo() {

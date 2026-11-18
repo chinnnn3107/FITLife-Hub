@@ -1,20 +1,22 @@
 'use strict';
-const service = require('./membership.service');
+// Express handlers of the purchased packages.
+const membershipService = require('./membership.service');
 const { ok } = require('../../shared/response');
 
+// GET /members/{memberId}/purchased-packages  ("me" means the member of the token)
 async function listMemberPackages(req, res) {
-  const memberId = req.params.memberId === 'me' ? req.user.personId : req.params.memberId;
-  const { data, meta } = await service.listForMember(memberId, req.validatedQuery, req.user);
-  ok(res, data, meta);
+  let memberId = req.params.memberId;
+  if (memberId === 'me') {
+    memberId = req.user.personId;
+  }
+  const result = await membershipService.listForMember(memberId, req.validatedQuery, req.user);
+  ok(res, result.data, result.meta);
 }
 
-async function listPurchasedPackages(req, res) {
-  const { data, meta } = await service.list(req.validatedQuery, req.user);
-  ok(res, data, meta);
-}
-
+// GET /purchased-packages/{purchasedPackageId}
 async function getPurchasedPackage(req, res) {
-  ok(res, await service.get(req.params.purchasedPackageId, req.user));
+  const pkg = await membershipService.get(req.params.purchasedPackageId, req.user);
+  ok(res, pkg);
 }
 
-module.exports = { listMemberPackages, listPurchasedPackages, getPurchasedPackage };
+module.exports = { listMemberPackages, getPurchasedPackage };

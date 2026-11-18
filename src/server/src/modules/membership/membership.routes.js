@@ -29,18 +29,6 @@ members.get(
 // ---- /purchased-packages ----
 const purchasedPackages = Router();
 purchasedPackages.get(
-  '/',
-  authenticate,
-  authorize('BRANCH_MANAGER', 'ADMIN'),
-  validate({
-    query: filters.extend({
-      trainerId: z.coerce.number().int().positive().optional(),
-      branchId: z.coerce.number().int().positive().optional(),
-    }),
-  }),
-  controller.listPurchasedPackages,
-);
-purchasedPackages.get(
   '/:purchasedPackageId',
   authenticate,
   authorize('MEMBER', 'PT', 'RECEPTIONIST', 'BRANCH_MANAGER', 'ADMIN'),

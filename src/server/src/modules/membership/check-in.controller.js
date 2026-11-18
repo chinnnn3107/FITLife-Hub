@@ -1,21 +1,36 @@
 'use strict';
-const service = require('./check-in.service');
+// Express handlers of check-in, check-out and live occupancy.
+const checkInService = require('./check-in.service');
 const { ok, created } = require('../../shared/response');
 
-const getEligibility = async (req, res) => ok(res, await service.getEligibility(req.user, req.validatedQuery));
+// GET /check-ins/eligibility
+async function getEligibility(req, res) {
+  const result = await checkInService.getEligibility(req.user, req.validatedQuery);
+  ok(res, result);
+}
 
+// POST /check-ins
 async function checkIn(req, res) {
-  const row = await service.checkIn(req.user, req.body);
-  created(res, row, `/api/v1/check-ins/${row.checkInId}`);
+  const row = await checkInService.checkIn(req.user, req.body);
+  created(res, row, '/api/v1/check-ins/' + row.checkInId);
 }
 
-const checkOut = async (req, res) => ok(res, await service.checkOut(req.user, req.body));
+// POST /check-ins/check-out
+async function checkOut(req, res) {
+  const row = await checkInService.checkOut(req.user, req.body);
+  ok(res, row);
+}
 
+// GET /check-ins
 async function listCheckIns(req, res) {
-  const { data, meta } = await service.listCheckIns(req.user, req.validatedQuery);
-  ok(res, data, meta);
+  const result = await checkInService.listCheckIns(req.user, req.validatedQuery);
+  ok(res, result.data, result.meta);
 }
 
-const getOccupancy = async (req, res) => ok(res, await service.getLiveOccupancy(req.params.branchId));
+// GET /branches/{branchId}/occupancy
+async function getOccupancy(req, res) {
+  const occupancy = await checkInService.getLiveOccupancy(req.params.branchId);
+  ok(res, occupancy);
+}
 
 module.exports = { getEligibility, checkIn, checkOut, listCheckIns, getOccupancy };

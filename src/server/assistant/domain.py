@@ -25,9 +25,7 @@ def package_end_date(row):
 
 
 def purchased_package_state(row, today=AS_OF):
-    # Future start wins; exhausted PT quota wins over expiry after activation.
-    if date.fromisoformat(row['StartDate']) > today:
-        return 'NOT_STARTED'
+    # A package starts on the day it is bought; an exhausted PT quota wins over expiry.
     if row['RemainingSessions'] == 0:
         return 'USED_UP'
     if package_end_date(row) < today:

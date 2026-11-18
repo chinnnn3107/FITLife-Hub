@@ -197,7 +197,7 @@ class Handler(SimpleHTTPRequestHandler):
             if path==API+'/members/me/loyalty': return self.respond(200,dict(data=loyalty(member_id)))
             if path==API+'/members/me/purchased-packages':
                 rows=purchased_packages(member_id)
-                for name,allowed in [('state',{'NOT_STARTED','VALID','EXPIRED','USED_UP'}),('packageType',{'GYM','PT','YOGA','SPA'})]:
+                for name,allowed in [('state',{'VALID','EXPIRED','USED_UP'}),('packageType',{'GYM','PT','YOGA','SPA'})]:
                     if name in query and query[name][0] not in allowed: validation(name,'Invalid enum.')
                 if 'state' in query: rows=[r for r in rows if r['state']==query['state'][0]]
                 if 'packageType' in query: rows=[r for r in rows if r['package']['packageType']==query['packageType'][0]]

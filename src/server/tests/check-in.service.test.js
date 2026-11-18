@@ -1,7 +1,20 @@
 'use strict';
-const { assert, at, rejectsWith, dbError } = require('./helpers');
+const { assert, at, rejectsWith, dbError, useFakes, restoreFakes } = require('./helpers');
 const { describe, it, beforeEach } = require('node:test');
-const { createCheckInService, crowdLevel } = require('../src/modules/membership/check-in.service');
+const checkInService = require('../src/modules/membership/check-in.service');
+const checkInRepository = require('../src/modules/membership/check-in.repository');
+const packageValidity = require('../src/modules/membership/package-validity');
+const clockModule = require('../src/shared/clock');
+const { crowdLevel } = checkInService;
+
+/** Gives the real check-in service the in-memory repository, package check and clock of a test. */
+function createCheckInService({ repo, packages, now }) {
+  restoreFakes();
+  useFakes(checkInRepository, repo);
+  useFakes(packageValidity, packages);
+  useFakes(clockModule, { now });
+  return checkInService;
+}
 
 /**
  * In-memory CHECK_IN with the same guards as the database: one open check-in per member

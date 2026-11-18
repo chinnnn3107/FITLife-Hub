@@ -1,28 +1,55 @@
 'use strict';
-const service = require('./branch.service');
+// Express handlers of the branch endpoints: read the request, call the service, send the answer.
+const branchService = require('./branch.service');
 const { ok, created } = require('../../shared/response');
 
-// Branches: short list, returned whole without meta (API Contract, Section 2.5)
-const listBranches = async (_req, res) => ok(res, await service.listBranches());
-const getBranch = async (req, res) => ok(res, await service.getBranch(req.params.branchId));
+// GET /branches. A short list, returned whole without meta (API Contract, Section 2.5).
+async function listBranches(req, res) {
+  const branches = await branchService.listBranches();
+  ok(res, branches);
+}
 
+// GET /branches/{branchId}
+async function getBranch(req, res) {
+  const branch = await branchService.getBranch(req.params.branchId);
+  ok(res, branch);
+}
+
+// POST /branches
 async function createBranch(req, res) {
-  const branch = await service.createBranch(req.body);
-  created(res, branch, `/api/v1/branches/${branch.branchId}`);
+  const branch = await branchService.createBranch(req.body);
+  created(res, branch, '/api/v1/branches/' + branch.branchId);
 }
 
-const updateBranch = async (req, res) => ok(res, await service.updateBranch(req.params.branchId, req.body));
-const setBranchAmenities = async (req, res) =>
-  ok(res, await service.setBranchAmenities(req.params.branchId, req.body.amenityIds));
+// PATCH /branches/{branchId}
+async function updateBranch(req, res) {
+  const branch = await branchService.updateBranch(req.params.branchId, req.body);
+  ok(res, branch);
+}
 
-const listAmenities = async (_req, res) => ok(res, await service.listAmenities());
+// PUT /branches/{branchId}/amenities
+async function setBranchAmenities(req, res) {
+  const amenities = await branchService.setBranchAmenities(req.params.branchId, req.body.amenityIds);
+  ok(res, amenities);
+}
 
+// GET /amenities
+async function listAmenities(req, res) {
+  const amenities = await branchService.listAmenities();
+  ok(res, amenities);
+}
+
+// POST /amenities
 async function createAmenity(req, res) {
-  const amenity = await service.createAmenity(req.body);
-  created(res, amenity, `/api/v1/amenities/${amenity.amenityId}`);
+  const amenity = await branchService.createAmenity(req.body);
+  created(res, amenity, '/api/v1/amenities/' + amenity.amenityId);
 }
 
-const updateAmenity = async (req, res) => ok(res, await service.updateAmenity(req.params.amenityId, req.body));
+// PATCH /amenities/{amenityId}
+async function updateAmenity(req, res) {
+  const amenity = await branchService.updateAmenity(req.params.amenityId, req.body);
+  ok(res, amenity);
+}
 
 module.exports = {
   listBranches,

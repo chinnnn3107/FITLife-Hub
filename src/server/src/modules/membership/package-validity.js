@@ -3,7 +3,7 @@ const { sql } = require('../../db/pool');
 const { query } = require('../../db/unitOfWork');
 
 // Database value -> API value (API Contract, Table 7)
-const STATE = { NotStarted: 'NOT_STARTED', Valid: 'VALID', Expired: 'EXPIRED', UsedUp: 'USED_UP' };
+const STATE = { Valid: 'VALID', Expired: 'EXPIRED', UsedUp: 'USED_UP' };
 
 /**
  * Purchased-package validity check used by check-in (CHK-03, PKG-06).
