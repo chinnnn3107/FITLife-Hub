@@ -4,6 +4,7 @@
  *
  *   sessionItem(appointment, { title, lines: [...], actions: [...] })   one row of the timeline
  *   choiceDialog({ title, text, label, options: [{ value, label }], confirmText })  -> value | null
+ *   completeDialog({ title, text, plan, needsPlan, confirmText, onOpenPlan })        -> { note, file } | null
  */
 import { el } from '../utils/dom.js';
 import { formatDate, formatDateTime } from '../utils/format.js';
@@ -92,5 +93,67 @@ export function choiceDialog({ title, text, label, options, confirmText }) {
     document.body.append(dialog);
     dialog.showModal();
     select.focus();
+  });
+}
+
+/**
+ * Confirm a PT session as completed (UC 2.17, PT-07): shows the plan and the notes of earlier sessions (PT-10),
+ * asks for an optional note, and for the training plan PDF when the package has none yet (PLN-03).
+ * plan: { planUrl, sessionNotes: [{ date, trainer, note }] }. Resolves { note, file } or null.
+ */
+export function completeDialog({ title, text, plan, needsPlan, confirmText, onOpenPlan }) {
+  return new Promise((done) => {
+    const id = `complete-${Date.now()}`;
+    const note = el('textarea', { class: 'field__textarea', id: `${id}-note`, name: 'note', maxlength: 1000, rows: 3, placeholder: t('staff.sessions.notePlaceholder') });
+    const file = el('input', { class: 'field__input', id: `${id}-file`, type: 'file', accept: 'application/pdf', required: needsPlan });
+
+    const notes = plan.sessionNotes.filter((n) => n.note);
+    const notesList = notes.length
+      ? el('ul', { class: 'u-stack' }, notes.map((n) => el('li', {}, `${dayLabel(n.date)} · ${n.trainer.fullName}: ${n.note}`)))
+      : el('p', { class: 'u-muted' }, t('staff.sessions.noNotes'));
+
+    const dialog = el(
+      'dialog',
+      { class: 'modal', 'aria-labelledby': `${id}-title` },
+      el(
+        'form',
+        { method: 'dialog', class: 'modal__panel' },
+        el(
+          'header',
+          { class: 'modal__header' },
+          el('h2', { class: 'modal__title', id: `${id}-title` }, title),
+          el('button', { class: 'btn btn--ghost btn--icon modal__close', value: 'cancel', formnovalidate: true, 'aria-label': t('common.close') }, icon('close')),
+        ),
+        el(
+          'div',
+          { class: 'modal__body u-stack' },
+          el('p', {}, text),
+          plan.planUrl
+            ? el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => onOpenPlan(plan.planUrl) }, t('staff.sessions.openPlan'))
+            : null,
+          el('strong', {}, t('staff.sessions.notes')),
+          notesList,
+          needsPlan ? el('p', { class: 'alert alert--warning' }, t('staff.sessions.planNeeded')) : null,
+          needsPlan ? el('div', { class: 'field' }, el('label', { class: 'field__label', for: `${id}-file` }, t('staff.sessions.uploadPlan')), file) : null,
+          el('div', { class: 'field' }, el('label', { class: 'field__label', for: `${id}-note` }, t('staff.sessions.note')), note),
+        ),
+        el(
+          'footer',
+          { class: 'modal__footer' },
+          el('button', { class: 'btn btn--outline', value: 'cancel', formnovalidate: true }, t('common.cancel')),
+          el('button', { class: 'btn btn--primary', value: 'confirm' }, confirmText),
+        ),
+      ),
+    );
+    dialog.addEventListener('close', () => {
+      const confirmed = dialog.returnValue === 'confirm';
+      const result = confirmed ? { note: note.value.trim(), file: file.files[0] || null } : null;
+      dialog.remove();
+      done(result);
+    });
+    dialog.addEventListener('click', (e) => e.target === dialog && dialog.close('cancel'));
+    document.body.append(dialog);
+    dialog.showModal();
+    note.focus();
   });
 }

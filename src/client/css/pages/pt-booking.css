@@ -364,3 +364,25 @@
     font-size: var(--text-2xl);
   }
 }
+
+/* A time slot without a free PT: still selectable, to leave a booking request (UC 2.47). */
+.pt-slot.is-empty {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+/* Limits of the package: week x/3, day x/1, and the training plan badge (PT-02, PLN-02). */
+.pt-limits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.pt-limits p {
+  margin: 0;
+}
+
+/* .card sets display, so the hidden attribute needs this to hide a card. */
+.card[hidden] {
+  display: none;
+}
