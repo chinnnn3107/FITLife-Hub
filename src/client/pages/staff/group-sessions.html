@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="group.staff.pageTitle">Lớp nhóm · FITLife Staff</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/group-classes.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title u-display" id="title"></h1>
+          <p class="u-muted" id="subtitle"></p>
+        </div>
+      </header>
+
+      <!-- Instructor only: the four counters of the prototype -->
+      <section class="u-grid" id="stats" hidden>
+        <div class="stat stat--highlight">
+          <span class="stat__label" data-i18n="group.staff.statToday">Phiên hôm nay</span>
+          <strong class="stat__value" id="stat-today">—</strong>
+          <span class="stat__meta" id="stat-today-meta"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="group.staff.statUpcoming">Sắp tới (đã lên lịch)</span>
+          <strong class="stat__value" id="stat-upcoming">—</strong>
+          <span class="stat__meta" data-i18n="group.staff.statUpcomingMeta">Từ hôm nay</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="group.staff.statCompleted">Đã hoàn tất</span>
+          <strong class="stat__value" id="stat-completed">—</strong>
+          <span class="stat__meta">Completed</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="group.staff.statWaiting">Chờ xác nhận</span>
+          <strong class="stat__value" id="stat-waiting">—</strong>
+          <span class="stat__meta" data-i18n="group.staff.statWaitingMeta">Đã hết khung giờ</span>
+        </div>
+      </section>
+
+      <section class="card u-stack" aria-labelledby="list-title">
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="list-title"></h2>
+            <p class="u-muted u-small" id="list-sub"></p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="list"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/staff/group-sessions.js"></script>
+</body>
+</html>

@@ -33,7 +33,7 @@ function setUpPackagesPage(page) {
     const sessionsInput = input('totalSessions', 'number', { min: 1, step: 1, value: pkg && pkg.totalSessions ? pkg.totalSessions : '' });
     form.append(field('name', nameInput), field('price', priceInput), field('durationDays', durationInput), field('totalSessions', sessionsInput));
 
-    const typeSelect = select('packageType', [['GYM', 'Gym'], ['YOGA', 'Yoga'], ['PT', 'PT'], ['SPA', 'Spa']]);
+    const typeSelect = select('packageType', [['GYM', 'Gym'], ['GROUP_CLASS', 'Group class'], ['PT', 'PT'], ['SPA', 'Spa']]);
     typeSelect.value = pkg ? pkg.packageType : 'GYM';
     form.append(field('packageType', typeSelect));
 

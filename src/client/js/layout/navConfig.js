@@ -20,7 +20,7 @@
 import { ROLES } from '../config.js';
 import { t } from '../i18n/index.js';
 
-const { RECEPTIONIST, PT, YOGA_COACH, SALES_STAFF, ADMIN, BRANCH_MANAGER } = ROLES;
+const { RECEPTIONIST, PT, INSTRUCTOR, SALES_STAFF, ADMIN, BRANCH_MANAGER } = ROLES;
 
 export const NAV = {
   // Public pages for visitors, no login (UC 2.6). branches + products: module Catalogue.
@@ -33,7 +33,7 @@ export const NAV = {
   member: [
     { id: 'home', href: 'pages/member/home.html', icon: 'home' },                    // UC 2.8
     { id: 'book-pt', href: 'pages/member/book-pt.html', icon: 'dumbbell' },       // UC 2.12
-    { id: 'yoga', href: 'pages/member/yoga.html', icon: 'yoga' },                    // UC 2.24
+    { id: 'group-classes', href: 'pages/member/group-classes.html', icon: 'yoga' },  // UC 2.42, 2.43, 2.45
     { id: 'bookings', href: 'pages/member/bookings.html', icon: 'calendar' },    // UC 2.13, 2.15, 2.25
     { id: 'membership', href: 'pages/member/membership.html', icon: 'card' },  // UC 2.7, 2.8
   ],
@@ -48,9 +48,12 @@ export const NAV = {
     { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
     // PT sessions: PT (own: cancel, complete - UC 2.12, 2.17) and Receptionist (branch: absence - UC 2.13, 2.15)
     { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PT, RECEPTIONIST] },
+    // Group sessions (one page): Instructor "Buổi dạy của tôi" (own: complete - UC 2.44), Receptionist "Lớp nhóm" (branch, read only - UC 2.45)
+    { id: 'teaching', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [INSTRUCTOR] },
+    { id: 'group-sessions', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [RECEPTIONIST] },
     // Everyone on staff
-    { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock' },                              // UC 2.17
-    { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT, YOGA_COACH, SALES_STAFF] }, // UC 2.38
+    { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock', roles: [RECEPTIONIST, PT, SALES_STAFF] }, // Instructors have no work schedules                              // UC 2.17
+    { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT, INSTRUCTOR, SALES_STAFF] }, // UC 2.38
   ],
 
   management: [
@@ -63,7 +66,7 @@ export const NAV = {
 
     { id: 'packages', href: 'pages/management/packages.html', icon: 'card', group: 'services', roles: [ADMIN] }, // UC 2.9
     { id: 'pt', href: 'pages/management/pt.html', icon: 'dumbbell', group: 'services' },           // UC 2.11, 2.20
-    { id: 'yoga', href: 'pages/management/yoga.html', icon: 'yoga', group: 'services' },            // UC 2.21-2.23
+    { id: 'group-classes', href: 'pages/management/group-classes.html', icon: 'yoga', group: 'services' }, // UC 2.10, 2.44, 2.46
 
     { id: 'branches', href: 'pages/management/branches.html', icon: 'building', group: 'operations' }, // UC 2.32 (2.47 deactivate: Admin only, guard inside the page)
     { id: 'time-slots', href: 'pages/management/time-slots.html', icon: 'clock', group: 'operations' }, // UC 2.33

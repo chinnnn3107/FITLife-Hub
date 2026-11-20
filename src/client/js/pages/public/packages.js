@@ -13,7 +13,7 @@ import { formatCurrency } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { t, hasKey } from '../../i18n/index.js';
 
-const TYPE_VARIANT = { GYM: 'neutral', PT: 'info', YOGA: 'success', SPA: 'warning' };
+const TYPE_VARIANT = { GYM: 'neutral', PT: 'info', GROUP_CLASS: 'success', SPA: 'warning' };
 const list = document.getElementById('package-list');
 
 function typeLabel(type) {

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="group.manage.pageTitle">Lớp nhóm · FITLife Management</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/group-classes.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="group.manage.eyebrow">Quản lý hệ thống / Lớp nhóm</span>
+          <h1 class="page__title u-display" data-i18n="group.manage.title">Lớp nhóm</h1>
+        </div>
+      </header>
+
+      <!-- Admin only (UC 2.46) -->
+      <section class="card u-stack" id="catalogue-card" aria-labelledby="catalogue-title" hidden>
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="catalogue-title" data-i18n="group.manage.catalogue">Thể loại &amp; lớp nhóm</h2>
+            <p class="u-muted u-small" data-i18n="group.manage.catalogueSub"></p>
+          </div>
+          <div class="group-actions">
+            <button class="btn btn--primary btn--sm" type="button" id="new-category" data-i18n="group.manage.newCategory">+ Thể loại</button>
+            <button class="btn btn--primary btn--sm" type="button" id="new-class" data-i18n="group.manage.newClass">+ Lớp</button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="categories"></table>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="classes"></table>
+        </div>
+      </section>
+
+      <section class="card u-stack" aria-labelledby="sessions-title">
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="sessions-title" data-i18n="group.manage.sessions">Phiên lớp nhóm</h2>
+            <p class="u-muted u-small" data-i18n="group.manage.sessionsSub"></p>
+          </div>
+          <div class="group-actions">
+            <button class="btn btn--primary btn--sm" type="button" id="new-session" data-i18n="group.manage.newSession">+ Tạo phiên</button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="sessions"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/group-classes.js"></script>
+</body>
+</html>
