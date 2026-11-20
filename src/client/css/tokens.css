@@ -107,7 +107,7 @@
   --control-height: 2.75rem;     /* 44px minimum touch target */
   --control-height-lg: 3.25rem;
   --sidebar-width: 15rem;
-  --content-max: 77.5rem;        /* 1240px */
+  --content-max: 90rem;          /* 1440px, the .workspace of the UI/UX Prototype */
 
   /* ---- Motion ---- */
   --ease: cubic-bezier(0.2, 0, 0, 1);

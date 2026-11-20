@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Group class screens (S4-02): pages/member/group-classes.html, pages/staff/group-sessions.html,
+   pages/management/group-classes.html. Layout of the UI/UX Prototype: tabs, filter row, one table per card.
+   Tokens only (README rule 1).
+   ========================================================================== */
+
+/* ---------- Tabs (prototype "filter-tabs") ---------- */
+.group-tabs {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  align-self: flex-start;
+}
+
+.group-tabs button {
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.group-tabs button[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+}
+
+/* ---------- Card header with subtitle and actions (prototype "groupHead") ---------- */
+.group-head {
+  align-items: flex-start;
+}
+
+.group-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* ---------- Filter row (prototype "filter-row") ---------- */
+.group-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
+}
+
+/* ---------- Table cells ---------- */
+.group-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.group-cell small {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.group-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.group-today {
+  margin-left: var(--space-2);
+}
+
+.group-section + .group-section {
+  margin-top: var(--space-5);
+}
+
+.group-nowrap {
+  white-space: nowrap;
+}

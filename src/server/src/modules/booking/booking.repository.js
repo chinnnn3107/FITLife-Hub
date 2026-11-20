@@ -133,17 +133,20 @@ async function isSlotTaken(tx, workScheduleId, timeSlotId) {
   return result.recordset[0].N > 0;
 }
 
-// Another non-cancelled appointment of the member on the same date and time slot (any package, any PT).
+// Another activity of the member on the same date and time slot: a non-cancelled appointment (any package,
+// any PT) or a Registered group session (PT-03, GRP-10).
 async function memberHasOverlap(tx, memberId, workDate, timeSlotId) {
   const result = await query(
     tx,
-    `SELECT COUNT(*) AS N
-       FROM dbo.PT_APPOINTMENT a WITH (HOLDLOCK)
-       JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = a.WorkScheduleID
-       JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = a.PurchasedPackageID
-       JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
-      WHERE v.MemberID = @memberId AND ws.WorkDate = CAST(@workDate AS DATE)
-        AND a.TimeSlotID = @slot AND a.Status <> 'Cancelled'`,
+    `SELECT (SELECT COUNT(*)
+               FROM dbo.PT_APPOINTMENT a WITH (HOLDLOCK)
+               JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = a.WorkScheduleID
+               JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = a.PurchasedPackageID
+               JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+              WHERE v.MemberID = @memberId AND ws.WorkDate = CAST(@workDate AS DATE)
+                AND a.TimeSlotID = @slot AND a.Status <> 'Cancelled')
+          + (SELECT COUNT(*) FROM dbo.vw_Member_GroupSlot g WITH (NOEXPAND)
+              WHERE g.MemberID = @memberId AND g.SessionDate = CAST(@workDate AS DATE) AND g.TimeSlotID = @slot) AS N`,
     { memberId: int(memberId), workDate: date(workDate), slot: int(timeSlotId) },
   );
   return result.recordset[0].N > 0;
@@ -306,13 +309,14 @@ async function findEmployee(executor, employeeId) {
   return result.recordset[0] || null;
 }
 
-// GET /time-slots: the one-hour slots, with isUsed (used by an appointment or a request: it cannot change).
+// GET /time-slots: the one-hour slots, with isUsed (used by an appointment, a request or a group session: it cannot change).
 async function listTimeSlots(executor) {
   const result = await query(
     executor,
     `SELECT t.TimeSlotID, t.StartTime, t.EndTime,
             CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.PT_APPOINTMENT a WHERE a.TimeSlotID = t.TimeSlotID)
                         OR EXISTS (SELECT 1 FROM dbo.BOOKING_REQUEST r WHERE r.TimeSlotID = t.TimeSlotID)
+                        OR EXISTS (SELECT 1 FROM dbo.GROUP_SESSION g WHERE g.TimeSlotID = t.TimeSlotID)
                       THEN 1 ELSE 0 END AS BIT) AS IsUsed
        FROM dbo.TIME_SLOT t ORDER BY t.StartTime`,
   );

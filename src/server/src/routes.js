@@ -25,6 +25,12 @@ router.use('/pt-ratings', booking.ratings);
 router.use('/pt-booking-requests', booking.requests);
 router.use('/time-slots', booking.timeSlots);
 
+// S4-02: group classes (categories, classes, sessions, registrations)
+const groupClass = require('./modules/groupClass/groupClass.routes');
+router.use('/group-class-categories', groupClass.categories);
+router.use('/group-classes', groupClass.classes);
+router.use('/group-sessions', groupClass.sessions);
+
 // S3-17 (SCRUM-74): retail catalog (products, variants, package images), POS lookups, invoices, revenue, inventory.
 // Each router authenticates only its own paths, so it never answers for a path of another module.
 router.use(require('./modules/catalog/catalog.routes'));

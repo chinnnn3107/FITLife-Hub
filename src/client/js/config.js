@@ -49,7 +49,7 @@ export const PUBLIC_MOCK_DATA = DEV_MODE && !readOverride(STORAGE_KEYS.API_BASE_
 export const ROLES = Object.freeze({
   MEMBER: 'MEMBER',
   PT: 'PT',
-  YOGA_COACH: 'YOGA_COACH',
+  INSTRUCTOR: 'INSTRUCTOR',
   SALES_STAFF: 'SALES_STAFF',
   SPA_STAFF: 'SPA_STAFF',
   RECEPTIONIST: 'RECEPTIONIST',
@@ -83,7 +83,7 @@ export const PORTALS = Object.freeze({
     home: 'pages/member/home.html',
   },
   staff: {
-    roles: [ROLES.RECEPTIONIST, ROLES.PT, ROLES.YOGA_COACH, ROLES.SALES_STAFF, ROLES.SPA_STAFF],
+    roles: [ROLES.RECEPTIONIST, ROLES.PT, ROLES.INSTRUCTOR, ROLES.SALES_STAFF, ROLES.SPA_STAFF],
     home: 'pages/staff/home.html',
   },
   management: {

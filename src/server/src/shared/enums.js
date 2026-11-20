@@ -32,6 +32,7 @@ const Role = makeEnum({
   MEMBER: "Member",
   RECEPTIONIST: "Receptionist",
   PT: "PT",
+  INSTRUCTOR: "Instructor",
   BRANCH_MANAGER: "BranchManager",
   ADMIN: "Admin",
 });
@@ -41,7 +42,7 @@ const Gender = makeEnum({ MALE: "Male", FEMALE: "Female" });
 
 const PackageType = makeEnum({
   GYM: "Gym",
-  YOGA: "Yoga",
+  GROUP_CLASS: "GroupClass",
   PT: "PT",
   SPA: "Spa",
 });
@@ -71,6 +72,16 @@ const CancelledBy = makeEnum({
   SYSTEM: "System",
 });
 
+const GroupSessionStatus = makeEnum({
+  SCHEDULED: "Scheduled",
+  CANCELLED: "Cancelled",
+  COMPLETED: "Completed",
+});
+const GroupParticipationStatus = makeEnum({
+  REGISTERED: "Registered",
+  CANCELLED: "Cancelled",
+});
+
 module.exports = {
   Role,
   AccountStatus,
@@ -83,4 +94,6 @@ module.exports = {
   AppointmentStatus,
   BookingRequestStatus,
   CancelledBy,
+  GroupSessionStatus,
+  GroupParticipationStatus,
 };

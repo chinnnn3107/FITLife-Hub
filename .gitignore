@@ -41,3 +41,6 @@ Desktop.ini
 
 # Uploaded training plans (private files, never committed)
 src/server/private-uploads/
+
+# Local Claude Code settings
+.claude/
