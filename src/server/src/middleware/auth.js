@@ -4,7 +4,17 @@ const env = require('../config/env');
 const repo = require('../modules/identity/identity.repository');
 const identityService = require('../modules/identity/identity.service');
 const { passwordFingerprint } = require('../modules/identity/tokenService');
-const { AppError, msg, unauthenticated, forbidden } = require('../shared/errors');
+const { AppError, msg, unauthenticated, forbidden, branchScopeViolation } = require('../shared/errors');
+
+/** API role values (API Contract, Table 9), the same strings as the JWT `role` claim. */
+const ROLES = Object.freeze({
+  MEMBER: 'MEMBER',
+  RECEPTIONIST: 'RECEPTIONIST',
+  PT: 'PT',
+  INSTRUCTOR: 'INSTRUCTOR',
+  BRANCH_MANAGER: 'BRANCH_MANAGER',
+  ADMIN: 'ADMIN',
+});
 
 const tokenExpired = () =>
   new AppError(401, 'TOKEN_EXPIRED', msg('Phiên đăng nhập đã hết hạn.', 'The session has expired.'));
@@ -48,7 +58,7 @@ async function authenticate(req, _res, next) {
 
 /**
  * Mounted once in app.js for every /api/v1 route, so that the feature modules (S3-18 and later), which
- * only call requireRole / requireAuth of middleware/rbac.js, get req.user from the Bearer token.
+ * only call requireRole / requireAuth, get req.user from the Bearer token.
  * No Authorization header: the request goes on without req.user (public routes, login, and the
  * DEV_AUTH header in development); requireRole then answers 401. A bad or revoked token is 401.
  */
@@ -59,7 +69,8 @@ function attachUser(req, res, next) {
 
 /**
  * RbacMiddleware.requireRole (SAD 4.8): only the listed roles may call the endpoint.
- * Roles use the API values: MEMBER, RECEPTIONIST, PT, BRANCH_MANAGER, ADMIN.
+ * Roles use the API values of ROLES above (MEMBER, RECEPTIONIST, PT, INSTRUCTOR, BRANCH_MANAGER, ADMIN).
+ * The Admin may do everything a Branch Manager does (API Contract 3.2), so list ADMIN with BRANCH_MANAGER:
  *   router.get('/employees', authenticate, requireRole('BRANCH_MANAGER', 'ADMIN'), controller.list);
  */
 function requireRole(...roles) {
@@ -70,20 +81,34 @@ function requireRole(...roles) {
   };
 }
 
+/** Any logged-in user. */
+function requireAuth(req, _res, next) {
+  if (!req.user) return next(unauthenticated());
+  next();
+}
+
 /**
- * Branch scope (API Contract 3.2): a Receptionist or Branch Manager works only on their own branch.
- * The Admin has no branch limit. Call it in a service when a request names a branch.
+ * Branch scope (API Contract 3.2): the branch a caller may read or write. Call it in a service.
+ *  - RECEPTIONIST / BRANCH_MANAGER: always their own branch; asking for another one is 403 BRANCH_SCOPE_VIOLATION.
+ *  - ADMIN (and other roles allowed by the route): the requested branch, or undefined = all branches.
  */
-function assertBranchScope(user, branchId) {
-  if (user.role === 'ADMIN') return;
-  if (branchId == null || Number(branchId) !== user.branchId) {
-    throw new AppError(
-      403,
-      'BRANCH_SCOPE_VIOLATION',
-      msg('Dữ liệu thuộc chi nhánh khác.', 'The data belongs to another branch.'),
-    );
+function resolveBranchScope(user, requestedBranchId) {
+  if (user && (user.role === ROLES.RECEPTIONIST || user.role === ROLES.BRANCH_MANAGER)) {
+    if (!user.branchId) throw forbidden(msg('Bạn chưa được phân công chi nhánh.', 'You have no branch assignment.'));
+    if (requestedBranchId != null && Number(requestedBranchId) !== Number(user.branchId)) throw branchScopeViolation();
+    return Number(user.branchId);
   }
+  return requestedBranchId == null ? undefined : Number(requestedBranchId);
 }
 
 // `authorize` is the name used by the S3-16 booking routes; same as requireRole.
-module.exports = { authenticate, attachUser, requireRole, authorize: requireRole, optionalAuthenticate: attachUser, assertBranchScope };
+module.exports = {
+  ROLES,
+  authenticate,
+  attachUser,
+  requireAuth,
+  requireRole,
+  authorize: requireRole,
+  optionalAuthenticate: attachUser,
+  resolveBranchScope,
+};

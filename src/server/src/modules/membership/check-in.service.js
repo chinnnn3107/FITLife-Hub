@@ -12,7 +12,7 @@ const checkInRepository = require('./check-in.repository');
 const packageValidity = require('./package-validity');
 const clock = require('../../shared/clock');
 const { msg, notFound, forbidden, conflict, validation } = require('../../shared/errors');
-const { ROLES, resolveBranchScope } = require('../../middleware/rbac');
+const { ROLES, resolveBranchScope } = require('../../middleware/auth');
 const { toDateString, toIsoLocal, isWithinOpeningHours } = require('../../shared/time');
 const { offsetOf, buildMeta } = require('../../shared/pagination');
 

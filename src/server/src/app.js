@@ -34,7 +34,7 @@ app.use(express.json({ limit: "1mb" }));
 // Public health check used by Render (API Contract, Table 1): GET /health
 app.use("/health", require("./modules/health/health.routes"));
 
-// req.user from the Bearer token (S3-15). Feature modules then use requireRole of middleware/rbac.js.
+// req.user from the Bearer token (S3-15). Feature modules then use requireRole of middleware/auth.js.
 app.use("/api/v1", require("./middleware/auth").attachUser);
 
 // DEV ONLY: req.user from the X-Dev-User header when no Bearer token is sent (local testing).

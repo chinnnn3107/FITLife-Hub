@@ -139,7 +139,7 @@ deleted); `run-all.ps1` rebuilds a clean database.
 
 ## 5. Known limits of this foundation
 
-- Authentication is the temporary `DEV_AUTH` header until S3-15 adds the JWT `AuthMiddleware`; `middleware/rbac.js` does not change then.
+- Authentication is the temporary `DEV_AUTH` header until S3-15 adds the JWT `AuthMiddleware`; role checks (now in `middleware/auth.js`) do not change then.
 - The package validity check reads `fn_PurchasedPackage_State` until the S3-16 service is merged (`modules/membership/package-validity.js`).
 - The member portal does not show the member's QR image yet; the code format is `js/utils/memberCode.js` (`FL-00128`).
 - To confirm with the team: the crowd level LOW / MEDIUM / HIGH (UC 2.22 names "the level" without thresholds), the code

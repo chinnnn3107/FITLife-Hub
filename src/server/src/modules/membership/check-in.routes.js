@@ -2,7 +2,7 @@
 const { Router } = require('express');
 const { z } = require('zod');
 const { validate } = require('../../middleware/validate');
-const { requireRole, ROLES } = require('../../middleware/rbac');
+const { requireRole, ROLES } = require('../../middleware/auth');
 const { pageQuery } = require('../../shared/pagination');
 const controller = require('./check-in.controller');
 
@@ -12,7 +12,7 @@ const controller = require('./check-in.controller');
  * UC 2.21 (automatic check-out) has no endpoint: the Scheduler runs it (jobs/auto-check-out.job.js).
  */
 const router = Router();
-const { MEMBER, RECEPTIONIST, BRANCH_MANAGER } = ROLES;
+const { MEMBER, RECEPTIONIST, BRANCH_MANAGER, ADMIN } = ROLES;
 
 const id = z.coerce.number().int().positive();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD.');
@@ -60,7 +60,7 @@ router.post(
 );
 router.get(
   '/check-ins',
-  requireRole(RECEPTIONIST, BRANCH_MANAGER),
+  requireRole(RECEPTIONIST, BRANCH_MANAGER, ADMIN),
   validate({ query: listQuery }),
   controller.listCheckIns,
 );

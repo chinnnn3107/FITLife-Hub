@@ -19,7 +19,7 @@ const {
   forbidden,
   validation,
 } = require("../../shared/errors");
-const { ROLES } = require("../../middleware/rbac");
+const { ROLES } = require("../../middleware/auth");
 
 const VND_PER_POINT = 100000;
 

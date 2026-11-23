@@ -2,7 +2,7 @@
 const { Router } = require('express');
 const { z } = require('zod');
 const { validate } = require('../../middleware/validate');
-const { requireRole, ROLES } = require('../../middleware/rbac');
+const { requireRole, ROLES } = require('../../middleware/auth');
 const controller = require('./branch.controller');
 
 /**
