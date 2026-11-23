@@ -10,12 +10,12 @@ const { badRequest, msg } = require("../shared/errors");
  *   X-Dev-User: {"accountId":2,"role":"RECEPTIONIST","personId":2,"branchId":1}
  *
  * and sets req.user with the same shape as the JWT claims (API Contract, Table 9), so the feature
- * modules and middleware/rbac.js do not change when the real AuthMiddleware replaces this file.
+ * modules and middleware/auth.js (requireRole) do not change when the real AuthMiddleware replaces this file.
  * A real Bearer token is left alone: the real AuthMiddleware will handle it.
  */
 const devUser = z.object({
   accountId: z.coerce.number().int().positive().optional(),
-  role: z.enum(["MEMBER", "RECEPTIONIST", "PT", "BRANCH_MANAGER", "ADMIN"]),
+  role: z.enum(["MEMBER", "RECEPTIONIST", "PT", "INSTRUCTOR", "BRANCH_MANAGER", "ADMIN"]),
   personId: z.coerce.number().int().positive().nullable().optional(),
   branchId: z.coerce.number().int().positive().nullable().optional(),
 });
