@@ -45,7 +45,7 @@ function toPurchasedPackage(row) {
   };
 }
 
-// GET /members/{id}/purchased-packages. filters: { memberId, state?, packageType? }
+// GET /members/{id}/purchased-packages. filters: { memberId, state?, packageType?, soldAtBranchId? }
 async function list(executor, filters, paging) {
   const where = ['s.MemberID = @memberId'];
   const params = {
@@ -61,6 +61,11 @@ async function list(executor, filters, paging) {
   if (filters.state) {
     where.push('s.State = @state');
     params.state = [sql.VarChar(10), PackageState.toDb(filters.state)];
+  }
+  // Branch Manager: only the packages whose invoice was issued at this branch.
+  if (filters.soldAtBranchId) {
+    where.push('s.SoldAtBranchID = @soldAtBranchId');
+    params.soldAtBranchId = [sql.Int, filters.soldAtBranchId];
   }
   const result = await query(
     executor,

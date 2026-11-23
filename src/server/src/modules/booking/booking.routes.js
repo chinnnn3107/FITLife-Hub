@@ -37,8 +37,9 @@ purchasedPackages.get(
   validate({ params: packageParams, query: z.object({ date: isoDate, branchId: id.optional(), trainerId: id.optional() }) }),
   controller.availableSlots,
 );
-purchasedPackages.get('/:purchasedPackageId/training-plan', authenticate, authorize('MEMBER', 'PT', 'BRANCH_MANAGER', 'ADMIN'), validate({ params: packageParams }), controller.getTrainingPlan);
-purchasedPackages.get('/:purchasedPackageId/training-plan/file', authenticate, authorize('MEMBER', 'PT', 'BRANCH_MANAGER', 'ADMIN'), validate({ params: packageParams }), controller.downloadTrainingPlan);
+// The training plan and session notes: the member, a PT of the package and the Admin. Not the Branch Manager.
+purchasedPackages.get('/:purchasedPackageId/training-plan', authenticate, authorize('MEMBER', 'PT', 'ADMIN'), validate({ params: packageParams }), controller.getTrainingPlan);
+purchasedPackages.get('/:purchasedPackageId/training-plan/file', authenticate, authorize('MEMBER', 'PT', 'ADMIN'), validate({ params: packageParams }), controller.downloadTrainingPlan);
 purchasedPackages.put('/:purchasedPackageId/training-plan', authenticate, authorize('PT'), validate({ params: packageParams }), trainingPlans.receive, controller.uploadTrainingPlan);
 
 // ---- /pt-appointments ----

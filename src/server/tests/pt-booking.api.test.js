@@ -253,6 +253,13 @@ test('purchased packages: derived state, sessions, training plan flag, no assign
   assert.equal((await call('adam', 'GET', '/purchased-packages/7')).status, 404);
   assert.equal((await call('james', 'GET', '/purchased-packages/7')).status, 200, 'a PT booked to teach the package sees it (seed PP7)');
   assert.equal((await call('olivia', 'GET', `/purchased-packages/${fx.bettyPP}`)).status, 404, 'a PT who never taught the package');
+
+  // Branch Manager: only the packages sold at their branch (the invoice branch). Seed PP1 was sold at branch 1.
+  assert.equal((await call('bmBranch2', 'GET', '/purchased-packages/1')).status, 404, 'sold at another branch');
+  assert.equal((await call('bmBranch2', 'GET', `/purchased-packages/${fx.adamPP}`)).status, 200, 'sold at branch 2');
+  const bmList = await call('bmBranch2', 'GET', '/members/1/purchased-packages?pageSize=100');
+  assert.ok(bmList.data.length > 0);
+  assert.ok(bmList.data.every((p) => p.soldAtBranchId === 2), 'only packages sold at branch 2');
 });
 
 test('GET /time-slots and /pt-trainers', async () => {
@@ -466,6 +473,9 @@ test('after the start: no-show loses the session, PT absence returns it; complet
   assert.equal(file.status, 200);
   assert.equal((await file.text()).slice(0, 5), '%PDF-');
   assert.equal((await call('olivia', 'GET', `/purchased-packages/${pkgs[1]}/training-plan`)).status, 404);
+  // The Branch Manager never reads training plans, even of a package sold at their branch.
+  assert.equal((await call('bmBranch2', 'GET', `/purchased-packages/${pkgs[1]}/training-plan`)).status, 403);
+  assert.equal((await call('bmBranch2', 'GET', `/purchased-packages/${pkgs[1]}/training-plan/file`)).status, 403);
 
   // Rating once, 1 to 5 (PT-09).
   assert.equal((await call('adam', 'POST', `/pt-appointments/${done}/rating`, { rating: 6 })).status, 422);
