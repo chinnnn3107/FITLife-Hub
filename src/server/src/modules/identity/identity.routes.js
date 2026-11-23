@@ -4,7 +4,7 @@ const controller = require('./identity.controller');
 const schemas = require('./identity.schemas');
 const { validate } = require('../../middleware/validate');
 const { loginLimiter } = require('../../middleware/security');
-const { authenticate } = require('../../middleware/auth');
+const { authenticate, requireRole } = require('../../middleware/auth');
 
 // Mounted at /api/v1/auth (API Contract, Table 13)
 const router = Router();
@@ -18,4 +18,15 @@ router.post('/password/change', authenticate, validate({ body: schemas.changePas
 router.post('/password/forgot', loginLimiter, validate({ body: schemas.forgotPasswordBody }), controller.forgotPassword);
 router.post('/password/reset', loginLimiter, validate({ body: schemas.resetPasswordBody }), controller.resetPassword);
 
-module.exports = router;
+// Mounted at /api/v1/accounts (API Contract, Table 13). Only the Admin locks or unlocks accounts (ACC-08).
+// req.user comes from attachUser in app.js, so requireRole answers 401 without a login.
+const accounts = Router();
+
+accounts.patch(
+  '/:accountId/status',
+  requireRole('ADMIN'),
+  validate({ params: schemas.accountParams, body: schemas.accountStatusBody }),
+  controller.setAccountStatus,
+);
+
+module.exports = { auth: router, accounts };

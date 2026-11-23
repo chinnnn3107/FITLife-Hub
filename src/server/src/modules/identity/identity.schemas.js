@@ -30,4 +30,22 @@ const resetPasswordBody = z.object({
   newPassword,
 });
 
-module.exports = { email, newPassword, loginBody, changePasswordBody, forgotPasswordBody, resetPasswordBody };
+// PATCH /accounts/{accountId}/status (UC 2.5, UC 2.25): lock (DISABLED) or unlock (ACTIVE) an account.
+const accountParams = z.object({
+  accountId: z.coerce.number().int().positive(),
+});
+
+const accountStatusBody = z.object({
+  status: z.enum(['ACTIVE', 'DISABLED']),
+});
+
+module.exports = {
+  email,
+  newPassword,
+  loginBody,
+  changePasswordBody,
+  forgotPasswordBody,
+  resetPasswordBody,
+  accountParams,
+  accountStatusBody,
+};

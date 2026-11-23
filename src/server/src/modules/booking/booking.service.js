@@ -346,7 +346,8 @@ function planUrlOf(purchasedPackageId, planKey) {
   return '/api/v1/purchased-packages/' + purchasedPackageId + '/training-plan/file';
 }
 
-// Who may read a plan: the member of the package, a PT who taught or is booked to teach it, BM and Admin.
+// Who may read a plan: the member of the package, a PT who taught or is booked to teach it, and the Admin.
+// The Branch Manager may not (the route refuses BRANCH_MANAGER).
 async function checkPlanReader(purchasedPackageId, user) {
   const pkg = await membershipService.get(purchasedPackageId, user); // checks MEMBER and PT scope (404)
   if (pkg.package.packageType !== 'PT') {

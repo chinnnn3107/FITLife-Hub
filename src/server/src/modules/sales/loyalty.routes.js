@@ -2,7 +2,7 @@
 const { Router } = require('express');
 const { z } = require('zod');
 const { validate } = require('../../middleware/validate');
-const { requireAuth, requireRole, ROLES } = require('../../middleware/rbac');
+const { requireAuth, requireRole, ROLES } = require('../../middleware/auth');
 const controller = require('./loyalty.controller');
 
 /**
@@ -42,7 +42,7 @@ router.delete(
 
 router.get(
   '/members/:memberId/loyalty',
-  requireRole(MEMBER, RECEPTIONIST, BRANCH_MANAGER),
+  requireRole(MEMBER, RECEPTIONIST, BRANCH_MANAGER, ADMIN),
   validate({ params: z.object({ memberId: z.union([z.literal('me'), id]) }) }), // "me" = the member of the token
   controller.getMemberLoyalty,
 );

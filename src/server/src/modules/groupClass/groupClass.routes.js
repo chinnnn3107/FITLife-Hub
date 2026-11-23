@@ -97,7 +97,7 @@ sessions.post(
   controller.reassign,
 );
 sessions.post('/:groupSessionId/cancel', authenticate, authorize('BRANCH_MANAGER', 'ADMIN'), validate({ params: sessionParams }), controller.cancelSession);
-sessions.post('/:groupSessionId/complete', authenticate, authorize('INSTRUCTOR', 'BRANCH_MANAGER'), validate({ params: sessionParams }), controller.completeSession);
+sessions.post('/:groupSessionId/complete', authenticate, authorize('INSTRUCTOR', 'BRANCH_MANAGER', 'ADMIN'), validate({ params: sessionParams }), controller.completeSession);
 sessions.post(
   '/:groupSessionId/registrations',
   authenticate,

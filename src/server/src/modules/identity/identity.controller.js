@@ -42,4 +42,11 @@ async function resetPassword(req, res) {
   noContent(res);
 }
 
-module.exports = { login, logout, me, changePassword, forgotPassword, resetPassword };
+/** PATCH /accounts/{accountId}/status: the Admin locks or unlocks an account. */
+async function setAccountStatus(req, res) {
+  const result = await service.setAccountStatus(req.params.accountId, req.body.status, req.user);
+  req.log.info({ accountId: result.accountId, status: result.status, by: req.user.accountId }, 'Account status changed');
+  ok(res, result);
+}
+
+module.exports = { login, logout, me, changePassword, forgotPassword, resetPassword, setAccountStatus };

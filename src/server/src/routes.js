@@ -5,7 +5,9 @@ const router = Router();
 
 // Feature modules, mounted under /api/v1. The first router that matches a path answers it, so each
 // path belongs to ONE module: /branches to S3-18, /packages to S3-16, the retail paths to S3-17.
-router.use('/auth', require('./modules/identity/identity.routes'));
+const identity = require('./modules/identity/identity.routes');
+router.use('/auth', identity.auth);
+router.use('/accounts', identity.accounts); // lock / unlock (UC 2.5, UC 2.25)
 
 // S3-18 (SCRUM-75): these routers declare full paths (/branches, /check-ins, /member-tiers, ...)
 router.use(require('./modules/branch/branch.routes')); // /branches, /amenities
