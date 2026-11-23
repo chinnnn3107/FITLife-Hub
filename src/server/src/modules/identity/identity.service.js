@@ -192,8 +192,23 @@ async function resetPassword({ resetToken, newPassword }) {
  * Nothing else is needed to end the sessions of a locked account: authenticate reads the account
  * on every request and answers 401 SESSION_REVOKED once it is Disabled.
  * The purchased packages and appointments of a locked member are not changed.
+ * `admin` is the user of the request (req.user).
  */
-async function setAccountStatus(accountId, status) {
+async function setAccountStatus(accountId, status, admin) {
+  // An Admin cannot lock their own account: nobody could unlock it without editing the database.
+  // The caller is always an active Admin, so this rule also keeps at least one active Admin.
+  // shortcut: two Admins who lock each other at the very same moment could both succeed;
+  // add a check in the SQL update if this ever happens.
+  if (status === "DISABLED" && accountId === admin.accountId) {
+    throw conflict(
+      "CANNOT_DISABLE_OWN_ACCOUNT",
+      msg(
+        "Bạn không thể tự khóa tài khoản của mình.",
+        "You cannot lock your own account.",
+      ),
+    );
+  }
+
   const row = await repo.findAccountById(accountId);
   if (!row) throw notFound("account");
 
