@@ -4,8 +4,8 @@ const passwordHasher = require("./passwordHasher");
 const tokenService = require("./tokenService");
 const mailService = require("./mailService");
 const env = require("../../config/env");
-const { AppError, msg } = require("../../shared/errors");
-const { Role } = require("../../shared/enums");
+const { AppError, msg, notFound, conflict } = require("../../shared/errors");
+const { Role, AccountStatus } = require("../../shared/enums");
 
 const invalidCredentials = () =>
   new AppError(
@@ -187,6 +187,31 @@ async function resetPassword({ resetToken, newPassword }) {
     throw resetLinkInvalid();
 }
 
+/**
+ * UC 2.5 alt. flow 4, UC 2.25 alt. flow 4: the Admin locks (DISABLED) or unlocks (ACTIVE) an account.
+ * Nothing else is needed to end the sessions of a locked account: authenticate reads the account
+ * on every request and answers 401 SESSION_REVOKED once it is Disabled.
+ * The purchased packages and appointments of a locked member are not changed.
+ */
+async function setAccountStatus(accountId, status) {
+  const row = await repo.findAccountById(accountId);
+  if (!row) throw notFound("account");
+
+  // EMP-04: the account of an employee who has left can never be unlocked.
+  if (status === "ACTIVE" && row.EmployeeID && row.EmployeeStatus === "Left") {
+    throw conflict(
+      "ACCOUNT_PERMANENTLY_DISABLED",
+      msg(
+        "Nhân viên đã nghỉ việc, không thể mở khóa tài khoản.",
+        "The employee has left, the account cannot be unlocked.",
+      ),
+    );
+  }
+
+  await repo.updateAccountStatus(accountId, AccountStatus.toDb(status));
+  return { accountId: accountId, status: status };
+}
+
 /** true when the account may still use the API: Active and, for staff, Working (UC 2.2, alt. flow 4). */
 function isUsable(row) {
   if (!row || (!row.MemberID && !row.EmployeeID)) return false;
@@ -200,6 +225,7 @@ module.exports = {
   changePassword,
   requestPasswordReset,
   resetPassword,
+  setAccountStatus,
   toUser,
   isUsable,
 };

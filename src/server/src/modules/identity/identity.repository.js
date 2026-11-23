@@ -47,4 +47,18 @@ async function updatePasswordHash(accountId, oldHash, newHash) {
   return r.rowsAffected[0] === 1;
 }
 
-module.exports = { findAccountByEmail, findAccountById, updatePasswordHash };
+/**
+ * Sets ACCOUNT.Status ('Active' or 'Disabled', the database values).
+ * The trigger TR_Account_Guard also refuses to unlock the account of an employee who has left (50003).
+ * Returns true when the row was updated.
+ */
+async function updateAccountStatus(accountId, status) {
+  const r = await query(
+    null,
+    'UPDATE dbo.ACCOUNT SET Status = @status WHERE AccountID = @accountId',
+    { accountId, status },
+  );
+  return r.rowsAffected[0] === 1;
+}
+
+module.exports = { findAccountByEmail, findAccountById, updatePasswordHash, updateAccountStatus };

@@ -107,4 +107,17 @@ describe('API routes: authentication, roles and validation (no database needed)'
   it('TC-API-05 a broken X-Dev-User header is 400', async () => {
     assert.equal((await call('GET', '/member-tiers', { headers: { 'X-Dev-User': '{bad' } })).code, 'BAD_REQUEST');
   });
+
+  it('TC-API-06 lock / unlock an account: Admin only, status ACTIVE or DISABLED', async () => {
+    const body = { status: 'DISABLED' };
+    assert.equal((await call('PATCH', '/accounts/1/status', { body })).code, 'UNAUTHENTICATED');
+    assert.equal((await call('PATCH', '/accounts/1/status', { headers: user('BRANCH_MANAGER'), body })).code, 'FORBIDDEN');
+    // The Instructor is one of the 6 roles: the header is accepted (not 400), then the role is refused.
+    assert.equal((await call('PATCH', '/accounts/1/status', { headers: user('INSTRUCTOR'), body })).code, 'FORBIDDEN');
+
+    const admin = user('ADMIN', { branchId: null });
+    const r = await call('PATCH', '/accounts/abc/status', { headers: admin, body: { status: 'LOCKED' } });
+    assert.equal(r.status, 422);
+    assert.deepEqual(r.json.error.details.map((d) => d.field).sort(), ['accountId', 'status']);
+  });
 });
