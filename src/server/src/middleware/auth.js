@@ -70,10 +70,14 @@ function attachUser(req, res, next) {
 /**
  * RbacMiddleware.requireRole (SAD 4.8): only the listed roles may call the endpoint.
  * Roles use the API values of ROLES above (MEMBER, RECEPTIONIST, PT, INSTRUCTOR, BRANCH_MANAGER, ADMIN).
- * The Admin may do everything a Branch Manager does (API Contract 3.2), so list ADMIN with BRANCH_MANAGER:
- *   router.get('/employees', authenticate, requireRole('BRANCH_MANAGER', 'ADMIN'), controller.list);
+ * The Admin may do everything a Branch Manager does (API Contract 3.2): when BRANCH_MANAGER is listed,
+ * ADMIN is let in too, even if a route forgets to write it.
+ *   router.get('/employees', authenticate, requireRole('BRANCH_MANAGER'), controller.list); // BM and Admin
  */
 function requireRole(...roles) {
+  if (roles.includes(ROLES.BRANCH_MANAGER)) {
+    roles.push(ROLES.ADMIN);
+  }
   return (req, _res, next) => {
     if (!req.user) return next(unauthenticated());
     if (!roles.includes(req.user.role)) return next(forbidden());
