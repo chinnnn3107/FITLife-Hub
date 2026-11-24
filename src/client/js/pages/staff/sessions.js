@@ -7,13 +7,17 @@
  *                 the member (NoShow, the session is lost) or the PT (cancelled, the session is returned).
  * API (Contract v1.2): GET /pt-appointments, POST .../cancel | complete | absence,
  *   GET | PUT /purchased-packages/{id}/training-plan.
+ *   PT card "Giáo án của hội viên" (UC 2.49, PLN-01, PLN-04): the PT packages this PT has taught, with
+ *   their plan; open it, or upload / replace it. GET /pt-appointments?status=COMPLETED, GET /purchased-packages/{id}.
  */
 import { mountShell } from '../../layout/shell.js';
 import { ROLES } from '../../config.js';
 import { ptBooking } from '../../api/ptBooking.js';
 import { confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
-import { sessionItem, stars, cancelledNote, choiceDialog, completeDialog, dayLabel } from '../../components/ptSession.js';
+import { sessionItem, stars, cancelledNote, choiceDialog, completeDialog, planDialog, dayLabel } from '../../components/ptSession.js';
+import { badge } from '../../components/badge.js';
+import { renderTable } from '../../components/table.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { formatCurrency, toIsoDate, addDays } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
@@ -93,6 +97,9 @@ async function act(run, doneKey) {
     showError(err);
   }
   await load();
+  if (isPt()) {
+    await loadPlans(); // completing an assessment session uploads a plan
+  }
 }
 
 async function cancel(a, when) {
@@ -139,6 +146,98 @@ async function noShow(a, when) {
   await act(() => ptBooking.recordAbsence(a.appointmentId, absentParty), 'staff.sessions.noShowDone');
 }
 
+// ---------- "Giáo án của hội viên" (PT only, UC 2.49) ----------
+
+// The PT packages this PT has taught: one row per package that has a completed session with this PT.
+// shortcut: reads the last 100 completed sessions only, page through them if a PT ever has more packages.
+async function taughtPackages() {
+  const { data } = await ptBooking.listAppointments({ status: 'COMPLETED', pageSize: 100 });
+  const packageIds = [];
+  for (const appointment of data) {
+    if (!packageIds.includes(appointment.purchasedPackageId)) {
+      packageIds.push(appointment.purchasedPackageId);
+    }
+  }
+  const packages = [];
+  for (const packageId of packageIds) {
+    packages.push(await ptBooking.purchasedPackage(packageId));
+  }
+  return packages;
+}
+
+// "Member name" and, under it, the package name.
+function memberCell(pkg) {
+  return el('div', {}, el('b', {}, pkg.member.fullName), el('div', { class: 'u-muted u-small' }, pkg.package.packageName));
+}
+
+// "Đã có" with an "Open" button, or the orange "Chưa có" tag.
+function planCell(pkg) {
+  if (!pkg.hasTrainingPlan) {
+    return badge(t('staff.sessions.planMissing'), 'warning');
+  }
+  return el(
+    'div',
+    { class: 'u-row' },
+    badge(t('staff.sessions.planReady'), 'info'),
+    el('button', { class: 'btn btn--ghost btn--sm', type: 'button', onClick: () => openPlan(pkg) }, t('staff.sessions.planOpen')),
+  );
+}
+
+// "Tải lên" when there is no plan yet, "Thay" to replace it.
+function uploadCell(pkg) {
+  let label = t('staff.sessions.planUpload');
+  if (pkg.hasTrainingPlan) {
+    label = t('staff.sessions.planReplace');
+  }
+  return el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => uploadPlan(pkg) }, label);
+}
+
+const PLAN_COLUMNS = [
+  { key: 'member', label: t('staff.sessions.planMember'), render: memberCell },
+  { key: 'plan', label: t('staff.sessions.plan'), render: planCell },
+  { key: 'actions', label: '', render: uploadCell },
+];
+
+async function loadPlans() {
+  try {
+    renderTable($('plans'), PLAN_COLUMNS, await taughtPackages(), { emptyText: t('staff.sessions.plansEmpty') });
+  } catch (err) {
+    showError(err);
+    renderTable($('plans'), PLAN_COLUMNS, [], { emptyText: t('staff.sessions.plansLoadError') });
+  }
+}
+
+async function openPlan(pkg) {
+  try {
+    const plan = await ptBooking.trainingPlan(pkg.purchasedPackageId);
+    await ptBooking.openTrainingPlan(plan.planUrl);
+  } catch (err) {
+    showError(err);
+  }
+}
+
+async function uploadPlan(pkg) {
+  let current = t('staff.sessions.planCurrentNone');
+  if (pkg.hasTrainingPlan) {
+    current = t('staff.sessions.planCurrentReady');
+  }
+  const file = await planDialog({
+    title: t('staff.sessions.planDialogTitle'),
+    text: pkg.member.fullName + ' · ' + pkg.package.packageName,
+    current: current,
+  });
+  if (!file) {
+    return;
+  }
+  try {
+    await ptBooking.uploadTrainingPlan(pkg.purchasedPackageId, file);
+    toast.success(t('staff.sessions.planUploaded'));
+  } catch (err) {
+    showError(err);
+  }
+  await loadPlans();
+}
+
 if (ctx) {
   setupHeader();
   $('filters').addEventListener('change', load);
@@ -147,4 +246,8 @@ if (ctx) {
     load();
   });
   load();
+  if (isPt()) {
+    $('plans-card').hidden = false;
+    loadPlans();
+  }
 }

@@ -468,3 +468,13 @@
     justify-self: start;
   }
 }
+
+/* "Giáo án của hội viên" sits in the narrow side column: the table fits it instead of scrolling. */
+#plans {
+  min-width: 0;
+}
+
+#plans th,
+#plans td {
+  padding: var(--space-2);
+}
