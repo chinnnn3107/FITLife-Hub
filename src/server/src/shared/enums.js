@@ -38,6 +38,10 @@ const Role = makeEnum({
 });
 const AccountStatus = makeEnum({ ACTIVE: "Active", DISABLED: "Disabled" });
 const EmployeeStatus = makeEnum({ WORKING: "Working", LEFT: "Left" });
+const WorkScheduleStatus = makeEnum({
+  SCHEDULED: "Scheduled",
+  CANCELLED: "Cancelled",
+});
 const Gender = makeEnum({ MALE: "Male", FEMALE: "Female" });
 
 const PackageType = makeEnum({
@@ -86,6 +90,7 @@ module.exports = {
   Role,
   AccountStatus,
   EmployeeStatus,
+  WorkScheduleStatus,
   Gender,
   PackageType,
   PackageState,

@@ -164,4 +164,34 @@ describe('API routes: authentication, roles and validation (no database needed)'
     assert.equal(r4.status, 422);
     assert.deepEqual(r4.json.error.details.map((d) => d.field).sort(), ['employeeId', 'terminationDate']);
   });
+
+  it('TC-API-09 work shifts: every employee reads, only the Admin writes (UC 2.24)', async () => {
+    assert.equal((await call('GET', '/work-shifts')).code, 'UNAUTHENTICATED');
+    assert.equal((await call('GET', '/work-shifts', { headers: user('MEMBER') })).code, 'FORBIDDEN');
+    assert.equal((await call('POST', '/work-shifts', { headers: user('BRANCH_MANAGER'), body: {} })).code, 'FORBIDDEN');
+    assert.equal((await call('DELETE', '/work-shifts/1', { headers: user('BRANCH_MANAGER') })).code, 'FORBIDDEN');
+
+    const admin = user('ADMIN', { personId: 6, branchId: null });
+    const r = await call('POST', '/work-shifts', { headers: admin, body: { shiftName: 'Late', startTime: '22:00', endTime: '20:00' } });
+    assert.equal(r.status, 422);
+    assert.equal(r.json.error.details[0].field, 'endTime');
+    const r2 = await call('POST', '/work-shifts', { headers: admin, body: { shiftName: '', startTime: '06:0', endTime: '24:00' } });
+    assert.equal(r2.status, 422);
+    assert.deepEqual(r2.json.error.details.map((d) => d.field).sort(), ['endTime', 'shiftName', 'startTime']);
+  });
+
+  it('TC-API-10 work schedules: the Branch Manager and the Admin write; no Instructor or Member (UC 2.16, 2.26)', async () => {
+    assert.equal((await call('GET', '/work-schedules', { headers: user('INSTRUCTOR') })).code, 'FORBIDDEN');
+    assert.equal((await call('GET', '/work-schedules', { headers: user('MEMBER') })).code, 'FORBIDDEN');
+    assert.equal((await call('POST', '/work-schedules', { headers: user('RECEPTIONIST'), body: {} })).code, 'FORBIDDEN');
+    assert.equal((await call('POST', '/work-schedules/1/cancel', { headers: user('PT') })).code, 'FORBIDDEN');
+
+    const manager = user('BRANCH_MANAGER', { personId: 1 });
+    const r = await call('POST', '/work-schedules', { headers: manager, body: { employeeId: 2, workDate: '2099-02-30', shiftIds: [] } });
+    assert.equal(r.status, 422);
+    assert.deepEqual(r.json.error.details.map((d) => d.field).sort(), ['shiftIds', 'workDate']);
+    const r2 = await call('GET', '/work-schedules?from=2099-02-01&to=2099-01-01', { headers: manager });
+    assert.equal(r2.status, 422);
+    assert.equal((await call('POST', '/work-schedules/abc/cancel', { headers: manager })).status, 422);
+  });
 });
