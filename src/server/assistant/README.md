@@ -9,7 +9,7 @@ This is a runnable Python FALLBACK demo and shared frontend integration for UC *
 - [Conceptual & Logical Design v1.0](../../../docs/analysis%20and%20design/FITLife_Conceptual_And_Logical_Design_v1.0.docx)
 - [API Contract v1.2](../../../docs/analysis%20and%20design/FITLife_API_Contract_Specification_v1.2.docx)
 - [SAD v1.0](../../../docs/analysis%20and%20design/FITLife_Software_Architecture_Document_v1.0.docx)
-- [UCS v1.1 — UC 2.38 / 2.39](../../../docs/requirements/FITLife_Use_Case_Specification_v1.1.docx)
+- [UCS v1.2 — UC 2.38 / 2.39](../../../docs/requirements/FITLife_Use_Case_Specification_v1.2.docx)
 
 ## Run on Windows
 
@@ -41,7 +41,7 @@ Developer preview bypasses the API and only returns a sample chat answer. Keep t
 | [chatWidget.js](../../client/js/components/chatWidget.js) | Shared widget, mode/source/refusal labels, suggested questions and conversation controls |
 | [member/home.js](../../client/js/pages/member/home.js) | Member home using purchased packages and stored loyalty points |
 
-The widget offers eight VI/EN questions: package prices, remaining PT sessions, points, PT appointments, branch hours, products, tiers and promotions. Yoga class schedules are not suggested. A Yoga package is still a supported catalogue item.
+The widget offers eight VI/EN questions: package prices, remaining PT sessions, points, PT appointments, branch hours, products, tiers and promotions. The demo fixture includes a GroupClass package.
 
 ## Supported endpoints
 
@@ -62,7 +62,7 @@ All paths are relative to `/api/v1`.
 
 **Contract clarification:** API v1.2 Section 4.2 uses `/members/{memberId}/purchased-packages` (`me` allowed) for a member's list. The bare `GET /purchased-packages` is a BM/ADM PT-management endpoint, so the member-only demo returns 403 for it. The retired `/members/me/subscriptions` and `/members/me/overview` return 404. Booking writes and public catalogue REST endpoints are outside this demo; catalogue data is available through the assistant.
 
-Package responses expose `purchasedPackageId`, `invoiceId`, `package` (`packageId`, `name`, `packageType`), `pricePaid`, `startDate`, `endDate`, `state`, `totalSessions`, `remainingSessions`, `trainer`. State values are `NOT_STARTED`, `VALID`, `EXPIRED`, `USED_UP`; package types are `GYM`, `PT`, `YOGA`, `SPA`. Non-PT packages have null session counts and trainer.
+Package responses expose `purchasedPackageId`, `invoiceId`, `package` (`packageId`, `packageName`, `packageType`), `pricePaid`, `startDate`, `endDate`, `state`, `totalSessions`, `remainingSessions` and `hasTrainingPlan`. States are `VALID`, `EXPIRED` and `USED_UP`. Package types are `GYM`, `GROUP_CLASS`, `PT` and `SPA`. PT and Spa have session quotas.
 
 ### Chat contract
 
@@ -114,18 +114,18 @@ The fixture uses a fixed reference date: **15 November 2026**, from `meta.asOf`.
 | Rule | Implementation |
 | --- | --- |
 | Package ownership | `PURCHASED_PACKAGE.InvoiceID → INVOICE.MemberID`; no stored MemberID on purchased packages |
-| End date | `StartDate + PACKAGE.DurationDays − 1`; derived on read, inclusive end date |
-| State | Future start → `NOT_STARTED`; otherwise zero PT sessions → `USED_UP`; otherwise past end date → `EXPIRED`; else `VALID` |
-| Remaining sessions | Read `PURCHASED_PACKAGE.RemainingSessions` directly; only PT packages have a session quota |
-| Assigned PT | Read `PURCHASED_PACKAGE.TrainerID` |
+| Dates | Start on the invoice date. End date is inclusive and derived from the package duration. |
+| State | Past end date → `EXPIRED`. Otherwise zero sessions → `USED_UP`. Other purchases are `VALID`. |
+| Remaining sessions | Read `PURCHASED_PACKAGE.RemainingSessions` for PT and Spa. |
+| PT identity | The appointment work schedule identifies the trainer. |
 | Appointment history | `PT_APPOINTMENT.PurchasedPackageID`; actual trainer/date via `WORK_SCHEDULE`, branch via the trainer's dated `BRANCH_ASSIGNMENT` |
 | Products on invoices | `INVOICE_PRODUCT_LINE`, key `(InvoiceID, VariantID)`; package sales are separate purchased-package rows |
 | Points | Read `MEMBER.LoyaltyPoints` and `PointsYear`; never recalculate or reset points in a read-only tool |
 | Tier thresholds | `MEMBER_TIER.MinYearlyPoints`; current tier remains the stored `MEMBER.TierID` |
 | Sale visibility | `PACKAGE.IsOnSale`, `PRODUCT_VARIANT.IsOnSale`; no branch Status column |
-| Yoga | A `PackageType`; no Yoga scheduling tables/functions |
+| Group classes | `GroupClass` packages appear in the fixture catalogue. Class schedules require a separate data source. |
 
-Member An has **93 points**, **SILVER** tier, a PT package with **7 sessions remaining**, an upcoming PT appointment on **16 November**, and a Yoga package that starts **1 December** (`NOT_STARTED`). Member Binh has expired/used-up packages and no appointments. PT sessions have already been deducted for two completed appointments and one booked appointment in An's fixture.
+Member An has **93 points**, **SILVER** tier, **7 PT sessions** and **2 Spa sessions** remaining, and an upcoming PT appointment on **16 November** relative to the fixture date. Member Binh has expired packages and no appointments.
 
 The member home also uses the browser's current date for upcoming appointments. Update fixture dates and expectations together for a later demo. Historical trainer information comes from the appointment work schedule, so a later trainer reassignment does not rewrite it.
 

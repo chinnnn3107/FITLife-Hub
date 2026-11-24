@@ -35,9 +35,9 @@ The 36 passing test methods include multiple regression cases. They establish fi
 | Area | Verified behavior |
 | --- | --- |
 | CLD schema | Exact fixture columns against `FITLife_Conceptual_And_Logical_Design_v1.0.docx`, numeric identifiers, primary keys, composite invoice-product keys and foreign-key references |
-| Package migration | PURCHASED_PACKAGE ownership through INVOICE, assigned TrainerID, directly stored RemainingSessions; no legacy subscription, assignment or Yoga scheduling tables |
-| Dates/state | StartDate + DurationDays − 1; inclusive start/end boundaries; NOT_STARTED fixture; VALID, EXPIRED and USED_UP; future-start precedence and used-up-before-expired precedence after activation |
-| Non-PT packages | Gym/Yoga/Spa have null total/remaining session counts and no assigned trainer |
+| Package migration | PURCHASED_PACKAGE ownership through INVOICE, stored RemainingSessions and PlanURL, trainer identity via appointment work schedule |
+| Dates/state | Invoice date plus duration minus one day; inclusive end date; VALID, EXPIRED and USED_UP, with expiry checked before the quota |
+| Package quotas | PT and Spa have total and remaining sessions. Gym and GroupClass have no quota. |
 | Points | Read MEMBER.LoyaltyPoints and MinYearlyPoints; changing invoice amounts does not change the point result |
 | PT history | Appointment ownership through PurchasedPackageID; date/trainer through WorkSchedule; historical trainer survives reassignment |
 | Catalogue | Prices, tier discounts and branch hours follow fixture; IsOnSale filters packages and variants |
@@ -80,7 +80,7 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). Use the normal login form, 
 2. Ask “Đăng ký gói Yoga như thế nào?”: approved guidance with source faq:3 and no refusal.
 3. Ask “Tôi muốn huỷ buổi PT”: refusal and guidance; no data changes.
 4. Ask “Lịch Yoga tuần này?”: contact reception, with no class schedule returned. Ask “Gói Yoga giá bao nhiêu?”: supported package information.
-5. Ask about own points/packages. Confirm the Yoga package beginning 1 December is NOT_STARTED and that the PT count is 7.
+5. Ask about own points and packages. Confirm 93 points, 7 PT sessions and 2 Spa sessions.
 6. Ask about package/product prices, tier benefits, branches and promotions. Confirm mode FALLBACK and data sources such as view:PACKAGE and faq:1.
 7. Inspect network responses: chat has exactly the API v1.2 fields. List requests use `/members/me/purchased-packages`; no `/members/me/subscriptions` request remains on home.
 8. Continue a conversation, verify its ID is reused, then clear it. DELETE should return 204 and the next question should omit the previous ID.

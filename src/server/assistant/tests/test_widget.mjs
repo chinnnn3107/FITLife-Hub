@@ -181,11 +181,14 @@ await test('Member home uses purchased packages and stored loyalty points', asyn
   fetchImpl = async url => {
     const path = new URL(url).pathname;
     if (path.endsWith('/members/me/purchased-packages')) {
-      assert.equal(new URL(url).searchParams.get('state'), 'VALID');
+      assert.equal(new URL(url).searchParams.get('state'), null);
       return response(200, { data: [{ purchasedPackageId: 2,
-        package: { packageId: 2, name: '10-Session PT', packageType: 'PT' },
-        remainingSessions: 7, totalSessions: 10, state: 'VALID', endDate: '2027-01-29' }],
-        meta: { totalItems: 1 } });
+        invoiceId: 5, package: { packageId: 2, packageName: '10-Session PT', packageType: 'PT' },
+        remainingSessions: 7, totalSessions: 10, state: 'VALID', endDate: '2027-01-29' },
+        { purchasedPackageId: 3, invoiceId: 6,
+          package: { packageName: 'Old Gym', packageType: 'GYM' },
+          state: 'EXPIRED', endDate: '2025-10-10' }],
+        meta: { totalItems: 2, totalPages: 1 } });
     }
     if (path.endsWith('/members/me/loyalty')) return response(200, { data: { tier: 'SILVER', loyaltyPoints: 93 } });
     if (path.endsWith('/pt-appointments')) return response(200, { data: [] });
@@ -203,6 +206,7 @@ await test('Member home uses purchased packages and stored loyalty points', asyn
   assert.equal(ids.get('pts').textContent, '93');
   assert.equal(ids.get('pkg-pt').textContent, '7');
   assert.ok(ids.get('pkg-label').textContent.includes('10-Session PT'));
+  assert.ok(ids.get('package-history').textContent.includes('Old Gym'));
   assert.equal(ids.get('greeting-name').textContent, 'Member An');
 });
 console.log(`${passed} widget/ApiClient tests passed (DOM harness; no browser layout).`);

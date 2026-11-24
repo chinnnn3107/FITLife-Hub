@@ -1,4 +1,4 @@
-"""Read-only CLD v1.0 repositories and deterministic FALLBACK responder.
+"""Read-only demo data and deterministic FALLBACK responder.
 
 Tool registry names follow SAD v1.0. Sources identify data, not tool names.
 """
@@ -19,37 +19,39 @@ def index(table, key):
     return {row[key]: row for row in TABLES[table]}
 
 
+def package_start_date(row):
+    return date.fromisoformat(index('INVOICE', 'InvoiceID')[row['InvoiceID']]['IssuedAt'][:10])
+
+
 def package_end_date(row):
     package = index('PACKAGE', 'PackageID')[row['PackageID']]
-    return date.fromisoformat(row['StartDate']) + timedelta(days=package['DurationDays'] - 1)
+    return package_start_date(row) + timedelta(days=package['DurationDays'] - 1)
 
 
 def purchased_package_state(row, today=AS_OF):
-    # A package starts on the day it is bought; an exhausted PT quota wins over expiry.
-    if row['RemainingSessions'] == 0:
-        return 'USED_UP'
     if package_end_date(row) < today:
         return 'EXPIRED'
+    if row['RemainingSessions'] == 0:
+        return 'USED_UP'
     return 'VALID'
 
 
 def purchased_packages(member_id):
     invoices = index('INVOICE', 'InvoiceID')
     packages = index('PACKAGE', 'PackageID')
-    employees = index('EMPLOYEE', 'EmployeeID')
     result = []
     for row in TABLES['PURCHASED_PACKAGE']:
-        if invoices[row['InvoiceID']]['MemberID'] != member_id:
+        if invoices[row['InvoiceID']]['MemberID'] != member_id or package_start_date(row) > AS_OF:
             continue
         p = packages[row['PackageID']]
-        trainer = employees.get(row['TrainerID'])
         result.append(dict(
             purchasedPackageId=row['PurchasedPackageID'], invoiceId=row['InvoiceID'],
-            package=dict(packageId=p['PackageID'], name=p['PackageName'], packageType=p['PackageType'].upper()),
-            pricePaid=row['PricePaid'], startDate=row['StartDate'],
+            package=dict(packageId=p['PackageID'], packageName=p['PackageName'],
+                         packageType='GROUP_CLASS' if p['PackageType'] == 'GroupClass' else p['PackageType'].upper()),
+            pricePaid=row['PricePaid'], startDate=package_start_date(row).isoformat(),
             endDate=package_end_date(row).isoformat(), state=purchased_package_state(row),
             totalSessions=p['TotalSessions'], remainingSessions=row['RemainingSessions'],
-            trainer=dict(trainerId=trainer['EmployeeID'], fullName=trainer['FullName']) if trainer else None))
+            hasTrainingPlan=bool(row['PlanURL'])))
     return result
 
 
@@ -127,8 +129,11 @@ def MyMembershipTool(member_id, language):
     parts = [f"Hạng: {l['tier']}; điểm: {l['loyaltyPoints']}; giảm {l['discountPercent']}%." if vi else
              f"Tier: {l['tier']}; points: {l['loyaltyPoints']}; discount {l['discountPercent']}%."]
     for p in purchased_packages(member_id):
-        parts.append(f"{p['package']['name']}: {p['state']}, {p['endDate']}" +
-                     (f", {p['remainingSessions']} " + ('buổi PT còn lại' if vi else 'PT sessions remaining') if p['remainingSessions'] is not None else ''))
+        summary = f"{p['package']['packageName']}: {p['state']}, {p['endDate']}"
+        if p['remainingSessions'] is not None:
+            kind = p['package']['packageType']
+            summary += f", {p['remainingSessions']} " + (f'buổi {kind} còn lại' if vi else f'{kind} sessions remaining')
+        parts.append(summary)
     parts.extend(f"PT: {a['date']} {a['timeSlot']['startTime']}" for a in appointments(member_id)
                  if a['status'] == 'BOOKED' and a['date'] >= AS_OF.isoformat())
     return '\n'.join(parts), ['view:PURCHASED_PACKAGE', 'view:PACKAGE', 'view:MEMBER', 'view:MEMBER_TIER',
@@ -167,7 +172,7 @@ def chat(member_id, message, language='vi'):
         return answer(*ClubInfoTool('tiers'))
     if matches(q, ['chi nhanh', 'mo cua', 'dong cua', 'branch', 'opening', 'facilities', 'tien ich', 'sauna']):
         return answer(*ClubInfoTool('branches'))
-    if matches(q, ['goi', 'gia', 'package', 'price', 'gym', 'pt', 'yoga']):
+    if matches(q, ['goi', 'gia', 'package', 'price', 'gym', 'pt', 'yoga', 'spa', 'group class']):
         return answer(*ClubInfoTool('packages'))
     if matches(q, ['khuyen mai', 'promotion', 'promotions']):
         result = FaqSearchTool('promotions', language)

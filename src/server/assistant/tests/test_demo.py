@@ -62,16 +62,19 @@ class DomainTests(unittest.TestCase):
         from datetime import date
         rows={r['purchasedPackageId']:r for r in domain.purchased_packages(1)}
         self.assertEqual(rows[2]['remainingSessions'],7)
-        self.assertIsNone(rows[4]['remainingSessions'])
+        self.assertEqual(rows[4]['remainingSessions'],2)
+        self.assertEqual(rows[4]['package']['packageType'],'SPA')
         self.assertEqual(rows[2]['endDate'],'2027-01-29')
         row=deepcopy(domain.TABLES['PURCHASED_PACKAGE'][1])
         self.assertEqual(domain.purchased_package_state(row,date(2026,11,1)),'VALID')
         self.assertEqual(domain.purchased_package_state(row,date(2027,1,29)),'VALID')
         self.assertEqual(domain.purchased_package_state(row,date(2027,1,30)),'EXPIRED')
         row['RemainingSessions']=0
-        self.assertEqual(domain.purchased_package_state(row,date(2027,1,30)),'USED_UP')
+        self.assertEqual(domain.purchased_package_state(row,date(2027,1,30)),'EXPIRED')
+        self.assertEqual(domain.purchased_package_state(row,date(2027,1,29)),'USED_UP')
         self.assertEqual(rows[7]['state'],'VALID')
-        self.assertEqual({r['state'] for r in domain.purchased_packages(2)},{'EXPIRED','USED_UP'})
+        self.assertEqual({r['state'] for r in domain.purchased_packages(2)},{'EXPIRED'})
+        self.assertIn('2 SPA sessions remaining',domain.chat(1,'my packages','en')['answer'])
 
     def test_loyalty_reads_member_points_not_invoice_totals(self):
         tables=deepcopy(domain.TABLES)
@@ -107,11 +110,8 @@ class DomainTests(unittest.TestCase):
         self.assertIn('PT: 2026-11-16',domain.chat(1,'my bookings','en')['answer'])
         self.assertNotIn('\nPT:',domain.chat(2,'my bookings','en')['answer'])
         self.assertEqual(domain.appointments(2),[])
-        tables=deepcopy(domain.TABLES)
-        tables['PURCHASED_PACKAGE'][1]['TrainerID']=3
-        with patch.object(domain,'TABLES',tables):
-            self.assertEqual(domain.purchased_packages(1)[1]['trainer']['trainerId'],3)
-            self.assertEqual(domain.appointments(1)[0]['trainer']['trainerId'],1)
+        self.assertNotIn('trainer',domain.purchased_packages(1)[1])
+        self.assertEqual(domain.appointments(1)[0]['trainer']['trainerId'],1)
 
     def test_fixture_schema_keys_and_references(self):
         from xml.etree import ElementTree as E
@@ -124,6 +124,8 @@ class DomainTests(unittest.TestCase):
         for name,rows in domain.TABLES.items():
             i=next(i for i,line in enumerate(paragraphs) if line==name and i+1<len(paragraphs) and ', ' in paragraphs[i+1])
             columns=set(paragraphs[i+1].split(', '))
+            if name == 'PURCHASED_PACKAGE':
+                columns = (columns - {'TrainerID', 'StartDate'}) | {'PlanURL'}
             for row in rows:
                 self.assertEqual(set(row),columns,name)
                 for key,value in row.items():
@@ -138,12 +140,10 @@ class DomainTests(unittest.TestCase):
         self.assertFalse(set(domain.TABLES)&{'SUBSCRIPTION','PT_ASSIGNMENT','INVOICE_LINE','YOGA_CLASS','YOGA_SESSION','YOGA_CLASS_SCHEDULE','YOGA_PARTICIPATION'})
         for row in domain.TABLES['PURCHASED_PACKAGE']:
             package=domain.index('PACKAGE','PackageID')[row['PackageID']]
-            if package['PackageType']=='PT':
-                self.assertIsNotNone(row['TrainerID'])
+            if package['PackageType'] in {'PT','Spa'}:
                 self.assertTrue(0<=row['RemainingSessions']<=package['TotalSessions'])
             else:
                 self.assertIsNone(row['RemainingSessions'])
-                self.assertIsNone(row['TrainerID'])
                 self.assertIsNone(package['TotalSessions'])
 
 
@@ -298,7 +298,7 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(data['error']['code'],'ACCOUNT_DISABLED')
     def test_member_filters_and_pagination(self):
         rows=self.request('GET','/members/me/purchased-packages?packageType=SPA',token=self.token)[1]['data']
-        self.assertEqual(len(rows),1); self.assertIsNone(rows[0]['remainingSessions'])
+        self.assertEqual(len(rows),1); self.assertEqual(rows[0]['remainingSessions'],2)
         data=self.request('GET','/pt-appointments?status=BOOKED&pageSize=1',token=self.token)[1]
         self.assertEqual(data['meta']['totalItems'],1)
         self.assertEqual(self.request('GET','/pt-appointments?page=-1',token=self.token)[0],422)
