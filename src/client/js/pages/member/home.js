@@ -1,6 +1,6 @@
 /**
  * Member portal home (UC 2.8, 2.15). Endpoints from API Contract v1.2:
- *   GET /members/me/purchased-packages?state=VALID   -> [{ purchasedPackageId, package, startDate, endDate, totalSessions, remainingSessions, state, trainer }]
+ *   GET /members/me/purchased-packages           -> package history including expired and used-up purchases
  *   GET /members/me/loyalty                      -> { tier, discountPercent, loyaltyPoints, nextTier, pointsToNextTier }
  *   GET /pt-appointments?status=BOOKED&from=...  -> [{ appointmentId, date, timeSlot, status, trainer, branch }]
  * Mock data (same shapes) is used while the session is a dev preview.
@@ -42,16 +42,40 @@ function greeting() {
 const tierLabel = (tier) => (hasKey(`tiers.${tier}`) ? t(`tiers.${tier}`) : tier || '—');
 
 function renderPackage(purchasedPackages) {
-  // Show the PT package first (it has sessions to count), otherwise the first valid one.
-  const sub = purchasedPackages.find((s) => s.package?.packageType === 'PT') || purchasedPackages[0];
+  const valid = purchasedPackages.filter((pkg) => pkg.state === 'VALID');
+  const sub = valid.find((pkg) => pkg.package.packageType === 'PT') || valid[0];
   if (!sub) {
     document.getElementById('pkg-label').textContent = t('member.home.noPackage');
     return;
   }
-  document.getElementById('pkg-label').textContent = t('member.home.package', { name: sub.package.name, status: t(`status.${sub.state}`) });
-  const left = sub.remainingSessions ?? null;
+  const name = sub.package.packageName ?? sub.package.name;
+  document.getElementById('pkg-label').textContent = t('member.home.package', { name, status: t(`status.${sub.state}`) });
+  const left = sub.package.packageType === 'PT' ? sub.remainingSessions : null;
   document.getElementById('pkg-pt').textContent = left === null ? '—' : formatNumber(left);
   document.getElementById('pkg-until').textContent = formatDate(sub.endDate);
+}
+
+function renderHistory(packages) {
+  const history = document.getElementById('package-history');
+  const items = packages.map((pkg) => {
+    const name = pkg.package.packageName ?? pkg.package.name;
+    const sessions = pkg.remainingSessions == null ? '' :
+      ` · ${t('member.home.sessionsRemaining', { count: pkg.remainingSessions, total: pkg.totalSessions })}`;
+    const invoice = pkg.invoiceId ? ` · ${t('member.home.purchaseInvoice', { id: pkg.invoiceId })}` : '';
+    const dates = [pkg.startDate, pkg.endDate].filter(Boolean).map(formatDate).join(' – ');
+    return el('li', {}, el('strong', {}, name), ` · ${t(`status.${pkg.state}`)} · ${dates}${sessions}${invoice}`);
+  });
+  replaceChildren(history, items.length ? el('ul', { class: 'u-stack' }, items) : el('p', {}, t('member.home.emptyHistory')));
+}
+
+async function readPurchaseHistory() {
+  const path = '/members/me/purchased-packages';
+  const first = await api.get(path, { query: { pageSize: 100 }, raw: true });
+  const packages = [...first.data];
+  for (let page = 2; page <= first.meta.totalPages; page += 1) {
+    packages.push(...await api.get(path, { query: { page, pageSize: 100 } }));
+  }
+  return packages;
 }
 
 function renderUpcoming(list) {
@@ -92,13 +116,14 @@ if (ctx) {
       const [purchasedPackages, loyalty, appointments] = ctx.session.mock
         ? [MOCK.purchasedPackages, MOCK.loyalty, MOCK.appointments]
         : await Promise.all([
-          api.get('/members/me/purchased-packages', { query: { state: 'VALID' } }),
+          readPurchaseHistory(),
           api.get('/members/me/loyalty'),
           api.get('/pt-appointments', { query: { status: 'BOOKED', from: toIsoDate(), sort: 'date', pageSize: 5 } }),
         ]);
       renderPackage(purchasedPackages || []);
+      renderHistory(purchasedPackages || []);
       document.getElementById('pts').textContent = formatNumber(loyalty.loyaltyPoints);
-      document.getElementById('tier').textContent = tierLabel(loyalty.tier);
+      document.getElementById('tier').textContent = tierLabel(loyalty.tier?.tierName ?? loyalty.tier);
       renderUpcoming(appointments || []);
     } catch (err) {
       showError(err);

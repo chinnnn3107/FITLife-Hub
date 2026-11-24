@@ -335,6 +335,7 @@ export default {
       loadError: 'Could not load your schedule.',
     },
     checkin: {
+      spa: { open: 'Spa packages', confirm: 'Confirm one Spa visit for {name}?', done: 'Spa visit confirmed. Sessions remaining: {count}.', empty: 'No Spa package with sessions available.' },
       pageTitle: 'Check-in · FITLife Staff',
       title: 'Desk check-in',
       branchLabel: 'Counter mode · {branch}',
@@ -453,6 +454,10 @@ export default {
       afternoon: 'Good afternoon',
       evening: 'Good evening',
       packageStatus: 'Package status',
+      purchaseHistory: 'Package purchase history',
+      emptyHistory: 'You have no purchased packages.',
+      sessionsRemaining: '{count} of {total} sessions left',
+      purchaseInvoice: 'Invoice #{id}',
       package: '{name} package · {status}',
       ptLeft: 'PT sessions left · valid until',
       loyalty: 'Loyalty',

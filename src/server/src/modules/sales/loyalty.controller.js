@@ -2,6 +2,7 @@
 // Express handlers of the member tiers and the loyalty view.
 const loyaltyService = require("./loyalty.service");
 const { ok, created, noContent } = require("../../shared/response");
+const { forbidden } = require("../../shared/errors");
 
 // GET /member-tiers. A short list, returned whole without meta (API Contract, Section 2.5).
 async function listTiers(req, res) {
@@ -30,7 +31,10 @@ async function deleteTier(req, res) {
 // GET /members/{memberId}/loyalty
 async function getMemberLoyalty(req, res) {
   let memberId = req.params.memberId;
-  if (memberId === "me") memberId = req.user.personId;
+  if (memberId === "me") {
+    if (req.user.role !== "MEMBER") throw forbidden();
+    memberId = req.user.personId;
+  }
   const loyalty = await loyaltyService.getMemberLoyalty(req.user, memberId);
   ok(res, loyalty);
 }

@@ -35,6 +35,14 @@ function setUpPackagesPage(page) {
 
     const typeSelect = select('packageType', [['GYM', 'Gym'], ['GROUP_CLASS', 'Group class'], ['PT', 'PT'], ['SPA', 'Spa']]);
     typeSelect.value = pkg ? pkg.packageType : 'GYM';
+    typeSelect.disabled = Boolean(pkg);
+    const hasQuota = () => ['PT', 'SPA'].includes(typeSelect.value);
+    function updateQuotaField() {
+      sessionsInput.disabled = !hasQuota();
+      sessionsInput.required = hasQuota();
+    }
+    typeSelect.addEventListener('change', updateQuotaField);
+    updateQuotaField();
     form.append(field('packageType', typeSelect));
 
     const onSale = input('isOnSale', 'checkbox');
@@ -47,23 +55,17 @@ function setUpPackagesPage(page) {
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       action(save, async function () {
-        // PKG-02: only a PT package has a number of sessions.
-        let totalSessions = null;
-        if (typeSelect.value === 'PT') {
-          totalSessions = Number(sessionsInput.value);
-        }
         const body = {
           packageName: nameInput.value,
           price: Number(priceInput.value),
           durationDays: Number(durationInput.value),
-          totalSessions: totalSessions,
-          packageType: typeSelect.value,
+          totalSessions: hasQuota() ? Number(sessionsInput.value) : null,
           isOnSale: onSale.checked,
         };
         if (pkg) {
           await api.patch('/packages/' + pkg.packageId, { body: body });
         } else {
-          await api.post('/packages', { body: body });
+          await api.post('/packages', { body: { ...body, packageType: typeSelect.value } });
         }
         replaceChildren(editor);
         await loadPackages();

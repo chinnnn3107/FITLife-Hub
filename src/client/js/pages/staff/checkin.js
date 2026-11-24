@@ -155,6 +155,7 @@ function createMockApi(user) {
 
 function createRealApi(user) {
   return {
+    spaEnabled: true,
     eligibility: (q) => api.get('/check-ins/eligibility', { query: q }),
     checkIn: (memberId) => api.post('/check-ins', { body: { memberId } }),
     checkOut: (memberId) => api.post('/check-ins/check-out', { body: { memberId } }),
@@ -316,6 +317,10 @@ function renderResult(data, handlers) {
         checks,
         notice,
         el('div', { class: 'checkin-result__actions' }, actions),
+        handlers.spa ? el('div', { class: 'checkin-result__actions' },
+          el('button', { class: 'btn btn--outline', type: 'button', onClick: handlers.spa }, t('staff.checkin.spa.open')),
+          el('div', { id: 'spa-packages' }),
+        ) : null,
         !ready && !inside
           ? el('p', { class: 'u-small u-muted' }, el('kbd', {}, 'Esc'), ' ', t('staff.checkin.backToScan'))
           : null,
@@ -415,12 +420,35 @@ if (ctx) {
     }
   }
 
+  const spa = () => run(async () => {
+    const memberId = current.member.memberId;
+    const packages = await api.get(`/members/${memberId}/purchased-packages`, {
+      query: { packageType: 'SPA', state: 'VALID', pageSize: 100 },
+    });
+    const list = $('#spa-packages');
+    replaceChildren(list, packages.length ? packages.map((pkg) => {
+      const label = () => `${pkg.package.packageName} (${pkg.remainingSessions})`;
+      const button = el('button', { class: 'btn btn--outline', type: 'button' }, label());
+      button.addEventListener('click', () => run(async () => {
+        if (!window.confirm(t('staff.checkin.spa.confirm', { name: pkg.package.packageName }))) return;
+        const result = await api.post(`/purchased-packages/${pkg.purchasedPackageId}/spa-visits`);
+        pkg.remainingSessions = result.remainingSessions;
+        button.textContent = label();
+        button.disabled = result.remainingSessions === 0;
+        toast.success(t('staff.checkin.spa.done', { count: result.remainingSessions }));
+      }));
+      return button;
+    }) : el('p', {}, t('staff.checkin.spa.empty')));
+  });
+
+  const handlers = () => ({ confirm, exit, cancel: reset, spa: source.spaEnabled ? spa : null });
+
   const lookup = () =>
     run(async () => {
       const query = readScan();
       if (!query) return;
       current = await source.eligibility(query);
-      renderResult(current, { confirm, exit, cancel: reset });
+      renderResult(current, handlers());
     });
 
   const confirm = () =>
@@ -436,7 +464,7 @@ if (ctx) {
         // State changed meanwhile (another desk, package expired...): show the fresh checks.
         if (err.status === 409) {
           current = await source.eligibility({ memberId: member.memberId });
-          renderResult(current, { confirm, exit, cancel: reset });
+          renderResult(current, handlers());
         }
       }
       refreshSide();

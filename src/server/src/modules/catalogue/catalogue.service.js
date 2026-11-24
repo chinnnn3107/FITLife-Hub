@@ -5,27 +5,24 @@ const unitOfWork = require("../../db/unitOfWork");
 const { msg, notFound, conflict, validation } = require("../../shared/errors");
 const catalogueRepository = require("./catalogue.repository");
 
-function isEmpty(value) {
-  return value === null || value === undefined;
-}
-
-// PKG-02: totalSessions is required for a PT package and empty for the other types.
+// PKG-02: only PT and Spa packages have a session quota.
 function checkSessions(packageType, totalSessions) {
-  if (packageType === "PT" && (isEmpty(totalSessions) || totalSessions <= 0))
+  const hasQuota = packageType === "PT" || packageType === "SPA";
+  if (hasQuota && (!Number.isInteger(totalSessions) || totalSessions <= 0))
     throw validation([
       {
         field: "totalSessions",
         code: "REQUIRED",
-        message: "totalSessions is required for a PT package (PKG-02).",
+        message: "totalSessions is required for PT and Spa packages (PKG-02).",
       },
     ]);
 
-  if (packageType !== "PT" && !isEmpty(totalSessions))
+  if (!hasQuota && totalSessions != null)
     throw validation([
       {
         field: "totalSessions",
         code: "NOT_ALLOWED",
-        message: "Only PT packages have totalSessions (PKG-02).",
+        message: "Only PT and Spa packages have totalSessions (PKG-02).",
       },
     ]);
 }

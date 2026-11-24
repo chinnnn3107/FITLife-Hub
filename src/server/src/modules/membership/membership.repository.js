@@ -127,4 +127,12 @@ async function setPlanKey(executor, purchasedPackageId, planKey) {
   });
 }
 
-module.exports = { list, findById, lock, trainerActivity, findPlanKey, setPlanKey, toPurchasedPackage };
+async function confirmSpaVisit(purchasedPackageId) {
+  const result = await query(null, 'EXEC dbo.sp_ConfirmSpaVisit @PurchasedPackageID = @id', {
+    id: [sql.Int, purchasedPackageId],
+  });
+  const visit = result.recordset[0];
+  return { purchasedPackageId: visit.PurchasedPackageID, remainingSessions: visit.RemainingSessions };
+}
+
+module.exports = { list, findById, lock, trainerActivity, findPlanKey, setPlanKey, toPurchasedPackage, confirmSpaVisit };

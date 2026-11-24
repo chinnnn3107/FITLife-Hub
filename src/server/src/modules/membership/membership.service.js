@@ -54,4 +54,4 @@ async function getForUpdate(tx, purchasedPackageId) {
   return membershipRepository.findById(tx, purchasedPackageId, null);
 }
 
-module.exports = { listForMember, get, getForUpdate };
+module.exports = { listForMember, get, getForUpdate, confirmSpaVisit: membershipRepository.confirmSpaVisit };

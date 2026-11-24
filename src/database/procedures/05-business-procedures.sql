@@ -18,7 +18,7 @@
 --  50130 buoi nhom da bat dau             50131 goi khong thuoc hoi vien / khong co dang ky
 --  50132 buoi nhom chua ket thuc / khong Scheduled
 --  50140 con PT trong (dat lich truc tiep) 50141 yeu cau khong o trang thai Pending
---  50150 khong xac nhan duoc buoi Spa (tai khoan khoa, goi khong con han / het buoi)
+--  50150-50154 khong xac nhan duoc buoi Spa (khong tim thay, sai loai, tai khoan khoa, het han, het buoi)
 -- =========================================================================
 USE FITLifeDB;
 GO
@@ -837,7 +837,7 @@ GO
 --     Khong luu luot Spa (thoi diem, chi nhanh).
 -- =========================================================================
 CREATE OR ALTER PROCEDURE dbo.sp_ConfirmSpaVisit
-    @MemberID           INT,
+    @MemberID           INT = NULL,
     @PurchasedPackageID INT,
     @Now                DATETIME = NULL
 AS
@@ -849,20 +849,42 @@ BEGIN
         DECLARE @Today DATE = CAST(@Now AS DATE);
         BEGIN TRANSACTION;
 
+        DECLARE @Visit TABLE (PurchasedPackageID INT, RemainingSessions INT);
         UPDATE pp SET RemainingSessions = pp.RemainingSessions - 1
+        OUTPUT inserted.PurchasedPackageID, inserted.RemainingSessions INTO @Visit
         FROM dbo.PURCHASED_PACKAGE pp
         JOIN dbo.INVOICE v  ON v.InvoiceID = pp.InvoiceID
         JOIN dbo.PACKAGE p  ON p.PackageID = pp.PackageID
         JOIN dbo.MEMBER m   ON m.MemberID = v.MemberID
         JOIN dbo.ACCOUNT a  ON a.AccountID = m.AccountID
-        WHERE pp.PurchasedPackageID = @PurchasedPackageID AND v.MemberID = @MemberID
+        WHERE pp.PurchasedPackageID = @PurchasedPackageID
+          AND (@MemberID IS NULL OR v.MemberID = @MemberID)
           AND p.PackageType = 'Spa' AND a.Status = 'Active' AND pp.RemainingSessions > 0
           AND @Today BETWEEN CAST(v.IssuedAt AS DATE) AND DATEADD(DAY, p.DurationDays - 1, CAST(v.IssuedAt AS DATE));
 
         IF @@ROWCOUNT = 0
-            THROW 50150, 'The Spa visit cannot be confirmed: the account must be Active and the Spa package valid today with remaining sessions (PKG-08).', 1;
+        BEGIN
+            DECLARE @PackageType VARCHAR(10), @Status VARCHAR(10), @StartDate DATE, @EndDate DATE;
+            SELECT @PackageType = p.PackageType, @Status = a.Status,
+                   @StartDate = CAST(v.IssuedAt AS DATE),
+                   @EndDate = DATEADD(DAY, p.DurationDays - 1, CAST(v.IssuedAt AS DATE))
+            FROM dbo.PURCHASED_PACKAGE pp
+            JOIN dbo.INVOICE v ON v.InvoiceID = pp.InvoiceID
+            JOIN dbo.PACKAGE p ON p.PackageID = pp.PackageID
+            JOIN dbo.MEMBER m ON m.MemberID = v.MemberID
+            JOIN dbo.ACCOUNT a ON a.AccountID = m.AccountID
+            WHERE pp.PurchasedPackageID = @PurchasedPackageID
+              AND (@MemberID IS NULL OR v.MemberID = @MemberID);
+
+            IF @PackageType IS NULL THROW 50150, 'Purchased package not found.', 1;
+            IF @PackageType <> 'Spa' THROW 50151, 'Not a Spa package.', 1;
+            IF @Status <> 'Active' THROW 50152, 'Member account is disabled.', 1;
+            IF @Today NOT BETWEEN @StartDate AND @EndDate THROW 50153, 'Package is not valid today.', 1;
+            THROW 50154, 'No Spa sessions left.', 1;
+        END;
 
         COMMIT TRANSACTION;
+        SELECT PurchasedPackageID, RemainingSessions FROM @Visit;
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;

@@ -256,6 +256,8 @@ If the earlier VAT extension was already installed on a development database, st
 
 ### Local development and production
 
+For an existing v1.2 development database, apply the updated `sp_ConfirmSpaVisit` definition from `src/database/procedures/05-business-procedures.sql` in SSMS before testing Spa visits. Select the definition through its next `GO` in the correct database. This changes the procedure definition only.
+
 - Configure the SQL login, JWT_SECRET and shared Auth/recovery settings in .env, install dependencies with npm install and start with npm start.
 - In development, the API serves the frontend at http://localhost:3000 and local uploaded images at /uploads. This is a local convenience, not production frontend hosting.
 - In production, the API does not serve the client directory. Host the client separately and allow its origin through CORS_ORIGINS.

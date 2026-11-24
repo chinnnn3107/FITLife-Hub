@@ -107,13 +107,13 @@ const packageFields = {
   imageUrl: imageUrl.optional(),
 };
 
-// PKG-02: only a PT package has a number of sessions.
+// PKG-02: PT and Spa packages have a number of sessions.
 const packageSchema = z
   .object({ ...packageFields, isOnSale: z.boolean().default(true) })
   .refine(function (pkg) {
-    if (pkg.packageType === "PT") return pkg.totalSessions !== null;
-    return pkg.totalSessions === null;
-  }, "Sessions are required only for PT");
+    const hasQuota = pkg.packageType === "PT" || pkg.packageType === "SPA";
+    return hasQuota === (pkg.totalSessions !== null);
+  }, "Sessions are required only for PT and Spa");
 
 const packagePatch = notEmpty(z.object(packageFields).partial());
 

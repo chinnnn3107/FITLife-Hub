@@ -334,6 +334,7 @@ export default {
       loadError: 'Không tải được lịch của bạn.',
     },
     checkin: {
+      spa: { open: 'Gói Spa', confirm: 'Xác nhận dùng một lượt Spa của gói {name}?', done: 'Đã xác nhận lượt Spa. Số lượt còn lại: {count}.', empty: 'Hội viên chưa có gói Spa còn lượt sử dụng.' },
       pageTitle: 'Check-in · FITLife Nhân viên',
       title: 'Check-in tại quầy',
       branchLabel: 'Chế độ quầy · {branch}',
@@ -452,6 +453,10 @@ export default {
       afternoon: 'Chào buổi chiều',
       evening: 'Chào buổi tối',
       packageStatus: 'Tình trạng gói tập',
+      purchaseHistory: 'Lịch sử mua gói',
+      emptyHistory: 'Bạn chưa mua gói nào.',
+      sessionsRemaining: 'Còn {count}/{total} buổi',
+      purchaseInvoice: 'Hóa đơn #{id}',
       package: 'Gói {name} · {status}',
       ptLeft: 'buổi PT còn lại · hạn đến',
       loyalty: 'Tích điểm',
