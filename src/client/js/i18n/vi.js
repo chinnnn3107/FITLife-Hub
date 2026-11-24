@@ -1,6 +1,7 @@
 import retail from './retail.vi.js';
 import group from './group.vi.js';
 import facility from './facility.vi.js';
+import memberData from './memberdata.vi.js';
 /**
  * Từ điển tiếng Việt (ngôn ngữ mặc định). Cùng key với en.js - thêm key mới
  * vào CẢ HAI file. Menu, nút, badge, tiêu đề cột: giữ chữ NGẮN (không xuống dòng).
@@ -9,6 +10,7 @@ export default {
   retail,
   group,
   facility,
+  memberData,
   common: {
     close: 'Đóng',
     cancel: 'Hủy',
@@ -66,6 +68,8 @@ export default {
       groupClasses: 'Lớp nhóm',
       bookings: 'Lịch hẹn',
       membership: 'Gói tập',
+      profile: 'Hồ sơ',
+      progress: 'Tiến độ cơ thể',
     },
     staff: {
       inventory: retail.inventory,

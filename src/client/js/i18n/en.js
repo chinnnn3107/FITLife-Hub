@@ -1,6 +1,7 @@
 import retail from './retail.en.js';
 import group from './group.en.js';
 import facility from './facility.en.js';
+import memberData from './memberdata.en.js';
 /**
  * English dictionary. Same keys as vi.js - add every new key to BOTH files.
  * Group keys by where they're used: common / roles / nav / errors / <portal>.<page>.
@@ -10,6 +11,7 @@ export default {
   retail,
   group,
   facility,
+  memberData,
   common: {
     close: 'Close',
     cancel: 'Cancel',
@@ -67,6 +69,8 @@ export default {
       groupClasses: 'Group classes',
       bookings: 'Bookings',
       membership: 'Membership',
+      profile: 'Profile',
+      progress: 'Body progress',
     },
     staff: {
       inventory: retail.inventory,

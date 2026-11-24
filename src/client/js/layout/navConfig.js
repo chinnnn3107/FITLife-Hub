@@ -36,6 +36,8 @@ export const NAV = {
     { id: 'group-classes', href: 'pages/member/group-classes.html', icon: 'yoga' },  // UC 2.42, 2.43, 2.45
     { id: 'bookings', href: 'pages/member/bookings.html', icon: 'calendar' },    // UC 2.13, 2.15, 2.25
     { id: 'membership', href: 'pages/member/membership.html', icon: 'card' },  // UC 2.7, 2.8
+    { id: 'progress', href: 'pages/member/progress.html', icon: 'chart' },     // UC 2.51 (body measurements, BMI)
+    { id: 'profile', href: 'pages/member/profile.html', icon: 'user' },         // UC 2.5 (own profile)
   ],
 
   staff: [
