@@ -9,7 +9,9 @@ async function main() {
   // Fail fast if the database is unreachable at startup.
   await getPool();
   const server = app.listen(env.port, () => {
-    logger.info(`FITLife API listening on http://localhost:${env.port}/api/v1 (health: /health)`);
+    const baseUrl = `http://localhost:${server.address().port}`;
+    if (!env.isProd) logger.info(`FITLife web login ${baseUrl}/`);
+    logger.info(`FITLife API health ${baseUrl}/health`);
     if (env.devAuth) logger.warn('DEV_AUTH is on: the X-Dev-User header is accepted instead of a JWT');
     scheduler.start(); // UC 2.21 auto check-out, UC 2.41 loyalty year
   });
