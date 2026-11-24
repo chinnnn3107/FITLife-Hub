@@ -422,6 +422,19 @@ describe('Employees, transfer and termination (UC 2.1, 2.25, 2.37)', () => {
     assert.equal(updatedFields.sessionCommission, null);
   });
 
+  it('TC-EMP-18a a PT with upcoming work schedules cannot become an Instructor (409)', async () => {
+    const promise = staffService.updateEmployee(3, { role: 'INSTRUCTOR' }, admin);
+
+    await rejectsWith(promise, 409, 'WORK_SCHEDULES_NOT_CANCELLED');
+    assert.equal(updatedFields, undefined);
+  });
+
+  it('TC-EMP-18b a Receptionist without work schedules becomes an Instructor', async () => {
+    await staffService.updateEmployee(2, { role: 'INSTRUCTOR' }, admin);
+
+    assert.equal(updatedFields.role, 'INSTRUCTOR');
+  });
+
   it('TC-EMP-19 the Admin cannot change their own role (409)', async () => {
     const promise = staffService.updateEmployee(6, { role: 'RECEPTIONIST' }, admin);
 

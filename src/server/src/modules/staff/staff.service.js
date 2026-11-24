@@ -34,6 +34,10 @@ const ERROR_MESSAGES = {
     'Hãy giao các buổi lớp nhóm sắp tới cho HLV lớp nhóm khác hoặc hủy chúng trước.',
     'Give the upcoming group sessions of this instructor to another instructor or cancel them first.',
   ],
+  WORK_SCHEDULES_NOT_CANCELLED: [
+    'Nhân viên còn lịch làm việc sắp tới. Hãy hủy các lịch này trước khi đổi vai trò.',
+    'The employee still has upcoming work schedules. Cancel them before changing the role.',
+  ],
   ALREADY_TERMINATED: ['Nhân viên đã nghỉ việc trước đó.', 'The employee is already terminated.'],
   CANNOT_DISABLE_OWN_ACCOUNT: ['Bạn không thể tự cho mình nghỉ việc.', 'You cannot terminate your own employment.'],
   CANNOT_CHANGE_OWN_ROLE: ['Bạn không thể tự đổi vai trò của mình.', 'You cannot change your own role.'],
@@ -287,8 +291,17 @@ async function updateEmployee(employeeId, body, admin) {
       await checkUsedValues(tx, { phoneNumber: phoneNumber }, employeeId);
     }
 
-    // shortcut: a role change keeps the upcoming work schedules and group sessions of the employee;
-    // add a check here if a PT who becomes an Instructor must first lose their schedules.
+    // Only a Receptionist and a PT have work schedules (UC 2.26, trigger 50034). A role change to another role
+    // (Instructor, Branch Manager, Admin) is refused while the employee still has upcoming Scheduled work schedules.
+    // The Booked appointments on those schedules are not touched: cancel the schedules first.
+    if (roleChanges && role !== 'RECEPTIONIST' && role !== 'PT') {
+      const work = await staffRepository.countWorkFrom(tx, employeeId, today());
+      if (work.schedules > 0) {
+        throw staffError('WORK_SCHEDULES_NOT_CANCELLED');
+      }
+    }
+
+    // shortcut: a role change keeps the upcoming group sessions of the employee.
     await staffRepository.updateEmployee(tx, employeeId, {
       fullName: fullName,
       phoneNumber: phoneNumber,
