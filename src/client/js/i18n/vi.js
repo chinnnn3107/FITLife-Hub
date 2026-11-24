@@ -87,6 +87,7 @@ export default {
       reports: 'Báo cáo',
       members: 'Hội viên',
       staff: 'Nhân viên',
+      schedule: 'Ca làm & lịch làm việc',
       payroll: 'Bảng lương',
       packages: 'Gói tập',
       pt: 'PT & đánh giá',

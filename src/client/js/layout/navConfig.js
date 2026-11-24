@@ -61,7 +61,8 @@ export const NAV = {
     { id: 'reports', href: 'pages/management/reports.html', icon: 'chart', group: 'overview' },          // UC 2.44-2.46
 
     { id: 'members', href: 'pages/management/members.html', icon: 'users', group: 'people' },            // UC 2.1, 2.5
-    { id: 'staff', href: 'pages/management/staff.html', icon: 'user', group: 'people' },                   // UC 2.34, 2.35
+    { id: 'staff', href: 'pages/management/staff.html', icon: 'user', group: 'people', roles: [ADMIN] }, // UC 2.1, 2.25, 2.37
+    { id: 'schedule', href: 'pages/management/schedule.html', icon: 'clock', group: 'people' },     // UC 2.24, 2.26 (time slots: S4-04)
     { id: 'payroll', href: 'pages/management/payroll.html', icon: 'wallet', group: 'people' },           // UC 2.36-2.39
 
     { id: 'packages', href: 'pages/management/packages.html', icon: 'card', group: 'services', roles: [ADMIN] }, // UC 2.9
@@ -69,7 +70,6 @@ export const NAV = {
     { id: 'group-classes', href: 'pages/management/group-classes.html', icon: 'yoga', group: 'services' }, // UC 2.10, 2.44, 2.46
 
     { id: 'branches', href: 'pages/management/branches.html', icon: 'building', group: 'operations' }, // UC 2.32 (2.47 deactivate: Admin only, guard inside the page)
-    { id: 'time-slots', href: 'pages/management/time-slots.html', icon: 'clock', group: 'operations' }, // UC 2.33
     { id: 'products', href: 'pages/management/products.html', icon: 'box', group: 'operations', roles: [ADMIN] }, // UC 2.30
     { id: 'inventory', href: 'pages/management/inventory.html', icon: 'box', group: 'operations', roles: [ADMIN, BRANCH_MANAGER] },
     { id: 'invoices', href: 'pages/management/invoices.html', icon: 'receipt', group: 'operations' }, // UC 2.42

@@ -1,0 +1,91 @@
+/* ==========================================================================
+   Work schedules (S3-15): pages/management/schedule.html.
+   Copied from the UI/UX Prototype ("sch-bar", "sch-toggle", "sch-nav", "asch-pill"). Tokens only.
+   ========================================================================== */
+
+/* Bar above the schedule table: day / week toggle, branch, week navigation */
+.sch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sch-toggle {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.sch-toggle .btn {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-secondary);
+}
+
+.sch-toggle .btn[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.sch-nav {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.sch-nav b {
+  min-width: 150px;
+  text-align: center;
+}
+
+/* One shift in the week table: morning (am), afternoon / evening (pm), cancelled (off) */
+.asch-pill {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 3px 9px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.asch-pill.am {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+}
+
+.asch-pill.pm {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-tint);
+}
+
+.asch-pill.off {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+/* Shift check boxes of the "Phân lịch làm" dialog */
+.sch-shifts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.sch-shifts label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}

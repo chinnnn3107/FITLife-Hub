@@ -88,6 +88,7 @@ export default {
       reports: 'Reports',
       members: 'Members',
       staff: 'Staff',
+      schedule: 'Shifts & work schedules',
       payroll: 'Payroll',
       packages: 'Packages',
       pt: 'PT & feedback',
