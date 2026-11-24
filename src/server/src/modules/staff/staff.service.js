@@ -1,8 +1,8 @@
 'use strict';
-// Staff & Payroll: employees, branch assignments, transfer and termination
-// (UC 2.1, 2.25, 2.37; ACC-07, BRA-03, ASG-01, ASG-04, EMP-02 to EMP-05, GRP-06).
+// Staff & Payroll: employees, branch assignments, transfer, termination, salary and the monthly salary report
+// (UC 2.1, 2.25, 2.27, 2.29, 2.37; ACC-07, BRA-03, ASG-01, ASG-04, EMP-02 to EMP-05, GRP-06, SAL-04).
 //
-// Only the Admin creates, changes, transfers and terminates employees (the routes check the role).
+// Only the Admin creates, changes, transfers and terminates employees, and enters salaries (the routes check the role).
 // The Branch Manager reads the employees of their branch; every employee reads their own profile.
 // The service checks each rule first and throws the error code of the API Contract (Table 19); the database
 // triggers and procedures are the safety net, and translateDbError() turns their errors into the same codes.
@@ -17,6 +17,7 @@ const { offsetOf, buildMeta } = require('../../shared/pagination');
 const { today } = require('../../shared/dates');
 const { AppError, msg, notFound, conflict, validation } = require('../../shared/errors');
 const { Role, EmployeeStatus } = require('../../shared/enums');
+const bookingService = require('../booking/booking.service');
 const staffRepository = require('./staff.repository');
 
 // ---------- Error codes of the API Contract (Table 19) ----------
@@ -396,6 +397,89 @@ async function terminateEmployee(employeeId, terminationDate, admin) {
   });
 }
 
+// ---------- UC 2.27: base salary and session commission ----------
+
+// PATCH /employees/{employeeId}/salary: both values are updated in place, without history (EMP-02).
+// The new base salary counts from the next report; a new commission only for sessions completed afterwards,
+// because each completed appointment keeps the commission copied at completion (PT-07).
+async function updateSalary(employeeId, body) {
+  return runInTransaction(async function (tx) {
+    const employee = await findEmployeeOr404(tx, employeeId);
+    if (employee.status === 'LEFT') {
+      throw staffError('EMPLOYEE_LEFT');
+    }
+    // UC 2.27 alt. flow 2: only a PT has a session commission.
+    if (body.sessionCommission !== undefined && employee.role !== 'PT') {
+      throw validation([
+        { field: 'sessionCommission', code: 'INVALID_VALUE', message: 'Only a PT has a session commission.' },
+      ]);
+    }
+
+    let baseSalary = employee.baseSalary;
+    if (body.baseSalary !== undefined) {
+      baseSalary = body.baseSalary;
+    }
+    let sessionCommission = employee.sessionCommission;
+    if (body.sessionCommission !== undefined) {
+      sessionCommission = body.sessionCommission;
+    }
+
+    await staffRepository.updateSalary(tx, employeeId, baseSalary, sessionCommission);
+    return { employeeId: employeeId, baseSalary: baseSalary, sessionCommission: sessionCommission };
+  });
+}
+
+// ---------- UC 2.29: monthly salary report ----------
+
+// GET /salary-report?month=yyyy-MM&branchId=: for each employee of the month, the base salary, the PT commission
+// at each branch (the sum of the commissions of the sessions completed there) and the gross pay (SAL-04):
+//   grossPay = baseSalary + PT commission of the month
+// Nothing is stored. An employee without a base salary is marked isSalaryMissing (alt. flow 1); their gross pay
+// is then the commission only. With branchId, the report keeps the employees who worked at that branch during
+// the month, and still shows their commissions at every branch, so the gross pay stays the employee's total.
+async function getSalaryReport(query) {
+  const parts = query.month.split('-');
+  const employees = await staffRepository.listEmployeesForMonth(null, {
+    year: Number(parts[0]),
+    month: Number(parts[1]),
+    branchId: query.branchId,
+  });
+  // One entry per PT and branch: { trainer, branch, sessions, total } (booking service, PT-08).
+  const commission = await bookingService.getCommission({ month: query.month });
+
+  const report = [];
+  for (const employee of employees) {
+    const commissionsByBranch = [];
+    let ptCommission = 0;
+    for (const entry of commission.totalsByBranch) {
+      if (entry.trainer.trainerId === employee.employeeId) {
+        commissionsByBranch.push({ branch: entry.branch, sessions: entry.sessions, total: entry.total });
+        ptCommission = ptCommission + entry.total;
+      }
+    }
+
+    let baseSalaryForPay = 0;
+    if (employee.baseSalary !== null) {
+      baseSalaryForPay = employee.baseSalary;
+    }
+
+    report.push({
+      employee: {
+        employeeId: employee.employeeId,
+        fullName: employee.fullName,
+        role: employee.role,
+        status: employee.status,
+      },
+      baseSalary: employee.baseSalary,
+      commissionsByBranch: commissionsByBranch,
+      ptCommission: ptCommission,
+      grossPay: baseSalaryForPay + ptCommission,
+      isSalaryMissing: employee.baseSalary === null,
+    });
+  }
+  return report;
+}
+
 module.exports = {
   createEmployee,
   listEmployees,
@@ -404,4 +488,6 @@ module.exports = {
   listBranchAssignments,
   transferEmployee,
   terminateEmployee,
+  updateSalary,
+  getSalaryReport,
 };

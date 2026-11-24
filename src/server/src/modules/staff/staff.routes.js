@@ -1,6 +1,7 @@
 'use strict';
-// Staff & Payroll: employees, branch assignments and termination (API Contract v1.2, Table 19;
-// UC 2.1, 2.25, 2.37). Mounted at /api/v1/employees in routes.js.
+// Staff & Payroll: employees, branch assignments, termination, salary and the monthly salary report
+// (API Contract v1.2, Table 19; UC 2.1, 2.25, 2.27, 2.29, 2.37).
+// Two routers because the paths live under /employees and /salary-report; routes.js mounts both.
 // req.user comes from attachUser in app.js, so requireRole answers 401 without a login.
 const { Router } = require('express');
 const { z } = require('zod');
@@ -83,6 +84,20 @@ const updateEmployeeBody = z
     path: ['sessionCommission'],
   });
 
+// PATCH /employees/{id}/salary (UC 2.27). The service refuses a session commission for an employee who is not a PT.
+const salaryBody = z
+  .object({
+    baseSalary: money.positive().optional(), // EMP-02: above 0
+    sessionCommission: money.min(0).optional(), // EMP-02: 0 or more
+  })
+  .refine((b) => Object.keys(b).length > 0, { message: 'Send at least one field.' });
+
+// GET /salary-report?month=yyyy-MM&branchId= (UC 2.29)
+const salaryReportQuery = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use the format yyyy-MM.'),
+  branchId: id.optional(),
+});
+
 // GET /employees
 const listQuery = pageQuery.extend({
   branchId: id.optional(),
@@ -137,4 +152,16 @@ router.post(
   controller.terminateEmployee,
 );
 
-module.exports = router;
+// Base salary and, for a PT, the session commission (UC 2.27, EMP-02).
+router.patch(
+  '/:employeeId/salary',
+  requireRole('ADMIN'),
+  validate({ params: employeeParams, body: salaryBody }),
+  controller.updateSalary,
+);
+
+// ---- /salary-report (UC 2.29): the Admin only ----
+const salaryReport = Router();
+salaryReport.get('/', requireRole('ADMIN'), validate({ query: salaryReportQuery }), controller.getSalaryReport);
+
+module.exports = { employees: router, salaryReport: salaryReport };

@@ -49,6 +49,18 @@ async function terminateEmployee(req, res) {
   ok(res, result);
 }
 
+// PATCH /employees/{employeeId}/salary
+async function updateSalary(req, res) {
+  const result = await staffService.updateSalary(req.params.employeeId, req.body);
+  req.log.info({ employeeId: result.employeeId, by: req.user.accountId }, 'Salary changed');
+  ok(res, result);
+}
+
+// GET /salary-report?month=yyyy-MM&branchId=
+async function getSalaryReport(req, res) {
+  ok(res, await staffService.getSalaryReport(req.validatedQuery));
+}
+
 module.exports = {
   createEmployee,
   listEmployees,
@@ -57,4 +69,6 @@ module.exports = {
   listBranchAssignments,
   transferEmployee,
   terminateEmployee,
+  updateSalary,
+  getSalaryReport,
 };

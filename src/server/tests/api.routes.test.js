@@ -194,4 +194,18 @@ describe('API routes: authentication, roles and validation (no database needed)'
     assert.equal(r2.status, 422);
     assert.equal((await call('POST', '/work-schedules/abc/cancel', { headers: manager })).status, 422);
   });
+
+  it('TC-API-11 salary and salary report: Admin only; base salary above 0, commission 0 or more (UC 2.27, 2.29)', async () => {
+    assert.equal((await call('PATCH', '/employees/3/salary', { headers: user('BRANCH_MANAGER'), body: {} })).code, 'FORBIDDEN');
+    assert.equal((await call('GET', '/salary-report?month=2026-11', { headers: user('BRANCH_MANAGER') })).code, 'FORBIDDEN');
+    assert.equal((await call('GET', '/salary-report?month=2026-11', { headers: user('PT') })).code, 'FORBIDDEN');
+
+    const admin = user('ADMIN', { personId: 6, branchId: null });
+    const r = await call('PATCH', '/employees/3/salary', { headers: admin, body: { baseSalary: 0, sessionCommission: -1 } });
+    assert.equal(r.status, 422);
+    assert.deepEqual(r.json.error.details.map((d) => d.field).sort(), ['baseSalary', 'sessionCommission']);
+    assert.equal((await call('PATCH', '/employees/3/salary', { headers: admin, body: {} })).status, 422);
+    assert.equal((await call('GET', '/salary-report?month=2026-13', { headers: admin })).status, 422);
+    assert.equal((await call('GET', '/salary-report', { headers: admin })).status, 422);
+  });
 });

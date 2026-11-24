@@ -286,6 +286,49 @@ async function terminateEmployee(executor, employeeId, terminationDate) {
   });
 }
 
+// ---------- Salary ----------
+
+// Saves the base salary and the session commission (EMP-02); both are updated in place, without history.
+async function updateSalary(executor, employeeId, baseSalary, sessionCommission) {
+  await query(
+    executor,
+    'UPDATE dbo.EMPLOYEE SET BaseSalary = @baseSalary, SessionCommission = @sessionCommission WHERE EmployeeID = @id',
+    { id: int(employeeId), baseSalary: money(baseSalary), sessionCommission: money(sessionCommission) },
+  );
+}
+
+// The employees who worked in a month: hired by the last day of the month and not terminated by its first day
+// (the termination date is the first day they no longer work). With branchId: only the employees who had an
+// assignment at that branch during the month. Returns [{ employeeId, fullName, role, status, baseSalary }].
+async function listEmployeesForMonth(executor, filters) {
+  const result = await query(
+    executor,
+    `DECLARE @first DATE = DATEFROMPARTS(@year, @month, 1);
+     DECLARE @last DATE = EOMONTH(@first);
+     SELECT e.EmployeeID, e.FullName, e.Role, e.Status, e.BaseSalary
+       FROM dbo.EMPLOYEE e
+      WHERE e.HireDate <= @last
+        AND (e.TerminationDate IS NULL OR e.TerminationDate > @first)
+        AND (@branchId IS NULL OR EXISTS (
+              SELECT 1 FROM dbo.BRANCH_ASSIGNMENT ba
+               WHERE ba.EmployeeID = e.EmployeeID AND ba.BranchID = @branchId
+                 AND ba.StartDate <= @last AND (ba.EndDate IS NULL OR ba.EndDate > @first)))
+      ORDER BY e.EmployeeID`,
+    { year: int(filters.year), month: int(filters.month), branchId: int(filters.branchId) },
+  );
+  const employees = [];
+  for (const row of result.recordset) {
+    employees.push({
+      employeeId: row.EmployeeID,
+      fullName: row.FullName,
+      role: Role.toApi(row.Role),
+      status: EmployeeStatus.toApi(row.Status),
+      baseSalary: moneyOf(row.BaseSalary),
+    });
+  }
+  return employees;
+}
+
 module.exports = {
   listEmployees,
   findEmployee,
@@ -299,4 +342,6 @@ module.exports = {
   listGroupSessionIdsFrom,
   transferEmployee,
   terminateEmployee,
+  updateSalary,
+  listEmployeesForMonth,
 };
