@@ -207,6 +207,10 @@ describe('API routes: authentication, roles and validation (no database needed)'
     assert.equal((await call('PATCH', '/employees/3/salary', { headers: admin, body: {} })).status, 422);
     assert.equal((await call('GET', '/salary-report?month=2026-13', { headers: admin })).status, 422);
     assert.equal((await call('GET', '/salary-report', { headers: admin })).status, 422);
+    // UC 2.28: PT (own) and Admin only
+    assert.equal((await call('GET', '/pt-commissions?month=2026-11', { headers: user('RECEPTIONIST') })).code, 'FORBIDDEN');
+    assert.equal((await call('GET', '/pt-commissions?month=2026-11', { headers: user('BRANCH_MANAGER') })).code, 'FORBIDDEN');
+    assert.equal((await call('GET', '/pt-commissions?month=11-2026', { headers: admin })).status, 422);
   });
 
   it('TC-API-12 exercise library: Members browse, only the Admin changes, visitors cannot see it (UC 2.52, 2.53)', async () => {

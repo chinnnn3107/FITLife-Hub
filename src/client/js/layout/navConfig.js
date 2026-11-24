@@ -63,7 +63,7 @@ export const NAV = {
     { id: 'members', href: 'pages/management/members.html', icon: 'users', group: 'people' },            // UC 2.1, 2.5
     { id: 'staff', href: 'pages/management/staff.html', icon: 'user', group: 'people', roles: [ADMIN] }, // UC 2.1, 2.25, 2.37
     { id: 'schedule', href: 'pages/management/schedule.html', icon: 'clock', group: 'people' },     // UC 2.24, 2.26 (time slots: S4-04)
-    { id: 'payroll', href: 'pages/management/payroll.html', icon: 'wallet', group: 'people' },           // UC 2.36-2.39
+    { id: 'payroll', href: 'pages/management/payroll.html', icon: 'wallet', group: 'people', roles: [ADMIN] }, // UC 2.27-2.29
 
     { id: 'packages', href: 'pages/management/packages.html', icon: 'card', group: 'services', roles: [ADMIN] }, // UC 2.9
     { id: 'pt', href: 'pages/management/pt.html', icon: 'dumbbell', group: 'services' },           // UC 2.11, 2.20

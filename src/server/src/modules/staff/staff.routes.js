@@ -164,4 +164,9 @@ router.patch(
 const salaryReport = Router();
 salaryReport.get('/', requireRole('ADMIN'), validate({ query: salaryReportQuery }), controller.getSalaryReport);
 
-module.exports = { employees: router, salaryReport: salaryReport };
+// ---- /pt-commissions (UC 2.28): a PT reads their own, the Admin any PT or branch ----
+const ptCommissionsQuery = salaryReportQuery.extend({ trainerId: id.optional() });
+const ptCommissions = Router();
+ptCommissions.get('/', requireRole('PT', 'ADMIN'), validate({ query: ptCommissionsQuery }), controller.getPtCommissions);
+
+module.exports = { employees: router, salaryReport: salaryReport, ptCommissions: ptCommissions };

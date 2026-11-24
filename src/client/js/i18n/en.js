@@ -89,7 +89,7 @@ export default {
       members: 'Members',
       staff: 'Staff',
       schedule: 'Shifts & work schedules',
-      payroll: 'Payroll',
+      payroll: 'Payroll & commission',
       packages: 'Packages',
       pt: 'PT & feedback',
       groupClasses: 'Group classes',

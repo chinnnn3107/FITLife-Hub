@@ -23,6 +23,7 @@ describe('Salary and the monthly salary report (UC 2.27, 2.29)', () => {
   // What the fakes received.
   let savedSalary;
   let monthFilters;
+  let commissionFilters;
 
   async function fakeFindEmployee(tx, employeeId) {
     for (const employee of [receptionist, trainer, employeeWhoLeft]) {
@@ -42,7 +43,8 @@ describe('Salary and the monthly salary report (UC 2.27, 2.29)', () => {
     return employeesOfMonth;
   }
 
-  async function fakeGetCommission() {
+  async function fakeGetCommission(filters) {
+    commissionFilters = filters;
     return commissionOfMonth;
   }
 
@@ -70,6 +72,7 @@ describe('Salary and the monthly salary report (UC 2.27, 2.29)', () => {
 
     savedSalary = undefined;
     monthFilters = undefined;
+    commissionFilters = undefined;
 
     restoreFakes();
     useFakes(unitOfWork, { withTransaction: fakeTransaction });
@@ -164,5 +167,32 @@ describe('Salary and the monthly salary report (UC 2.27, 2.29)', () => {
     const report = await staffService.getSalaryReport({ month: '2020-01' });
 
     assert.deepEqual(report, []);
+  });
+
+  // ---- UC 2.28: PT commissions ----
+
+  it('TC-SAL-11 a PT reads their own commission of a month', async () => {
+    const trainerUser = { accountId: 3, role: 'PT', personId: 3, branchId: 2 };
+
+    await staffService.getPtCommissions({ month: '2026-11' }, trainerUser);
+
+    assert.equal(commissionFilters.trainerId, 3);
+    assert.equal(commissionFilters.month, '2026-11');
+  });
+
+  it('TC-SAL-12 a PT asking for the commission of another PT gets 403', async () => {
+    const trainerUser = { accountId: 3, role: 'PT', personId: 3, branchId: 2 };
+
+    const promise = staffService.getPtCommissions({ month: '2026-11', trainerId: 4 }, trainerUser);
+
+    await rejectsWith(promise, 403, 'FORBIDDEN');
+  });
+
+  it('TC-SAL-13 the Admin reads the commission of any PT', async () => {
+    const admin = { accountId: 6, role: 'ADMIN', personId: 6, branchId: null };
+
+    await staffService.getPtCommissions({ month: '2026-11', trainerId: 4 }, admin);
+
+    assert.equal(commissionFilters.trainerId, 4);
   });
 });

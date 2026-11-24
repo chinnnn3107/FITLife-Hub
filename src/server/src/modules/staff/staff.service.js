@@ -15,7 +15,7 @@ const passwordHasher = require('../identity/passwordHasher');
 const { resolveBranchScope } = require('../../middleware/auth');
 const { offsetOf, buildMeta } = require('../../shared/pagination');
 const { today } = require('../../shared/dates');
-const { AppError, msg, notFound, conflict, validation } = require('../../shared/errors');
+const { AppError, msg, notFound, conflict, forbidden, validation } = require('../../shared/errors');
 const { Role, EmployeeStatus } = require('../../shared/enums');
 const bookingService = require('../booking/booking.service');
 const staffRepository = require('./staff.repository');
@@ -480,7 +480,23 @@ async function getSalaryReport(query) {
   return report;
 }
 
+// ---------- UC 2.28: PT commissions ----------
+
+// GET /pt-commissions: the commission lines of a month and the totals by branch (booking service, PT-08).
+// A PT sees only their own commission (403 for another PT); the Admin any PT or branch.
+async function getPtCommissions(query, user) {
+  let trainerId = query.trainerId;
+  if (user.role === 'PT') {
+    if (trainerId !== undefined && trainerId !== user.personId) {
+      throw forbidden();
+    }
+    trainerId = user.personId;
+  }
+  return bookingService.getCommission({ month: query.month, trainerId: trainerId, branchId: query.branchId });
+}
+
 module.exports = {
+  getPtCommissions,
   createEmployee,
   listEmployees,
   getEmployee,

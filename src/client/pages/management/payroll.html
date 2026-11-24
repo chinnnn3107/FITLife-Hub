@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="people.payroll.pageTitle">Lương &amp; hoa hồng · FITLife Quản lý</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <!-- UI/UX Prototype, management tab "Lương & hoa hồng" (payrollAdmin). Admin only. -->
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="people.staff.eyebrow">Quản lý / Admin · Toàn hệ thống</span>
+          <h1 class="page__title u-display" data-i18n="people.payroll.title">Lương &amp; hoa hồng</h1>
+          <p class="u-muted" data-i18n="people.staff.intro"></p>
+        </div>
+      </header>
+
+      <section class="u-grid" data-i18n-attr="aria-label:people.payroll.kpis">
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.payroll.kpiMissing">Thiếu lương / hoa hồng</span>
+          <strong class="stat__value" id="kpi-missing">—</strong>
+          <span class="stat__meta" data-i18n="people.payroll.kpiMissingMeta">Cần Admin cập nhật</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.payroll.kpiBase">Tổng lương cơ bản</span>
+          <strong class="stat__value" id="kpi-base">—</strong>
+          <span class="stat__meta" data-i18n="people.payroll.kpiBaseMeta">Nhân viên đang làm việc</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" id="kpi-commission-label"></span>
+          <strong class="stat__value" id="kpi-commission">—</strong>
+          <span class="stat__meta" data-i18n="people.payroll.kpiCommissionMeta">Từ buổi đã hoàn tất</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" id="kpi-gross-label"></span>
+          <strong class="stat__value" id="kpi-gross">—</strong>
+          <span class="stat__meta" data-i18n="people.payroll.kpiGrossMeta">Lương CB + hoa hồng PT</span>
+        </div>
+      </section>
+
+      <!-- Card 1: base salary and session commission (UC 2.27) -->
+      <section class="card u-stack" aria-labelledby="salary-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="salary-title" data-i18n="people.payroll.salaryTitle">Lương cơ bản &amp; hoa hồng mỗi buổi PT</h2>
+            <p class="u-muted u-small" data-i18n="people.payroll.salarySub"></p>
+          </div>
+          <span class="badge badge--neutral">UC 2.27</span>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="salaries"></table>
+        </div>
+        <p class="u-small" id="missing-note" hidden></p>
+      </section>
+
+      <!-- Card 2: PT commission of a month (UC 2.28) -->
+      <section class="card u-stack" aria-labelledby="commission-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="commission-title" data-i18n="people.payroll.commissionTitle">Hoa hồng PT theo tháng</h2>
+            <p class="u-muted u-small" data-i18n="people.payroll.commissionSub"></p>
+          </div>
+          <span class="badge badge--neutral">UC 2.28</span>
+        </header>
+        <div class="u-row">
+          <div class="field">
+            <label class="field__label" for="trainer-select">PT</label>
+            <select class="field__select" id="trainer-select"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="commission-month" data-i18n="people.payroll.month">Tháng</label>
+            <select class="field__select" id="commission-month"></select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="commission"></table>
+        </div>
+      </section>
+
+      <!-- Card 3: monthly salary and PT commission report (UC 2.29) -->
+      <section class="card u-stack" aria-labelledby="report-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="report-title" data-i18n="people.payroll.reportTitle">Báo cáo lương &amp; hoa hồng PT hằng tháng</h2>
+            <p class="u-muted u-small" data-i18n="people.payroll.reportSub"></p>
+          </div>
+          <div class="u-row">
+            <span class="badge badge--neutral">UC 2.29</span>
+            <select class="field__select" id="report-month" data-i18n-attr="aria-label:people.payroll.reportPeriod"></select>
+            <button class="btn btn--outline btn--sm" type="button" id="export-btn" data-i18n="people.payroll.export">⭳ Xuất báo cáo</button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="report"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/payroll.js"></script>
+</body>
+</html>

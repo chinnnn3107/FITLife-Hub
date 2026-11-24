@@ -9,10 +9,11 @@ const identity = require('./modules/identity/identity.routes');
 router.use('/auth', identity.auth);
 router.use('/accounts', identity.accounts); // lock / unlock (UC 2.5, UC 2.25)
 
-// S3-15: employees, branch assignments, transfer, termination, salary (UC 2.1, 2.25, 2.27, 2.29, 2.37)
+// S3-15: employees, transfer, termination, salary, PT commissions (UC 2.1, 2.25, 2.27, 2.28, 2.29, 2.37)
 const staff = require('./modules/staff/staff.routes');
 router.use('/employees', staff.employees);
 router.use('/salary-report', staff.salaryReport);
+router.use('/pt-commissions', staff.ptCommissions);
 
 // S3-15: work shifts and work schedules (UC 2.16, 2.24, 2.26)
 const workSchedule = require('./modules/workSchedule/workSchedule.routes');

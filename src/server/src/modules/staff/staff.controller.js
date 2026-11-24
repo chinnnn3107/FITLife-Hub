@@ -61,7 +61,13 @@ async function getSalaryReport(req, res) {
   ok(res, await staffService.getSalaryReport(req.validatedQuery));
 }
 
+// GET /pt-commissions?month=yyyy-MM&trainerId=&branchId=
+async function getPtCommissions(req, res) {
+  ok(res, await staffService.getPtCommissions(req.validatedQuery, req.user));
+}
+
 module.exports = {
+  getPtCommissions,
   createEmployee,
   listEmployees,
   getEmployee,

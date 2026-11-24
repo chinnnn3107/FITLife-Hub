@@ -88,7 +88,7 @@ export default {
       members: 'Hội viên',
       staff: 'Nhân viên',
       schedule: 'Ca làm & lịch làm việc',
-      payroll: 'Bảng lương',
+      payroll: 'Lương & hoa hồng',
       packages: 'Gói tập',
       pt: 'PT & đánh giá',
       groupClasses: 'Lớp nhóm',
