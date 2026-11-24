@@ -53,7 +53,7 @@ export const NAV = {
     { id: 'teaching', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [INSTRUCTOR] },
     { id: 'group-sessions', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [RECEPTIONIST] },
     // Everyone on staff
-    { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock', roles: [RECEPTIONIST, PT, SALES_STAFF] }, // Instructors have no work schedules                              // UC 2.17
+    { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock', roles: [RECEPTIONIST, PT] }, // UC 2.16; Instructors have no work schedules
     { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT, INSTRUCTOR, SALES_STAFF] }, // UC 2.38
   ],
 

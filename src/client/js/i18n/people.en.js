@@ -224,6 +224,36 @@ export default {
     },
   },
 
+  // Staff page "Work schedule" of the Receptionist and the PT (weekScheduleView)
+  mySchedule: {
+    pageTitle: 'Work schedule · FITLife Staff',
+    title: 'Work schedule',
+    subtitle: 'Work shifts assigned to you.',
+    eyebrowReceptionist: 'Operations / Branch {branch}',
+    eyebrowTrainer: 'Training / {name}',
+    weekSub: 'Monday – Sunday · shifts assigned by the Branch Manager',
+    legendMorning: 'Morning shift',
+    legendAfternoon: 'Afternoon / evening shift',
+    legendOff: 'Day off / not scheduled',
+    scheduled: 'Scheduled',
+    cancelled: 'Cancelled',
+    off: 'Off',
+    noShift: 'No shift',
+    sessionsTitle: 'PT sessions of the day',
+    noSessions: 'No PT session on this day.',
+    days: '{n} days',
+    hours: '{n} hours',
+    workDaysWeek: 'Working days this week',
+    totalHours: 'Total working hours',
+    topShift: 'Most common shift',
+    ptSessionsWeek: 'PT sessions booked this week',
+    daysOff: 'Days off this week',
+    weekSummary: 'Week overview',
+    workDays: 'Working days',
+    totalHoursShort: 'Total hours',
+    shifts: 'Shifts',
+  },
+
   // Admin tab "Exercise library" (exercisesAdmin) and the member page (exercisesViewBase)
   exercises: {
     pageTitle: 'Exercise library · FITLife Management',

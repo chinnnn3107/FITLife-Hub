@@ -224,6 +224,36 @@ export default {
     },
   },
 
+  // Staff page "Lịch làm việc" of the Receptionist and the PT (weekScheduleView)
+  mySchedule: {
+    pageTitle: 'Lịch làm việc · FITLife Staff',
+    title: 'Lịch làm việc',
+    subtitle: 'Ca làm việc được phân công dành cho bạn.',
+    eyebrowReceptionist: 'Vận hành / Chi nhánh {branch}',
+    eyebrowTrainer: 'Huấn luyện / {name}',
+    weekSub: 'Thứ Hai – Chủ Nhật · ca do Branch Manager phân công',
+    legendMorning: 'Ca sáng',
+    legendAfternoon: 'Ca chiều / tối',
+    legendOff: 'Nghỉ / Chưa xếp ca',
+    scheduled: 'Đã xếp ca',
+    cancelled: 'Đã hủy',
+    off: 'Nghỉ',
+    noShift: 'Không có ca',
+    sessionsTitle: 'Buổi PT trong ngày',
+    noSessions: 'Chưa có buổi PT nào trong ngày.',
+    days: '{n} ngày',
+    hours: '{n} giờ',
+    workDaysWeek: 'Làm việc trong tuần',
+    totalHours: 'Tổng giờ làm việc',
+    topShift: 'Ca làm phổ biến',
+    ptSessionsWeek: 'Buổi PT đã đặt trong tuần',
+    daysOff: 'Ngày nghỉ trong tuần',
+    weekSummary: 'Tổng quan tuần',
+    workDays: 'Số ngày làm việc',
+    totalHoursShort: 'Tổng giờ',
+    shifts: 'Ca làm',
+  },
+
   // Admin tab "Thư viện bài tập" (exercisesAdmin) and the member page (exercisesViewBase)
   exercises: {
     pageTitle: 'Thư viện bài tập · FITLife Quản lý',
