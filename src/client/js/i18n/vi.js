@@ -98,6 +98,7 @@ export default {
       groupClasses: 'Lớp nhóm',
       branches: 'Chi nhánh & tiện ích',
       timeSlots: 'Khung giờ',
+      memberTiers: 'Hạng thành viên',
       products: 'Sản phẩm & kho',
       invoices: 'Hóa đơn & doanh thu',
     },

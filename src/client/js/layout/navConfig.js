@@ -73,6 +73,7 @@ export const NAV = {
 
     { id: 'branches', href: 'pages/management/branches.html', icon: 'building', group: 'operations' }, // UC 2.23 (read: every role; add / edit: Admin only, guard inside the page)
     { id: 'time-slots', href: 'pages/management/time-slots.html', icon: 'clock', group: 'operations' }, // UC 2.24 (read: every role; add / edit / delete: Admin only, guard inside the page)
+    { id: 'member-tiers', href: 'pages/management/member-tiers.html', icon: 'card', group: 'operations' }, // UC 2.40 (read: every role; add / edit / delete: Admin only, guard inside the page)
     { id: 'products', href: 'pages/management/products.html', icon: 'box', group: 'operations', roles: [ADMIN] }, // UC 2.30
     { id: 'inventory', href: 'pages/management/inventory.html', icon: 'box', group: 'operations', roles: [ADMIN, BRANCH_MANAGER] },
     { id: 'invoices', href: 'pages/management/invoices.html', icon: 'receipt', group: 'operations' }, // UC 2.42

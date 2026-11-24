@@ -99,6 +99,7 @@ export default {
       groupClasses: 'Group classes',
       branches: 'Branches & facilities',
       timeSlots: 'Time slots',
+      memberTiers: 'Membership tiers',
       products: 'Products & inventory',
       invoices: 'Invoices & revenue',
     },
