@@ -81,6 +81,18 @@ const GroupSessionStatus = makeEnum({
   CANCELLED: "Cancelled",
   COMPLETED: "Completed",
 });
+const ExerciseCategory = makeEnum({
+  GYM: "Gym",
+  YOGA: "Yoga",
+  CARDIO: "Cardio",
+  STRETCHING: "Stretching",
+});
+const ExerciseLevel = makeEnum({
+  BEGINNER: "Beginner",
+  INTERMEDIATE: "Intermediate",
+  ADVANCED: "Advanced",
+});
+
 const GroupParticipationStatus = makeEnum({
   REGISTERED: "Registered",
   CANCELLED: "Cancelled",
@@ -101,4 +113,6 @@ module.exports = {
   CancelledBy,
   GroupSessionStatus,
   GroupParticipationStatus,
+  ExerciseCategory,
+  ExerciseLevel,
 };

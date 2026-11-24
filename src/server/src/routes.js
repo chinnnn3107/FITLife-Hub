@@ -19,6 +19,9 @@ const workSchedule = require('./modules/workSchedule/workSchedule.routes');
 router.use('/work-shifts', workSchedule.shifts);
 router.use('/work-schedules', workSchedule.schedules);
 
+// S3-15: exercise library (UC 2.52, 2.53)
+router.use('/exercises', require('./modules/exercise/exercise.routes'));
+
 // S3-18 (SCRUM-75): these routers declare full paths (/branches, /check-ins, /member-tiers, ...)
 router.use(require('./modules/branch/branch.routes')); // /branches, /amenities
 router.use(require('./modules/membership/check-in.routes')); // /check-ins, /branches/{id}/occupancy

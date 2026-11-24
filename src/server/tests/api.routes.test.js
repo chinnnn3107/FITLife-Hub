@@ -208,4 +208,19 @@ describe('API routes: authentication, roles and validation (no database needed)'
     assert.equal((await call('GET', '/salary-report?month=2026-13', { headers: admin })).status, 422);
     assert.equal((await call('GET', '/salary-report', { headers: admin })).status, 422);
   });
+
+  it('TC-API-12 exercise library: Members browse, only the Admin changes, visitors cannot see it (UC 2.52, 2.53)', async () => {
+    assert.equal((await call('GET', '/exercises')).code, 'UNAUTHENTICATED'); // EXE-03: a visitor must log in
+    assert.equal((await call('GET', '/exercises', { headers: user('RECEPTIONIST') })).code, 'FORBIDDEN');
+    assert.equal((await call('GET', '/exercises/1', { headers: user('PT') })).code, 'FORBIDDEN');
+    assert.equal((await call('POST', '/exercises', { headers: user('MEMBER'), body: {} })).code, 'FORBIDDEN');
+    assert.equal((await call('DELETE', '/exercises/1', { headers: user('MEMBER') })).code, 'FORBIDDEN');
+
+    const admin = user('ADMIN', { personId: 6, branchId: null });
+    const r = await call('POST', '/exercises', { headers: admin, body: { exerciseName: '', category: 'PILATES', level: 'EXPERT' } });
+    assert.equal(r.status, 422);
+    assert.deepEqual(r.json.error.details.map((d) => d.field).sort(), ['category', 'exerciseName', 'level']);
+    assert.equal((await call('PATCH', '/exercises/1', { headers: admin, body: {} })).status, 422);
+    assert.equal((await call('GET', '/exercises?q=ab', { headers: user('MEMBER') })).status, 422);
+  });
 });
