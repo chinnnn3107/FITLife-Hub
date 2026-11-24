@@ -1,5 +1,6 @@
 import retail from './retail.vi.js';
 import group from './group.vi.js';
+import facility from './facility.vi.js';
 /**
  * Từ điển tiếng Việt (ngôn ngữ mặc định). Cùng key với en.js - thêm key mới
  * vào CẢ HAI file. Menu, nút, badge, tiêu đề cột: giữ chữ NGẮN (không xuống dòng).
@@ -7,6 +8,7 @@ import group from './group.vi.js';
 export default {
   retail,
   group,
+  facility,
   common: {
     close: 'Đóng',
     cancel: 'Hủy',
@@ -191,6 +193,8 @@ export default {
     VALIDATION_ERROR: 'Một số thông tin cần được sửa lại.',
     CONFLICT: 'Thao tác bị từ chối do dữ liệu hiện tại. Hãy tải lại rồi thử lại.',
     DUPLICATE_VALUE: 'Giá trị này đã được sử dụng.',
+    IN_USE: 'Mục này đã được sử dụng nên không thể sửa hoặc xóa.',
+    TIME_SLOT_OVERLAP: 'Khung giờ bị chồng lên khung giờ khác.',
     BRANCH_SUSPENDED: 'Chi nhánh đang tạm ngừng hoạt động.',
     BRANCH_CLOSED: 'Chi nhánh đang ngoài giờ mở cửa.',
     INSUFFICIENT_STOCK: 'Không đủ hàng trong kho.',

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="facility.timeSlots.pageTitle">Khung giờ · FITLife Management</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/group-classes.css">
+  <link rel="stylesheet" href="../../css/pages/facilities.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="facility.timeSlots.eyebrow">Quản lý hệ thống / Khung giờ</span>
+          <h1 class="page__title u-display" data-i18n="facility.timeSlots.title">Khung giờ</h1>
+        </div>
+      </header>
+
+      <section class="card u-stack" aria-labelledby="slots-title">
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="slots-title" data-i18n="facility.timeSlots.card">Khung giờ trong ngày</h2>
+            <p class="u-muted u-small" data-i18n="facility.timeSlots.cardSub"></p>
+          </div>
+          <!-- Admin only (UC 2.24) -->
+          <div class="group-actions">
+            <button class="btn btn--primary btn--sm" type="button" id="new-slot" data-i18n="facility.timeSlots.new" hidden>+ Khung giờ</button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="slots"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/time-slots.js"></script>
+</body>
+</html>

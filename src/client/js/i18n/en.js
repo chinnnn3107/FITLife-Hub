@@ -1,5 +1,6 @@
 import retail from './retail.en.js';
 import group from './group.en.js';
+import facility from './facility.en.js';
 /**
  * English dictionary. Same keys as vi.js - add every new key to BOTH files.
  * Group keys by where they're used: common / roles / nav / errors / <portal>.<page>.
@@ -8,6 +9,7 @@ import group from './group.en.js';
 export default {
   retail,
   group,
+  facility,
   common: {
     close: 'Close',
     cancel: 'Cancel',
@@ -192,6 +194,8 @@ export default {
     VALIDATION_ERROR: 'Some fields need your attention.',
     CONFLICT: 'The current data does not allow this. Refresh and try again.',
     DUPLICATE_VALUE: 'This value is already in use.',
+    IN_USE: 'This item is in use and cannot be changed or deleted.',
+    TIME_SLOT_OVERLAP: 'The time slot overlaps another time slot.',
     BRANCH_SUSPENDED: 'The branch is suspended.',
     BRANCH_CLOSED: 'The branch is outside its opening hours.',
     INSUFFICIENT_STOCK: 'Not enough stock.',
