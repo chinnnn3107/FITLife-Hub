@@ -78,6 +78,7 @@ export default {
       home: 'Today',
       checkin: 'Check-in',
       checkout: 'Counter checkout',
+      bodyMeasurements: 'Body measurements',
       members: 'Members',
       ptAbsence: 'PT absences',
       sessions: 'PT sessions',
@@ -215,6 +216,7 @@ export default {
     NOT_CHECKED_IN: 'The member has no open check-in.',
     CHECK_OUT_TIME_INVALID: 'The exit time must be later than the entry time. Try again.',
     TIER_HAS_MEMBERS: 'A tier that still has members cannot be deleted.',
+    ALREADY_MEASURED_TODAY: 'The member already has a measurement today. Correct the measurement of today.',
     // PT booking (API Contract v1.2, Table 17)
     PT_SLOT_TAKEN: 'Someone has just booked this time slot. Please choose another one.',
     MEMBER_SLOT_OVERLAP: 'You already have another session in this time slot.',

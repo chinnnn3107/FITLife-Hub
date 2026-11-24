@@ -77,6 +77,7 @@ export default {
       home: 'Hôm nay',
       checkin: 'Check-in',
       checkout: 'Thanh toán quầy',
+      bodyMeasurements: 'Số đo cơ thể',
       members: 'Hội viên',
       ptAbsence: 'PT vắng mặt',
       sessions: 'Buổi PT',
@@ -214,6 +215,7 @@ export default {
     NOT_CHECKED_IN: 'Hội viên không có lượt check-in đang mở.',
     CHECK_OUT_TIME_INVALID: 'Giờ ra phải sau giờ vào, vui lòng thử lại.',
     TIER_HAS_MEMBERS: 'Không thể xóa hạng đang có hội viên.',
+    ALREADY_MEASURED_TODAY: 'Hội viên đã được đo hôm nay. Hãy sửa số đo của hôm nay.',
     // Đặt lịch PT (API Contract v1.2, Table 17)
     PT_SLOT_TAKEN: 'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
     MEMBER_SLOT_OVERLAP: 'Bạn đã có một buổi tập khác trong khung giờ này.',

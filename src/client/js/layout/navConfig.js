@@ -48,6 +48,7 @@ export const NAV = {
     { id: 'invoices', href: 'pages/staff/invoices.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.32
     { id: 'inventory', href: 'pages/staff/inventory.html', icon: 'box', roles: [RECEPTIONIST] }, // UC 2.30, read only
     { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
+    { id: 'body-measurements', href: 'pages/staff/body-measurements.html', icon: 'dumbbell', roles: [RECEPTIONIST] }, // UC 2.50, 2.51 (record and correct: Receptionist only)
     // PT sessions: PT (own: cancel, complete - UC 2.12, 2.17) and Receptionist (branch: absence - UC 2.13, 2.15)
     { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PT, RECEPTIONIST] },
     // Group sessions (one page): Instructor "Buổi dạy của tôi" (own: complete - UC 2.44), Receptionist "Lớp nhóm" (branch, read only - UC 2.45)
