@@ -23,7 +23,9 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
     const dbRoot=path.resolve(__dirname,'../../../database');
     for(const folder of ['schema','triggers','views','procedures','seed']) {
       for(const file of (await fs.readdir(path.join(dbRoot,folder))).filter(x=>x.endsWith('.sql')).sort()) {
-        const source=(await fs.readFile(path.join(dbRoot,folder,file),'utf8')).replace(/USE FITLifeDB;/g,`USE [${database}];`);
+        const source=(await fs.readFile(path.join(dbRoot,folder,file),'utf8'))
+          .replace(/^\uFEFF/, '')
+          .replace(/USE FITLifeDB;/g,`USE [${database}];`);
         for(const batch of source.split(/^\s*GO\s*$/gmi))if(batch.trim())await pool.request().batch(batch);
       }
     }
@@ -102,6 +104,51 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       const expected=(await pool.request().query('SELECT ISNULL(SUM(TotalAmount),0) AS Revenue FROM dbo.INVOICE WHERE BranchID=1 AND CAST(IssuedAt AS date)=CAST(GETDATE() AS date)')).recordset[0].Revenue;
       assert.equal(r.totalRevenue,Number(expected));
       const best=await reporting.bestSellers(manager,{date:today(),limit:100});assert.equal(best.reduce((sum,i)=>sum+Number(i.revenue),0),Number(expected));
+    });
+    await t.test('Spa visits deduct once and enforce type, date, account status and quota', async () => {
+      const catalogue = require('../../src/modules/catalogue/catalogue.service');
+      const membership = require('../../src/modules/membership/membership.repository');
+      const packageRow = await catalogue.create({
+        packageName: 'Test Spa pass', packageType: 'SPA', durationDays: 30, totalSessions: 3, price: 100000,
+      });
+      const result = await checkout({ memberId: 1, lines: [{ type: 'PACKAGE', packageId: packageRow.packageId }] });
+      const packageId = result.purchasedPackages[0].purchasedPackageId;
+      const confirm = () => membership.confirmSpaVisit(packageId);
+      assert.deepEqual(await confirm(), { purchasedPackageId: packageId, remainingSessions: 2 });
+      await assert.rejects(membership.confirmSpaVisit(1), { code: 'NOT_A_SPA_PACKAGE' });
+      await assert.rejects(pool.request().input('id', sql.Int, packageId)
+        .query("EXEC dbo.sp_ConfirmSpaVisit @PurchasedPackageID = @id, @Now = '2099-12-31'"), { number: 50153 });
+
+      const setStatus = (status) => pool.request().input('status', sql.VarChar(10), status).query(`
+        UPDATE a SET Status = @status FROM dbo.ACCOUNT a
+        JOIN dbo.MEMBER m ON m.AccountID = a.AccountID WHERE m.MemberID = 1;
+      `);
+      await setStatus('Disabled');
+      try {
+        await assert.rejects(confirm(), { code: 'MEMBER_ACCOUNT_DISABLED' });
+        assert.equal((await membership.findById(null, packageId)).remainingSessions, 2);
+      } finally {
+        await setStatus('Active');
+      }
+      assert.equal((await confirm()).remainingSessions, 1);
+      const attempts = await Promise.allSettled([confirm(), confirm()]);
+      assert.equal(attempts.filter((item) => item.status === 'fulfilled').length, 1);
+      assert.equal(attempts.find((item) => item.status === 'rejected').reason.code, 'NO_SESSIONS_LEFT');
+      assert.equal((await membership.findById(null, packageId)).remainingSessions, 0);
+    });
+    await t.test('analytics queries run against the approved schema', async () => {
+      const analytics = require('../../src/modules/reporting/analytics.repository');
+      const allBranches = { branchId: null, from: '2026-01-01', to: '2026-12-31' };
+      const oneBranch = { ...allBranches, branchId: 1 };
+      const growth = await analytics.growth(allBranches);
+      assert.ok(growth.months.some((item) => item.newMembers > 0));
+      assert.ok(Number.isInteger(growth.validPurchasedPackages));
+      assert.ok((await analytics.tiers()).length > 0);
+      assert.ok(Array.isArray((await analytics.retention(oneBranch, { endsWithinDays: 30, inactiveDays: 30, page: 1, pageSize: 20 })).items));
+      assert.ok((await analytics.ratings(oneBranch)).some((item) => item.hasReviews && item.distribution[5] > 0));
+      for (const report of [analytics.occupancy, analytics.utilisation, analytics.demand, analytics.groupFill]) {
+        assert.ok(Array.isArray(await report(oneBranch)));
+      }
     });
     await t.test('HTTP checkout response completes below one second with warmed SQL connection pool',async()=>{
       const app=require('../../src/app');
