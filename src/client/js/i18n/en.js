@@ -67,6 +67,7 @@ export default {
       groupClasses: 'Group classes',
       bookings: 'Bookings',
       membership: 'Membership',
+      exercises: 'Exercise library',
     },
     staff: {
       inventory: retail.inventory,
@@ -97,6 +98,7 @@ export default {
       timeSlots: 'Time slots',
       products: 'Products & inventory',
       invoices: 'Invoices & revenue',
+      exercises: 'Exercise library',
     },
   },
 

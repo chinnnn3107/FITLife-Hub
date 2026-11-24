@@ -66,6 +66,7 @@ export default {
       groupClasses: 'Lớp nhóm',
       bookings: 'Lịch hẹn',
       membership: 'Gói tập',
+      exercises: 'Thư viện bài tập',
     },
     staff: {
       inventory: retail.inventory,
@@ -96,6 +97,7 @@ export default {
       timeSlots: 'Khung giờ',
       products: 'Sản phẩm & kho',
       invoices: 'Hóa đơn & doanh thu',
+      exercises: 'Thư viện bài tập',
     },
   },
 

@@ -36,6 +36,7 @@ export const NAV = {
     { id: 'group-classes', href: 'pages/member/group-classes.html', icon: 'yoga' },  // UC 2.42, 2.43, 2.45
     { id: 'bookings', href: 'pages/member/bookings.html', icon: 'calendar' },    // UC 2.13, 2.15, 2.25
     { id: 'membership', href: 'pages/member/membership.html', icon: 'card' },  // UC 2.7, 2.8
+    { id: 'exercises', href: 'pages/member/exercises.html', icon: 'dumbbell' }, // UC 2.53
   ],
 
   staff: [
@@ -73,6 +74,7 @@ export const NAV = {
     { id: 'products', href: 'pages/management/products.html', icon: 'box', group: 'operations', roles: [ADMIN] }, // UC 2.30
     { id: 'inventory', href: 'pages/management/inventory.html', icon: 'box', group: 'operations', roles: [ADMIN, BRANCH_MANAGER] },
     { id: 'invoices', href: 'pages/management/invoices.html', icon: 'receipt', group: 'operations' }, // UC 2.42
+    { id: 'exercises', href: 'pages/management/exercises.html', icon: 'dumbbell', group: 'operations', roles: [ADMIN] }, // UC 2.52
   ],
 };
 
