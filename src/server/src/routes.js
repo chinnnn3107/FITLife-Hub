@@ -15,6 +15,9 @@ router.use(require('./modules/membership/check-in.routes')); // /check-ins, /bra
 router.use(require('./modules/sales/loyalty.routes')); // /member-tiers, /members/{id}/loyalty
 // S4-04 (SCRUM-88): POST / PATCH / DELETE /time-slots (Admin). GET /time-slots stays in the booking router below.
 router.use('/time-slots', require('./modules/timeSlot/timeSlot.routes'));
+// S4-04 (SCRUM-88): GET | PATCH /members/{id} (member profile, UC 2.5). Mounted before the other /members routers; it only
+// answers one path segment, so /members/{id}/purchased-packages and the desk search GET /members are not affected.
+router.use('/members', require('./modules/member/member.routes'));
 
 // S3-16: packages, purchased packages, PT booking
 const membership = require('./modules/membership/membership.routes');
