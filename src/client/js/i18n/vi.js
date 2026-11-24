@@ -78,7 +78,7 @@ export default {
       groupSessions: 'Lớp nhóm',
       teaching: 'Buổi dạy của tôi',
       schedule: 'Lịch làm việc',
-      earnings: 'Thu nhập',
+      earnings: 'Hoa hồng PT',
     },
     management: {
       inventory: retail.inventory,

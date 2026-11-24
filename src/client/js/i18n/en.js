@@ -79,7 +79,7 @@ export default {
       groupSessions: 'Group classes',
       teaching: 'My teaching sessions',
       schedule: 'My schedule',
-      earnings: 'Earnings',
+      earnings: 'PT commission',
     },
     management: {
       inventory: retail.inventory,

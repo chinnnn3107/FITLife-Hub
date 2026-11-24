@@ -224,6 +224,21 @@ export default {
     },
   },
 
+  // Staff page "Hoa hồng PT" of the PT (ptcommView). Column texts come from payroll.
+  earnings: {
+    pageTitle: 'Hoa hồng PT · FITLife Staff',
+    eyebrow: 'Huấn luyện / {name}',
+    title: 'Hoa hồng PT',
+    subtitle: 'Hoa hồng từ các buổi đã hoàn tất, nhóm theo chi nhánh của buổi.',
+    kpis: 'Hoa hồng của tháng',
+    kpiTotal: 'Tổng hoa hồng',
+    kpiTotalMeta: 'Không gồm lương cơ bản',
+    kpiSessions: 'Buổi hoàn tất',
+    kpiSessionsMeta: 'Mỗi buổi tính một lần',
+    detailsTitle: 'Chi tiết hoa hồng',
+    note: 'Hoa hồng mỗi buổi được sao chép vào buổi tập khi bạn xác nhận hoàn tất và không bao giờ bị tính lại.',
+  },
+
   // Staff page "Lịch làm việc" of the Receptionist and the PT (weekScheduleView)
   mySchedule: {
     pageTitle: 'Lịch làm việc · FITLife Staff',

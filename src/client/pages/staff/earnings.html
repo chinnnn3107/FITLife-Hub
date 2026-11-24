@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="people.earnings.pageTitle">Hoa hồng PT · FITLife Staff</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <!-- UI/UX Prototype, staff page "Hoa hồng PT" of the PT (ptcommView). PT only. -->
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title u-display" data-i18n="people.earnings.title">Hoa hồng PT</h1>
+          <p class="u-muted" data-i18n="people.earnings.subtitle">Hoa hồng từ các buổi đã hoàn tất, nhóm theo chi nhánh của buổi.</p>
+        </div>
+        <span class="badge badge--neutral">UC 2.28</span>
+      </header>
+
+      <div class="field">
+        <label class="field__label" for="month" data-i18n="people.payroll.month">Tháng</label>
+        <select class="field__select" id="month"></select>
+      </div>
+
+      <section class="u-grid" data-i18n-attr="aria-label:people.earnings.kpis">
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.earnings.kpiTotal">Tổng hoa hồng</span>
+          <strong class="stat__value" id="kpi-total">—</strong>
+          <span class="stat__meta" data-i18n="people.earnings.kpiTotalMeta">Không gồm lương cơ bản</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.earnings.kpiSessions">Buổi hoàn tất</span>
+          <strong class="stat__value" id="kpi-sessions">—</strong>
+          <span class="stat__meta" data-i18n="people.earnings.kpiSessionsMeta">Mỗi buổi tính một lần</span>
+        </div>
+      </section>
+
+      <section class="card u-stack" aria-labelledby="details-title">
+        <h2 class="card__title" id="details-title" data-i18n="people.earnings.detailsTitle">Chi tiết hoa hồng</h2>
+        <div class="table-wrap">
+          <table class="table" id="details"></table>
+        </div>
+      </section>
+
+      <div class="alert alert--info">
+        <p class="alert__text" data-i18n="people.earnings.note">Hoa hồng mỗi buổi được sao chép vào buổi tập khi bạn xác nhận hoàn tất và không bao giờ bị tính lại.</p>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/staff/earnings.js"></script>
+</body>
+</html>

@@ -224,6 +224,21 @@ export default {
     },
   },
 
+  // Staff page "PT commission" of the PT (ptcommView). Column texts come from payroll.
+  earnings: {
+    pageTitle: 'PT commission · FITLife Staff',
+    eyebrow: 'Training / {name}',
+    title: 'PT commission',
+    subtitle: 'Commission from completed sessions, grouped by the branch of the session.',
+    kpis: 'Commission of the month',
+    kpiTotal: 'Total commission',
+    kpiTotalMeta: 'Base salary not included',
+    kpiSessions: 'Completed sessions',
+    kpiSessionsMeta: 'Each session counts once',
+    detailsTitle: 'Commission details',
+    note: 'The commission per session is copied into the session when you confirm it and is never recalculated.',
+  },
+
   // Staff page "Work schedule" of the Receptionist and the PT (weekScheduleView)
   mySchedule: {
     pageTitle: 'Work schedule · FITLife Staff',
