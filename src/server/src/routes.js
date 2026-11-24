@@ -18,6 +18,8 @@ router.use('/time-slots', require('./modules/timeSlot/timeSlot.routes'));
 // S4-04 (SCRUM-88): GET | PATCH /members/{id} (member profile, UC 2.5). Mounted before the other /members routers; it only
 // answers one path segment, so /members/{id}/purchased-packages and the desk search GET /members are not affected.
 router.use('/members', require('./modules/member/member.routes'));
+// S4-04 (SCRUM-88): /members/{id}/body-measurements (UC 2.50, 2.51).
+router.use('/members', require('./modules/bodyMeasurement/bodyMeasurement.routes'));
 
 // S3-16: packages, purchased packages, PT booking
 const membership = require('./modules/membership/membership.routes');
