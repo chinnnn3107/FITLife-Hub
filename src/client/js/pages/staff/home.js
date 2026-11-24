@@ -27,7 +27,7 @@ const MOCK = {
   occupancy: { branchId: 5, currentCount: 47, capacity: 120, occupancyRate: 39, isFull: false },
   checkinsToday: 213,
   workSchedules: [{ workScheduleId: 9001, branch: { branchId: 5, branchName: 'District 5' }, workDate: TODAY, shift: { shiftId: 1, shiftName: 'Morning', startTime: '06:00', endTime: '12:00' }, status: 'SCHEDULED' }],
-  ptAppointments: [{ appointmentId: 3101, date: TODAY, timeSlot: slot([4, '09:00', '10:00']), status: 'BOOKED', member: { fullName: 'Nguyễn An' }, branch: { name: 'District 5' } }],
+  ptAppointments: [{ appointmentId: 3101, date: TODAY, timeSlot: slot([4, '09:00', '10:00']), status: 'BOOKED', member: { fullName: 'Nguyễn An' }, branch: { branchId: 5, branchName: 'District 5' } }],
   groupSessions: [{ groupSessionId: 7101, sessionDate: TODAY, groupClass: { className: 'Evening Vinyasa Flow' }, timeSlot: slot([13, '18:00', '19:00']), branch: { branchName: 'District 1' }, capacity: 20, registeredCount: 12, status: 'SCHEDULED' }],
 };
 
@@ -45,7 +45,7 @@ const timeOf = (s) => `${s?.startTime || ''} – ${s?.endTime || ''}`;
 function toRows({ workSchedules = [], ptAppointments = [], groupSessions = [] }, user) {
   const rows = [
     ...workSchedules.map((w) => ({ start: w.shift?.startTime, time: timeOf(w.shift), title: t('staff.home.workSlot'), place: w.branch?.branchName || user.branchName || '', type: 'WORK' })),
-    ...ptAppointments.map((a) => ({ start: a.timeSlot?.startTime, time: timeOf(a.timeSlot), title: t('staff.home.ptWith', { name: a.member?.fullName || '' }), place: a.branch?.name || '', type: 'PT_SESSION' })),
+    ...ptAppointments.map((a) => ({ start: a.timeSlot?.startTime, time: timeOf(a.timeSlot), title: t('staff.home.ptWith', { name: a.member?.fullName || '' }), place: a.branch?.branchName || '', type: 'PT_SESSION' })),
     ...groupSessions.map((s) => ({ start: s.timeSlot?.startTime, time: timeOf(s.timeSlot), title: `${s.groupClass?.className || ''} (${s.registeredCount}/${s.capacity})`, place: s.branch?.branchName || user.branchName || '', type: 'GROUP' })),
   ];
   return rows.sort((a, b) => String(a.start).localeCompare(String(b.start)));
