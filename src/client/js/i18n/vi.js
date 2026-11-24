@@ -30,8 +30,6 @@ export default {
     MEMBER: 'Hội viên',
     PT: 'Huấn luyện viên PT',
     INSTRUCTOR: 'HLV lớp nhóm',
-    SALES_STAFF: 'Kinh doanh',
-    SPA_STAFF: 'Nhân viên Spa',
     RECEPTIONIST: 'Lễ tân',
     BRANCH_MANAGER: 'Quản lý chi nhánh',
     ADMIN: 'Quản trị viên',

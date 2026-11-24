@@ -20,7 +20,7 @@
 import { ROLES } from '../config.js';
 import { t } from '../i18n/index.js';
 
-const { RECEPTIONIST, PT, INSTRUCTOR, SALES_STAFF, ADMIN, BRANCH_MANAGER } = ROLES;
+const { RECEPTIONIST, PT, INSTRUCTOR, ADMIN, BRANCH_MANAGER } = ROLES;
 
 export const NAV = {
   // Public pages for visitors, no login (UC 2.6). branches + products: module Catalogue.
@@ -54,7 +54,7 @@ export const NAV = {
     { id: 'group-sessions', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [RECEPTIONIST] },
     // Everyone on staff
     { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock', roles: [RECEPTIONIST, PT] }, // UC 2.16; Instructors have no work schedules
-    { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT, INSTRUCTOR, SALES_STAFF] }, // UC 2.38
+    { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT] }, // UC 2.28 PT commission (Instructors earn no commission)
   ],
 
   management: [

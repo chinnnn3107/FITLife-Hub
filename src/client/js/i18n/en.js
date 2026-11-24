@@ -31,8 +31,6 @@ export default {
     MEMBER: 'Member',
     PT: 'Personal Trainer',
     INSTRUCTOR: 'Group Instructor',
-    SALES_STAFF: 'Sales',
-    SPA_STAFF: 'Spa Staff',
     RECEPTIONIST: 'Receptionist',
     BRANCH_MANAGER: 'Branch Manager',
     ADMIN: 'Admin',
