@@ -13,6 +13,8 @@ router.use('/accounts', identity.accounts); // lock / unlock (UC 2.5, UC 2.25)
 router.use(require('./modules/branch/branch.routes')); // /branches, /amenities
 router.use(require('./modules/membership/check-in.routes')); // /check-ins, /branches/{id}/occupancy
 router.use(require('./modules/sales/loyalty.routes')); // /member-tiers, /members/{id}/loyalty
+// S4-04 (SCRUM-88): POST / PATCH / DELETE /time-slots (Admin). GET /time-slots stays in the booking router below.
+router.use('/time-slots', require('./modules/timeSlot/timeSlot.routes'));
 
 // S3-16: packages, purchased packages, PT booking
 const membership = require('./modules/membership/membership.routes');
