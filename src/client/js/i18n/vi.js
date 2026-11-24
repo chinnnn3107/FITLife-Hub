@@ -1,5 +1,6 @@
 import retail from './retail.vi.js';
 import group from './group.vi.js';
+import people from './people.vi.js';
 /**
  * Từ điển tiếng Việt (ngôn ngữ mặc định). Cùng key với en.js - thêm key mới
  * vào CẢ HAI file. Menu, nút, badge, tiêu đề cột: giữ chữ NGẮN (không xuống dòng).
@@ -7,6 +8,7 @@ import group from './group.vi.js';
 export default {
   retail,
   group,
+  people,
   common: {
     close: 'Đóng',
     cancel: 'Hủy',

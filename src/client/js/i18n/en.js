@@ -1,5 +1,6 @@
 import retail from './retail.en.js';
 import group from './group.en.js';
+import people from './people.en.js';
 /**
  * English dictionary. Same keys as vi.js - add every new key to BOTH files.
  * Group keys by where they're used: common / roles / nav / errors / <portal>.<page>.
@@ -8,6 +9,7 @@ import group from './group.en.js';
 export default {
   retail,
   group,
+  people,
   common: {
     close: 'Close',
     cancel: 'Cancel',
