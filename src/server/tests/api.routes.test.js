@@ -120,4 +120,48 @@ describe('API routes: authentication, roles and validation (no database needed)'
     assert.equal(r.status, 422);
     assert.deepEqual(r.json.error.details.map((d) => d.field).sort(), ['accountId', 'status']);
   });
+
+  it('TC-API-07 employees: only the Admin creates, changes, transfers and terminates (UC 2.1, 2.25, 2.37)', async () => {
+    assert.equal((await call('POST', '/employees', { body: {} })).code, 'UNAUTHENTICATED');
+    assert.equal((await call('POST', '/employees', { headers: user('BRANCH_MANAGER'), body: {} })).code, 'FORBIDDEN');
+    assert.equal((await call('PATCH', '/employees/2', { headers: user('BRANCH_MANAGER'), body: {} })).code, 'FORBIDDEN');
+    assert.equal((await call('POST', '/employees/2/branch-assignments', { headers: user('BRANCH_MANAGER'), body: {} })).code, 'FORBIDDEN');
+    assert.equal((await call('POST', '/employees/2/terminate', { headers: user('BRANCH_MANAGER'), body: {} })).code, 'FORBIDDEN');
+    // Reading the list: Branch Manager and Admin only. A member is not an employee.
+    assert.equal((await call('GET', '/employees', { headers: user('RECEPTIONIST') })).code, 'FORBIDDEN');
+    assert.equal((await call('GET', '/employees/me', { headers: user('MEMBER') })).code, 'FORBIDDEN');
+  });
+
+  it('TC-API-08 employee fields are validated (422): phone, email, date, PT commission', async () => {
+    const admin = user('ADMIN', { personId: 6, branchId: null });
+
+    const r = await call('POST', '/employees', {
+      headers: admin,
+      body: { fullName: 'Nora Diaz', phoneNumber: 'abc', email: 'nora', role: 'RECEPTIONIST', hireDate: '2026-02-31', branchId: 1 },
+    });
+    assert.equal(r.status, 422);
+    assert.deepEqual(r.json.error.details.map((d) => d.field).sort(), ['email', 'hireDate', 'phoneNumber']);
+
+    // EMP-02: a PT needs a session commission, other roles have none.
+    const pt = { fullName: 'Nora Diaz', phoneNumber: '0908111020', email: 'nora@gmail.com', role: 'PT', hireDate: '2026-12-01', branchId: 1 };
+    const r2 = await call('POST', '/employees', { headers: admin, body: pt });
+    assert.equal(r2.status, 422);
+    assert.equal(r2.json.error.details[0].field, 'sessionCommission');
+    const receptionist = {
+      fullName: 'Nora Diaz', phoneNumber: '0908111020', email: 'nora@gmail.com', role: 'RECEPTIONIST', hireDate: '2026-12-01', branchId: 1,
+      sessionCommission: 100000,
+    };
+    const r3 = await call('POST', '/employees', { headers: admin, body: receptionist });
+    assert.equal(r3.status, 422);
+    assert.equal(r3.json.error.details[0].field, 'sessionCommission');
+
+    // PATCH: a session commission only together with role PT.
+    const r5 = await call('PATCH', '/employees/2', { headers: admin, body: { sessionCommission: 100000 } });
+    assert.equal(r5.status, 422);
+    assert.equal(r5.json.error.details[0].field, 'sessionCommission');
+
+    const r4 = await call('POST', '/employees/abc/terminate', { headers: admin, body: { terminationDate: '01/12/2026' } });
+    assert.equal(r4.status, 422);
+    assert.deepEqual(r4.json.error.details.map((d) => d.field).sort(), ['employeeId', 'terminationDate']);
+  });
 });

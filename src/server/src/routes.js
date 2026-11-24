@@ -9,6 +9,9 @@ const identity = require('./modules/identity/identity.routes');
 router.use('/auth', identity.auth);
 router.use('/accounts', identity.accounts); // lock / unlock (UC 2.5, UC 2.25)
 
+// S3-15: employees, branch assignments, transfer and termination (UC 2.1, 2.25, 2.37)
+router.use('/employees', require('./modules/staff/staff.routes'));
+
 // S3-18 (SCRUM-75): these routers declare full paths (/branches, /check-ins, /member-tiers, ...)
 router.use(require('./modules/branch/branch.routes')); // /branches, /amenities
 router.use(require('./modules/membership/check-in.routes')); // /check-ins, /branches/{id}/occupancy
