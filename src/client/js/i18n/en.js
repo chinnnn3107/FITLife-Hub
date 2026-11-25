@@ -1,5 +1,7 @@
 import retail from './retail.en.js';
 import group from './group.en.js';
+import facility from './facility.en.js';
+import memberData from './memberdata.en.js';
 import people from './people.en.js';
 /**
  * English dictionary. Same keys as vi.js - add every new key to BOTH files.
@@ -9,6 +11,8 @@ import people from './people.en.js';
 export default {
   retail,
   group,
+  facility,
+  memberData,
   people,
   common: {
     close: 'Close',
@@ -65,6 +69,8 @@ export default {
       groupClasses: 'Group classes',
       bookings: 'Bookings',
       membership: 'Membership',
+      profile: 'Profile',
+      progress: 'Body progress',
       exercises: 'Exercise library',
     },
     staff: {
@@ -73,6 +79,7 @@ export default {
       home: 'Today',
       checkin: 'Check-in',
       checkout: 'Counter checkout',
+      bodyMeasurements: 'Body measurements',
       members: 'Members',
       ptAbsence: 'PT absences',
       sessions: 'PT sessions',
@@ -94,6 +101,7 @@ export default {
       groupClasses: 'Group classes',
       branches: 'Branches & facilities',
       timeSlots: 'Time slots',
+      memberTiers: 'Membership tiers',
       products: 'Products & inventory',
       invoices: 'Invoices & revenue',
       exercises: 'Exercise library',
@@ -195,6 +203,8 @@ export default {
     VALIDATION_ERROR: 'Some fields need your attention.',
     CONFLICT: 'The current data does not allow this. Refresh and try again.',
     DUPLICATE_VALUE: 'This value is already in use.',
+    IN_USE: 'This item is in use and cannot be changed or deleted.',
+    TIME_SLOT_OVERLAP: 'The time slot overlaps another time slot.',
     BRANCH_SUSPENDED: 'The branch is suspended.',
     BRANCH_CLOSED: 'The branch is outside its opening hours.',
     INSUFFICIENT_STOCK: 'Not enough stock.',
@@ -210,6 +220,7 @@ export default {
     NOT_CHECKED_IN: 'The member has no open check-in.',
     CHECK_OUT_TIME_INVALID: 'The exit time must be later than the entry time. Try again.',
     TIER_HAS_MEMBERS: 'A tier that still has members cannot be deleted.',
+    ALREADY_MEASURED_TODAY: 'The member already has a measurement today. Correct the measurement of today.',
     // PT booking (API Contract v1.2, Table 17)
     PT_SLOT_TAKEN: 'Someone has just booked this time slot. Please choose another one.',
     MEMBER_SLOT_OVERLAP: 'You already have another session in this time slot.',

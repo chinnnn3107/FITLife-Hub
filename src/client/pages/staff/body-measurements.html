@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="memberData.body.pageTitle">Số đo cơ thể · FITLife Staff</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/group-classes.css">
+  <link rel="stylesheet" href="../../css/pages/member-data.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="memberData.body.eyebrow">Lễ tân / Số đo cơ thể</span>
+          <h1 class="page__title u-display" data-i18n="memberData.body.title">Số đo cơ thể</h1>
+          <p class="u-muted" data-i18n="memberData.body.subtitle"></p>
+        </div>
+      </header>
+
+      <section class="card u-stack" aria-labelledby="search-title">
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="search-title" data-i18n="memberData.body.searchCard">Tìm hội viên</h2>
+          </div>
+        </header>
+        <form class="mdata-bar" id="search">
+          <div class="field">
+            <label class="field__label" for="query" data-i18n="memberData.body.query">Số điện thoại hoặc họ tên</label>
+            <input class="field__input" id="query" name="query" type="search" maxlength="100" required>
+            <span class="field__hint" data-i18n="memberData.body.queryHint"></span>
+          </div>
+          <button class="btn btn--primary btn--sm" type="submit" data-i18n="memberData.body.search">Tìm</button>
+        </form>
+        <div class="table-wrap" aria-live="polite">
+          <table class="table" id="results" hidden></table>
+        </div>
+      </section>
+
+      <section class="card u-stack" aria-labelledby="record-title" id="record-card" hidden>
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="record-title" data-i18n="memberData.body.recordCard">Ghi số đo hôm nay</h2>
+            <p class="u-muted u-small" data-i18n="memberData.body.recordSub"></p>
+          </div>
+        </header>
+        <p class="mdata-member" id="member-line"></p>
+        <form id="record" class="u-stack" novalidate>
+          <div class="mdata-row">
+            <div class="field">
+              <label class="field__label field__label--required" for="weight" data-i18n="memberData.body.fields.weight">Cân nặng (kg)</label>
+              <input class="field__input" id="weight" name="weight" type="number" step="0.01" min="0.01" max="999.99" required>
+            </div>
+            <div class="field">
+              <label class="field__label field__label--required" for="height" data-i18n="memberData.body.fields.height">Chiều cao (cm)</label>
+              <input class="field__input" id="height" name="height" type="number" step="0.01" min="0.01" max="999.99" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="waistSize" data-i18n="memberData.body.fields.waistSize">Vòng eo (cm)</label>
+              <input class="field__input" id="waistSize" name="waistSize" type="number" step="0.01" min="0.01" max="999.99">
+            </div>
+            <div class="field">
+              <label class="field__label" for="bodyFatPercent" data-i18n="memberData.body.fields.bodyFatPercent">Mỡ cơ thể (%)</label>
+              <input class="field__input" id="bodyFatPercent" name="bodyFatPercent" type="number" step="0.01" min="0" max="100">
+            </div>
+            <div class="field">
+              <label class="field__label" for="muscleMass" data-i18n="memberData.body.fields.muscleMass">Khối lượng cơ (kg)</label>
+              <input class="field__input" id="muscleMass" name="muscleMass" type="number" step="0.01" min="0.01" max="999.99">
+            </div>
+          </div>
+          <div>
+            <button class="btn btn--primary" type="submit" id="record-save" data-i18n="memberData.body.record">Lưu số đo hôm nay</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card u-stack" aria-labelledby="history-title" id="history-card" hidden>
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="history-title" data-i18n="memberData.body.historyCard">Lịch sử số đo</h2>
+            <p class="u-muted u-small" data-i18n="memberData.body.historySub"></p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="history"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/staff/body-measurements.js"></script>
+</body>
+</html>

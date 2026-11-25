@@ -36,6 +36,8 @@ export const NAV = {
     { id: 'group-classes', href: 'pages/member/group-classes.html', icon: 'yoga' },  // UC 2.42, 2.43, 2.45
     { id: 'bookings', href: 'pages/member/bookings.html', icon: 'calendar' },    // UC 2.13, 2.15, 2.25
     { id: 'membership', href: 'pages/member/membership.html', icon: 'card' },  // UC 2.7, 2.8
+    { id: 'progress', href: 'pages/member/progress.html', icon: 'chart' },     // UC 2.51 (body measurements, BMI)
+    { id: 'profile', href: 'pages/member/profile.html', icon: 'user' },         // UC 2.5 (own profile)
     { id: 'exercises', href: 'pages/member/exercises.html', icon: 'dumbbell' }, // UC 2.53
   ],
 
@@ -47,6 +49,7 @@ export const NAV = {
     { id: 'invoices', href: 'pages/staff/invoices.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.32
     { id: 'inventory', href: 'pages/staff/inventory.html', icon: 'box', roles: [RECEPTIONIST] }, // UC 2.30, read only
     { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
+    { id: 'body-measurements', href: 'pages/staff/body-measurements.html', icon: 'dumbbell', roles: [RECEPTIONIST] }, // UC 2.50, 2.51 (record and correct: Receptionist only)
     // PT sessions: PT (own: cancel, complete - UC 2.12, 2.17) and Receptionist (branch: absence - UC 2.13, 2.15)
     { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PT, RECEPTIONIST] },
     // Group sessions (one page): Instructor "Buổi dạy của tôi" (own: complete - UC 2.44), Receptionist "Lớp nhóm" (branch, read only - UC 2.45)
@@ -70,7 +73,9 @@ export const NAV = {
     { id: 'pt', href: 'pages/management/pt.html', icon: 'dumbbell', group: 'services' },           // UC 2.11, 2.20
     { id: 'group-classes', href: 'pages/management/group-classes.html', icon: 'yoga', group: 'services' }, // UC 2.10, 2.44, 2.46
 
-    { id: 'branches', href: 'pages/management/branches.html', icon: 'building', group: 'operations' }, // UC 2.32 (2.47 deactivate: Admin only, guard inside the page)
+    { id: 'branches', href: 'pages/management/branches.html', icon: 'building', group: 'operations' }, // UC 2.23 (read: every role; add / edit: Admin only, guard inside the page)
+    { id: 'time-slots', href: 'pages/management/time-slots.html', icon: 'clock', group: 'operations' }, // UC 2.24 (read: every role; add / edit / delete: Admin only, guard inside the page)
+    { id: 'member-tiers', href: 'pages/management/member-tiers.html', icon: 'card', group: 'operations' }, // UC 2.40 (read: every role; add / edit / delete: Admin only, guard inside the page)
     { id: 'products', href: 'pages/management/products.html', icon: 'box', group: 'operations', roles: [ADMIN] }, // UC 2.30
     { id: 'inventory', href: 'pages/management/inventory.html', icon: 'box', group: 'operations', roles: [ADMIN, BRANCH_MANAGER] },
     { id: 'invoices', href: 'pages/management/invoices.html', icon: 'receipt', group: 'operations' }, // UC 2.42

@@ -1,5 +1,7 @@
 import retail from './retail.vi.js';
 import group from './group.vi.js';
+import facility from './facility.vi.js';
+import memberData from './memberdata.vi.js';
 import people from './people.vi.js';
 /**
  * Từ điển tiếng Việt (ngôn ngữ mặc định). Cùng key với en.js - thêm key mới
@@ -8,6 +10,8 @@ import people from './people.vi.js';
 export default {
   retail,
   group,
+  facility,
+  memberData,
   people,
   common: {
     close: 'Đóng',
@@ -64,6 +68,8 @@ export default {
       groupClasses: 'Lớp nhóm',
       bookings: 'Lịch hẹn',
       membership: 'Gói tập',
+      profile: 'Hồ sơ',
+      progress: 'Tiến độ cơ thể',
       exercises: 'Thư viện bài tập',
     },
     staff: {
@@ -72,6 +78,7 @@ export default {
       home: 'Hôm nay',
       checkin: 'Check-in',
       checkout: 'Thanh toán quầy',
+      bodyMeasurements: 'Số đo cơ thể',
       members: 'Hội viên',
       ptAbsence: 'PT vắng mặt',
       sessions: 'Buổi PT',
@@ -93,6 +100,7 @@ export default {
       groupClasses: 'Lớp nhóm',
       branches: 'Chi nhánh & tiện ích',
       timeSlots: 'Khung giờ',
+      memberTiers: 'Hạng thành viên',
       products: 'Sản phẩm & kho',
       invoices: 'Hóa đơn & doanh thu',
       exercises: 'Thư viện bài tập',
@@ -194,6 +202,8 @@ export default {
     VALIDATION_ERROR: 'Một số thông tin cần được sửa lại.',
     CONFLICT: 'Thao tác bị từ chối do dữ liệu hiện tại. Hãy tải lại rồi thử lại.',
     DUPLICATE_VALUE: 'Giá trị này đã được sử dụng.',
+    IN_USE: 'Mục này đã được sử dụng nên không thể sửa hoặc xóa.',
+    TIME_SLOT_OVERLAP: 'Khung giờ bị chồng lên khung giờ khác.',
     BRANCH_SUSPENDED: 'Chi nhánh đang tạm ngừng hoạt động.',
     BRANCH_CLOSED: 'Chi nhánh đang ngoài giờ mở cửa.',
     INSUFFICIENT_STOCK: 'Không đủ hàng trong kho.',
@@ -209,6 +219,7 @@ export default {
     NOT_CHECKED_IN: 'Hội viên không có lượt check-in đang mở.',
     CHECK_OUT_TIME_INVALID: 'Giờ ra phải sau giờ vào, vui lòng thử lại.',
     TIER_HAS_MEMBERS: 'Không thể xóa hạng đang có hội viên.',
+    ALREADY_MEASURED_TODAY: 'Hội viên đã được đo hôm nay. Hãy sửa số đo của hôm nay.',
     // Đặt lịch PT (API Contract v1.2, Table 17)
     PT_SLOT_TAKEN: 'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
     MEMBER_SLOT_OVERLAP: 'Bạn đã có một buổi tập khác trong khung giờ này.',
