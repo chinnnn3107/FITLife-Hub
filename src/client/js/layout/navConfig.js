@@ -72,6 +72,7 @@ export const NAV = {
     { id: 'packages', href: 'pages/management/packages.html', icon: 'card', group: 'services', roles: [ADMIN] }, // UC 2.9
     { id: 'pt', href: 'pages/management/pt.html', icon: 'dumbbell', group: 'services' },           // UC 2.11, 2.20
     { id: 'group-classes', href: 'pages/management/group-classes.html', icon: 'yoga', group: 'services' }, // UC 2.10, 2.44, 2.46
+    { id: 'booking-requests', href: 'pages/management/booking-requests.html', icon: 'calendar', group: 'services' }, // UC 2.47 AF3, AF4 (BM: own branch, Admin: all)
 
     { id: 'branches', href: 'pages/management/branches.html', icon: 'building', group: 'operations' }, // UC 2.23 (read: every role; add / edit: Admin only, guard inside the page)
     { id: 'time-slots', href: 'pages/management/time-slots.html', icon: 'clock', group: 'operations' }, // UC 2.24 (read: every role; add / edit / delete: Admin only, guard inside the page)
