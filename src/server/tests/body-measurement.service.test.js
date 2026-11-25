@@ -35,6 +35,10 @@ function createFakeRepo() {
         .filter((r) => (!from || r.MeasureDate >= from) && (!to || r.MeasureDate <= to))
         .map(strip);
     },
+    // PT 5 has an appointment with member 1 only.
+    async ptHasAppointmentWith(_ex, memberId, trainerId) {
+      return trainerId === 5 && memberId === 1;
+    },
     async findFirstMeasurement(_ex, id) {
       return of(id).map(strip)[0] || null;
     },
@@ -61,6 +65,7 @@ function createFakeRepo() {
 
 const member = (personId) => ({ role: 'MEMBER', personId });
 const receptionist = { role: 'RECEPTIONIST', personId: 7 };
+const pt = (personId) => ({ role: 'PT', personId });
 
 describe('Body measurement service (UC 2.50, UC 2.51, BOD-01 to BOD-05)', () => {
   let fake;
@@ -151,6 +156,18 @@ describe('Body measurement service (UC 2.50, UC 2.51, BOD-01 to BOD-05)', () => 
     assert.deepEqual(await service.listMeasurements(receptionist, 2, {}), [], 'no measurements yet: an empty list');
     await rejectsWith(service.listMeasurements(receptionist, 'me', {}), 404, 'NOT_FOUND');
     await rejectsWith(service.listMeasurements(receptionist, 99, {}), 404, 'NOT_FOUND');
+  });
+
+  it('TC-BODY-10a a PT reads the history of a member who has an appointment with them', async () => {
+    const list = await service.listMeasurements(pt(5), 1, {});
+
+    assert.equal(list.length, 2);
+  });
+
+  it('TC-BODY-10b a PT cannot read a member without an appointment with them (404), nor use me', async () => {
+    await rejectsWith(service.listMeasurements(pt(5), 2, {}), 404, 'NOT_FOUND');
+    await rejectsWith(service.listMeasurements(pt(6), 1, {}), 404, 'NOT_FOUND');
+    await rejectsWith(service.listMeasurements(pt(5), 'me', {}), 404, 'NOT_FOUND');
   });
 
   it('TC-BODY-11 two requests for the same day at the same time: the loser gets 409 ALREADY_MEASURED_TODAY', async () => {

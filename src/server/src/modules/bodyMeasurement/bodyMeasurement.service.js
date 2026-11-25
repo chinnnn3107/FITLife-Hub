@@ -6,10 +6,12 @@
 //    below the weight, the body fat percent is between 0 and 100 (422).
 //  - The date of a measurement and its member never change: the date is the key and PATCH sends only values (BOD-05).
 //  - The BMI is never stored: weight / (height / 100)^2, computed on every read (rounded to one decimal).
-//  - A Member reads only their own measurements (403 for another member); the Receptionist reads any member.
+//  - A Member reads only their own measurements (403 for another member); the Receptionist reads any member;
+//    a PT reads only the members who have a not cancelled appointment with them (404 for any other member).
 const bodyRepository = require('./bodyMeasurement.repository');
 const unitOfWork = require('../../db/unitOfWork');
 const { resolveMemberId, assertMayReachMember } = require('../member/memberAccess');
+const { ROLES } = require('../../middleware/auth');
 const { AppError, msg, notFound, validation } = require('../../shared/errors');
 
 const VALUES = ['weight', 'height', 'waistSize', 'bodyFatPercent', 'muscleMass'];
@@ -91,6 +93,10 @@ async function listMeasurements(user, rawMemberId, period) {
   const memberId = resolveMemberId(user, rawMemberId);
   assertMayReachMember(user, memberId);
   await requireMember(null, memberId);
+  // A PT sees the history of the members who booked an appointment with them; the record of others is not revealed.
+  if (user.role === ROLES.PT && !(await bodyRepository.ptHasAppointmentWith(null, memberId, user.personId))) {
+    throw notFound('member');
+  }
 
   const rows = await bodyRepository.listMeasurements(null, memberId, period || {});
   if (rows.length === 0) return [];

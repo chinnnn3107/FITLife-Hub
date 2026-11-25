@@ -7,13 +7,13 @@ const controller = require('./bodyMeasurement.controller');
 
 /**
  * Body measurements of a member (API Contract v1.2, Section 4.14; UC 2.50, 2.51; BOD-01 to BOD-05).
- *   GET   /members/{memberId}/body-measurements                 MEM (me, own), REC
+ *   GET   /members/{memberId}/body-measurements                 MEM (me, own), REC, PT (members with an appointment)
  *   POST  /members/{memberId}/body-measurements                 REC: the measurement of today
  *   PATCH /members/{memberId}/body-measurements/{measureDate}   REC: correct the values, never the date or the member
  * Only a Receptionist records a measurement. Mounted at /members, next to the profile router.
  */
 const router = Router();
-const { MEMBER, RECEPTIONIST } = ROLES;
+const { MEMBER, RECEPTIONIST, PT } = ROLES;
 
 const id = z.coerce.number().int().positive();
 const isoDate = z.iso.date();
@@ -44,7 +44,7 @@ const periodQuery = z
 
 const REC = requireRole(RECEPTIONIST);
 
-router.get('/:memberId/body-measurements', requireRole(MEMBER, RECEPTIONIST), validate({ params: readParams, query: periodQuery }), controller.listMeasurements);
+router.get('/:memberId/body-measurements', requireRole(MEMBER, RECEPTIONIST, PT), validate({ params: readParams, query: periodQuery }), controller.listMeasurements);
 router.post('/:memberId/body-measurements', REC, validate({ params: writeParams, body: recordBody }), controller.recordToday);
 router.patch('/:memberId/body-measurements/:measureDate', REC, validate({ params: dateParams, body: correctBody }), controller.correct);
 

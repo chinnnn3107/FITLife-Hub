@@ -33,7 +33,7 @@ describe('Body measurement endpoints: login, role and validation (no database ne
   });
   after(() => server.close());
 
-  it('TC-BODY-12 only a Receptionist records or corrects (401, 403); only a Member and a Receptionist read', async () => {
+  it('TC-BODY-12 only a Receptionist records or corrects (401, 403); only a Member, a Receptionist and a PT read', async () => {
     const body = { weight: 70, height: 170 };
     assert.equal((await call('POST', '/members/1/body-measurements', { body })).code, 'UNAUTHENTICATED');
     for (const role of ['MEMBER', 'PT', 'INSTRUCTOR', 'BRANCH_MANAGER', 'ADMIN']) {
@@ -41,7 +41,8 @@ describe('Body measurement endpoints: login, role and validation (no database ne
       assert.equal((await call('PATCH', '/members/1/body-measurements/2026-11-24', { headers: user(role), body: { weight: 71 } })).code, 'FORBIDDEN', `PATCH ${role}`);
     }
     assert.equal((await call('GET', '/members/me/body-measurements')).code, 'UNAUTHENTICATED');
-    for (const role of ['PT', 'INSTRUCTOR', 'BRANCH_MANAGER', 'ADMIN']) {
+    // A PT passes the route; the service then checks the appointment (body-measurement.service.test.js).
+    for (const role of ['INSTRUCTOR', 'BRANCH_MANAGER', 'ADMIN']) {
       assert.equal((await call('GET', '/members/1/body-measurements', { headers: user(role) })).code, 'FORBIDDEN', `GET ${role}`);
     }
   });

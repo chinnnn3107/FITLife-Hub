@@ -22,6 +22,21 @@ async function memberExists(ex, memberId) {
   return r.recordset.length > 0;
 }
 
+/**
+ * true when the PT has an appointment with the member that is not cancelled (Booked, Completed or NoShow).
+ * Only such a PT may read the measurements of the member.
+ */
+async function ptHasAppointmentWith(ex, memberId, trainerId) {
+  const r = await query(
+    ex,
+    `SELECT TOP 1 1 AS Found
+       FROM dbo.vw_PTAppointment_Detail
+      WHERE MemberID = @memberId AND TrainerID = @trainerId AND Status <> 'Cancelled'`,
+    { memberId: [sql.Int, memberId], trainerId: [sql.Int, trainerId] },
+  );
+  return r.recordset.length > 0;
+}
+
 /** The measurements of a member by date, oldest first. from / to ('yyyy-MM-dd') are both optional and inclusive. */
 async function listMeasurements(ex, memberId, { from = null, to = null } = {}) {
   const r = await query(
@@ -106,4 +121,5 @@ module.exports = {
   findTodayMeasurement,
   insertTodayMeasurement,
   updateMeasurement,
+  ptHasAppointmentWith,
 };
