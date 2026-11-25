@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="people.exercises.memberPageTitle">Thư viện bài tập · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/exercises.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <!-- UI/UX Prototype, member page "Thư viện bài tập" (exercisesViewBase). Members only (EXE-03). -->
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="people.exercises.memberEyebrow">Thư viện / Bài tập</span>
+          <h1 class="page__title u-display" data-i18n="people.exercises.title">Thư viện bài tập</h1>
+          <p class="u-muted" data-i18n="people.exercises.memberSub"></p>
+        </div>
+        <span class="badge badge--neutral">UC 2.53</span>
+      </header>
+
+      <section class="card u-stack" data-i18n-attr="aria-label:people.exercises.title">
+        <div class="ex-filters">
+          <div class="field">
+            <label class="field__label" for="category-select" data-i18n="people.exercises.fields.category">Nhóm</label>
+            <select class="field__select" id="category-select"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="level-select" data-i18n="people.exercises.fields.level">Cấp độ</label>
+            <select class="field__select" id="level-select"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="search-input" data-i18n="people.exercises.searchLabel">Tìm theo tên</label>
+            <input class="field__input" id="search-input" type="search" maxlength="100" placeholder="Squat…">
+          </div>
+        </div>
+        <div class="ex-grid" id="tiles"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/member/exercises.js"></script>
+</body>
+</html>
