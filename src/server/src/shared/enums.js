@@ -38,6 +38,10 @@ const Role = makeEnum({
 });
 const AccountStatus = makeEnum({ ACTIVE: "Active", DISABLED: "Disabled" });
 const EmployeeStatus = makeEnum({ WORKING: "Working", LEFT: "Left" });
+const WorkScheduleStatus = makeEnum({
+  SCHEDULED: "Scheduled",
+  CANCELLED: "Cancelled",
+});
 const Gender = makeEnum({ MALE: "Male", FEMALE: "Female" });
 
 const PackageType = makeEnum({
@@ -77,6 +81,18 @@ const GroupSessionStatus = makeEnum({
   CANCELLED: "Cancelled",
   COMPLETED: "Completed",
 });
+const ExerciseCategory = makeEnum({
+  GYM: "Gym",
+  YOGA: "Yoga",
+  CARDIO: "Cardio",
+  STRETCHING: "Stretching",
+});
+const ExerciseLevel = makeEnum({
+  BEGINNER: "Beginner",
+  INTERMEDIATE: "Intermediate",
+  ADVANCED: "Advanced",
+});
+
 const GroupParticipationStatus = makeEnum({
   REGISTERED: "Registered",
   CANCELLED: "Cancelled",
@@ -86,6 +102,7 @@ module.exports = {
   Role,
   AccountStatus,
   EmployeeStatus,
+  WorkScheduleStatus,
   Gender,
   PackageType,
   PackageState,
@@ -96,4 +113,6 @@ module.exports = {
   CancelledBy,
   GroupSessionStatus,
   GroupParticipationStatus,
+  ExerciseCategory,
+  ExerciseLevel,
 };

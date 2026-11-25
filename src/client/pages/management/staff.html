@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="people.staff.pageTitle">Nhân sự · FITLife Quản lý</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <!-- UI/UX Prototype, management tab "Nhân sự" (accountsPanel). Admin only. -->
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="people.staff.eyebrow">Quản lý / Admin · Toàn hệ thống</span>
+          <h1 class="page__title u-display" data-i18n="people.staff.title">Nhân sự</h1>
+          <p class="u-muted" data-i18n="people.staff.intro"></p>
+        </div>
+      </header>
+
+      <section class="u-grid" data-i18n-attr="aria-label:people.staff.kpis">
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.staff.kpiWorking">Nhân viên đang làm việc</span>
+          <strong class="stat__value" id="kpi-working">—</strong>
+          <span class="stat__meta" data-i18n="people.staff.kpiWorkingMeta">Toàn hệ thống</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.staff.kpiPt">Personal Trainer</span>
+          <strong class="stat__value" id="kpi-pt">—</strong>
+          <span class="stat__meta">Working</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.staff.kpiReceptionist">Lễ tân</span>
+          <strong class="stat__value" id="kpi-receptionist">—</strong>
+          <span class="stat__meta">Working</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.staff.kpiLeft">Đã nghỉ việc (Left)</span>
+          <strong class="stat__value" id="kpi-left">—</strong>
+          <span class="stat__meta" data-i18n="people.staff.kpiLeftMeta">Giữ lịch sử, tài khoản bị khóa</span>
+        </div>
+      </section>
+
+      <!-- Card 1: employee profiles and branch assignments (UC 2.1, 2.25, 2.37) -->
+      <section class="card u-stack" aria-labelledby="profiles-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="profiles-title" data-i18n="people.staff.profilesTitle">Hồ sơ nhân viên &amp; phân công chi nhánh</h2>
+            <p class="u-muted u-small" data-i18n="people.staff.profilesSub"></p>
+          </div>
+          <div class="u-row">
+            <span class="badge badge--neutral">UC 2.1 · 2.25 · 2.37</span>
+            <button class="btn btn--primary btn--sm" type="button" id="add-btn" data-i18n="people.staff.add">+ Thêm nhân viên</button>
+          </div>
+        </header>
+        <div class="field">
+          <label class="field__label" for="search-input" data-i18n="people.staff.searchLabel">Tìm theo tên, email, SĐT hoặc mã</label>
+          <input class="field__input" id="search-input" type="search" maxlength="100" data-i18n-attr="placeholder:people.staff.searchPlaceholder">
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="employees"></table>
+        </div>
+      </section>
+
+      <!-- Card 2: branch assignment history (UC 2.25) -->
+      <section class="card u-stack" aria-labelledby="history-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="history-title" data-i18n="people.staff.historyTitle">Lịch sử phân công chi nhánh</h2>
+            <p class="u-muted u-small" data-i18n="people.staff.historySub"></p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="history"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/staff.js"></script>
+</body>
+</html>

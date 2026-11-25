@@ -2,6 +2,7 @@ import retail from './retail.vi.js';
 import group from './group.vi.js';
 import facility from './facility.vi.js';
 import memberData from './memberdata.vi.js';
+import people from './people.vi.js';
 /**
  * Từ điển tiếng Việt (ngôn ngữ mặc định). Cùng key với en.js - thêm key mới
  * vào CẢ HAI file. Menu, nút, badge, tiêu đề cột: giữ chữ NGẮN (không xuống dòng).
@@ -11,6 +12,7 @@ export default {
   group,
   facility,
   memberData,
+  people,
   common: {
     close: 'Đóng',
     cancel: 'Hủy',
@@ -32,8 +34,6 @@ export default {
     MEMBER: 'Hội viên',
     PT: 'Huấn luyện viên PT',
     INSTRUCTOR: 'HLV lớp nhóm',
-    SALES_STAFF: 'Kinh doanh',
-    SPA_STAFF: 'Nhân viên Spa',
     RECEPTIONIST: 'Lễ tân',
     BRANCH_MANAGER: 'Quản lý chi nhánh',
     ADMIN: 'Quản trị viên',
@@ -70,6 +70,7 @@ export default {
       membership: 'Gói tập',
       profile: 'Hồ sơ',
       progress: 'Tiến độ cơ thể',
+      exercises: 'Thư viện bài tập',
     },
     staff: {
       inventory: retail.inventory,
@@ -84,7 +85,7 @@ export default {
       groupSessions: 'Lớp nhóm',
       teaching: 'Buổi dạy của tôi',
       schedule: 'Lịch làm việc',
-      earnings: 'Thu nhập',
+      earnings: 'Hoa hồng PT',
     },
     management: {
       inventory: retail.inventory,
@@ -92,7 +93,8 @@ export default {
       reports: 'Báo cáo',
       members: 'Hội viên',
       staff: 'Nhân viên',
-      payroll: 'Bảng lương',
+      schedule: 'Ca làm & lịch làm việc',
+      payroll: 'Lương & hoa hồng',
       packages: 'Gói tập',
       pt: 'PT & đánh giá',
       groupClasses: 'Lớp nhóm',
@@ -101,6 +103,7 @@ export default {
       memberTiers: 'Hạng thành viên',
       products: 'Sản phẩm & kho',
       invoices: 'Hóa đơn & doanh thu',
+      exercises: 'Thư viện bài tập',
     },
   },
 
@@ -448,6 +451,21 @@ export default {
       planNeeded: 'Đây là buổi đánh giá: hãy tải giáo án (PDF) lên để xác nhận.',
       notes: 'Ghi chú các buổi trước',
       noNotes: 'Chưa có ghi chú nào.',
+      plansTitle: 'Giáo án của hội viên',
+      plansHint: 'Gói PT bạn đã dạy · PT nào đã dạy buổi hoàn tất đều thay được giáo án',
+      planMember: 'Hội viên',
+      planReady: 'Đã có',
+      planMissing: 'Chưa có',
+      planOpen: 'Mở',
+      planUpload: 'Tải lên',
+      planReplace: 'Thay',
+      planDialogTitle: 'Tải giáo án (PDF)',
+      planCurrentNone: 'Giáo án hiện tại: chưa có',
+      planCurrentReady: 'Giáo án hiện tại: đã có (bản mới sẽ thay bản này)',
+      planFile: 'Tệp PDF (tối đa 10 MB)',
+      planVersionNote: 'Mỗi lần tải là một phiên bản mới. Hội viên và các PT dạy gói này xem qua liên kết có phân quyền.',
+      plansEmpty: 'Bạn chưa hoàn tất buổi PT nào.',
+      plansLoadError: 'Không tải được danh sách giáo án.',
       rules: 'Quy tắc',
       rulesPt: 'Chỉ hủy được trước giờ bắt đầu (buổi được hoàn lại vào gói của hội viên). Chỉ xác nhận hoàn thành sau khi khung giờ kết thúc và không thể hoàn tác.',
       rulesRec: 'Trước giờ bắt đầu, chỉ hội viên hoặc PT được hủy. Sau giờ bắt đầu, lễ tân ghi nhận vắng mặt: hội viên không đến thì mất buổi; PT không đến thì buổi được hoàn lại.',

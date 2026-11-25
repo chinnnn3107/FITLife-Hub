@@ -388,6 +388,24 @@ INSERT INTO dbo.CHECK_IN (CheckInID, MemberID, BranchID, CheckInTime, CheckOutTi
 (4, 1, 2, '2026-11-04T18:20:00', NULL);
 SET IDENTITY_INSERT dbo.CHECK_IN OFF;
 
+-- -------------------------------------------------------------------------
+-- 11. LICH LAM 14 NGAY TOI, tinh tu ngay chay seed (khong co ngay co dinh), de demo dat lich PT luon co ca:
+--     James (PT, CN02) ca toi, Olivia (PT, CN01) ca sang, Emily (Le tan, CN01) ca sang.
+--     Dat CUOI seed: cac dong tren chen WorkScheduleID co dinh; dong nao da co (cung NV, ngay, ca) thi bo qua.
+-- -------------------------------------------------------------------------
+DECLARE @dayOffset INT = 1, @upcomingDay DATE;
+WHILE @dayOffset <= 14
+BEGIN
+    SET @upcomingDay = DATEADD(DAY, @dayOffset, CAST(GETDATE() AS DATE));
+    INSERT INTO dbo.WORK_SCHEDULE (EmployeeID, ShiftID, WorkDate, Status)
+    SELECT x.EmployeeID, x.ShiftID, @upcomingDay, 'Scheduled'
+    FROM (VALUES (3, 3), (4, 1), (2, 1)) AS x(EmployeeID, ShiftID)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.WORK_SCHEDULE w
+                      WHERE w.EmployeeID = x.EmployeeID AND w.WorkDate = @upcomingDay
+                        AND w.ShiftID = x.ShiftID AND w.Status = 'Scheduled');
+    SET @dayOffset = @dayOffset + 1;
+END;
+
 COMMIT TRANSACTION;
 GO
 
@@ -425,6 +443,11 @@ FROM dbo.vw_PT_MonthlyCommission ORDER BY TrainerID, [Year], [Month];
 
 -- Doanh thu theo ngay: CN01 8,190,000 / 5,500,000 / 4,050,000 / 285,000; CN02 2,150,000 / 12,290,000 / 150,000
 SELECT BranchID, RevenueDate, TotalRevenue, InvoiceCount FROM dbo.vw_Revenue_ByDay ORDER BY BranchID, RevenueDate;
+
+-- Lich lam 14 ngay toi (muc 11): moi NV 14 dong Scheduled (James ca toi CN02, Olivia va Emily ca sang CN01)
+SELECT EmployeeID, COUNT(*) AS UpcomingShifts FROM dbo.WORK_SCHEDULE
+WHERE WorkDate > CAST(GETDATE() AS DATE) AND WorkDate <= DATEADD(DAY, 14, CAST(GETDATE() AS DATE)) AND Status = 'Scheduled'
+GROUP BY EmployeeID ORDER BY EmployeeID;
 
 -- Quan ly: CN01 Michael Turner, CN02 Hannah Reed. Phan cong: James 3 (dong 2026-10-01) + 12 (CN02), Andrew 8 dong 2026-10-15
 SELECT BranchID, BranchName, ManagerID, ManagerName FROM dbo.vw_Branch_Manager ORDER BY BranchID;

@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Exercise library of the member (S3-15): pages/member/exercises.html.
+   Filter row and tile grid of the UI/UX Prototype ("filter-row", "product-grid", "product-tile"). Tokens only.
+   ========================================================================== */
+
+.ex-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+}
+
+.ex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4);
+}
+
+.ex-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.ex-tile h3 {
+  font-size: var(--text-md);
+}
+
+.ex-tile .btn {
+  align-self: flex-start;
+  margin-top: auto;
+}

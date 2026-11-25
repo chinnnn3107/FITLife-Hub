@@ -2,6 +2,7 @@ import retail from './retail.en.js';
 import group from './group.en.js';
 import facility from './facility.en.js';
 import memberData from './memberdata.en.js';
+import people from './people.en.js';
 /**
  * English dictionary. Same keys as vi.js - add every new key to BOTH files.
  * Group keys by where they're used: common / roles / nav / errors / <portal>.<page>.
@@ -12,6 +13,7 @@ export default {
   group,
   facility,
   memberData,
+  people,
   common: {
     close: 'Close',
     cancel: 'Cancel',
@@ -33,8 +35,6 @@ export default {
     MEMBER: 'Member',
     PT: 'Personal Trainer',
     INSTRUCTOR: 'Group Instructor',
-    SALES_STAFF: 'Sales',
-    SPA_STAFF: 'Spa Staff',
     RECEPTIONIST: 'Receptionist',
     BRANCH_MANAGER: 'Branch Manager',
     ADMIN: 'Admin',
@@ -71,6 +71,7 @@ export default {
       membership: 'Membership',
       profile: 'Profile',
       progress: 'Body progress',
+      exercises: 'Exercise library',
     },
     staff: {
       inventory: retail.inventory,
@@ -85,7 +86,7 @@ export default {
       groupSessions: 'Group classes',
       teaching: 'My teaching sessions',
       schedule: 'My schedule',
-      earnings: 'Earnings',
+      earnings: 'PT commission',
     },
     management: {
       inventory: retail.inventory,
@@ -93,7 +94,8 @@ export default {
       reports: 'Reports',
       members: 'Members',
       staff: 'Staff',
-      payroll: 'Payroll',
+      schedule: 'Shifts & work schedules',
+      payroll: 'Payroll & commission',
       packages: 'Packages',
       pt: 'PT & feedback',
       groupClasses: 'Group classes',
@@ -102,6 +104,7 @@ export default {
       memberTiers: 'Membership tiers',
       products: 'Products & inventory',
       invoices: 'Invoices & revenue',
+      exercises: 'Exercise library',
     },
   },
 
@@ -449,6 +452,21 @@ export default {
       planNeeded: 'This is the assessment session: upload the training plan (PDF) to confirm it.',
       notes: 'Notes of earlier sessions',
       noNotes: 'No earlier notes.',
+      plansTitle: 'Member training plans',
+      plansHint: 'PT packages you taught · any PT who completed a session may replace the plan',
+      planMember: 'Member',
+      planReady: 'Available',
+      planMissing: 'None yet',
+      planOpen: 'Open',
+      planUpload: 'Upload',
+      planReplace: 'Replace',
+      planDialogTitle: 'Upload training plan (PDF)',
+      planCurrentNone: 'Current plan: none',
+      planCurrentReady: 'Current plan: available (the new file replaces it)',
+      planFile: 'PDF file (at most 10 MB)',
+      planVersionNote: 'Each upload is a new version. The member and the PTs teaching this package open it through a protected link.',
+      plansEmpty: 'You have not completed any PT session yet.',
+      plansLoadError: 'Could not load the training plans.',
       rules: 'Rules',
       rulesPt: "Cancelling is only possible before the start time (the session returns to the member's package). Completion can be confirmed only after the slot ends and cannot be reverted.",
       rulesRec: 'Before the start time, only the member or the PT can cancel. After the start time, the receptionist records the absence: a member who did not come loses the session; if the PT did not come, the session is returned.',

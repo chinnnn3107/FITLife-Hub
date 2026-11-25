@@ -20,7 +20,7 @@
 import { ROLES } from '../config.js';
 import { t } from '../i18n/index.js';
 
-const { RECEPTIONIST, PT, INSTRUCTOR, SALES_STAFF, ADMIN, BRANCH_MANAGER } = ROLES;
+const { RECEPTIONIST, PT, INSTRUCTOR, ADMIN, BRANCH_MANAGER } = ROLES;
 
 export const NAV = {
   // Public pages for visitors, no login (UC 2.6). branches + products: module Catalogue.
@@ -38,6 +38,7 @@ export const NAV = {
     { id: 'membership', href: 'pages/member/membership.html', icon: 'card' },  // UC 2.7, 2.8
     { id: 'progress', href: 'pages/member/progress.html', icon: 'chart' },     // UC 2.51 (body measurements, BMI)
     { id: 'profile', href: 'pages/member/profile.html', icon: 'user' },         // UC 2.5 (own profile)
+    { id: 'exercises', href: 'pages/member/exercises.html', icon: 'dumbbell' }, // UC 2.53
   ],
 
   staff: [
@@ -55,8 +56,8 @@ export const NAV = {
     { id: 'teaching', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [INSTRUCTOR] },
     { id: 'group-sessions', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [RECEPTIONIST] },
     // Everyone on staff
-    { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock', roles: [RECEPTIONIST, PT, SALES_STAFF] }, // Instructors have no work schedules                              // UC 2.17
-    { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT, INSTRUCTOR, SALES_STAFF] }, // UC 2.38
+    { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock', roles: [RECEPTIONIST, PT] }, // UC 2.16; Instructors have no work schedules
+    { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT] }, // UC 2.28 PT commission (Instructors earn no commission)
   ],
 
   management: [
@@ -64,8 +65,9 @@ export const NAV = {
     { id: 'reports', href: 'pages/management/reports.html', icon: 'chart', group: 'overview' },          // UC 2.44-2.46
 
     { id: 'members', href: 'pages/management/members.html', icon: 'users', group: 'people' },            // UC 2.1, 2.5
-    { id: 'staff', href: 'pages/management/staff.html', icon: 'user', group: 'people' },                   // UC 2.34, 2.35
-    { id: 'payroll', href: 'pages/management/payroll.html', icon: 'wallet', group: 'people' },           // UC 2.36-2.39
+    { id: 'staff', href: 'pages/management/staff.html', icon: 'user', group: 'people', roles: [ADMIN] }, // UC 2.1, 2.25, 2.37
+    { id: 'schedule', href: 'pages/management/schedule.html', icon: 'clock', group: 'people' },     // UC 2.24, 2.26 (time slots: S4-04)
+    { id: 'payroll', href: 'pages/management/payroll.html', icon: 'wallet', group: 'people', roles: [ADMIN] }, // UC 2.27-2.29
 
     { id: 'packages', href: 'pages/management/packages.html', icon: 'card', group: 'services', roles: [ADMIN] }, // UC 2.9
     { id: 'pt', href: 'pages/management/pt.html', icon: 'dumbbell', group: 'services' },           // UC 2.11, 2.20
@@ -77,6 +79,7 @@ export const NAV = {
     { id: 'products', href: 'pages/management/products.html', icon: 'box', group: 'operations', roles: [ADMIN] }, // UC 2.30
     { id: 'inventory', href: 'pages/management/inventory.html', icon: 'box', group: 'operations', roles: [ADMIN, BRANCH_MANAGER] },
     { id: 'invoices', href: 'pages/management/invoices.html', icon: 'receipt', group: 'operations' }, // UC 2.42
+    { id: 'exercises', href: 'pages/management/exercises.html', icon: 'dumbbell', group: 'operations', roles: [ADMIN] }, // UC 2.52
   ],
 };
 

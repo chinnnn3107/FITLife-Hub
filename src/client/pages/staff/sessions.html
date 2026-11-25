@@ -38,10 +38,21 @@
           <ul class="pt-timeline" id="list" aria-live="polite"></ul>
         </section>
 
-        <aside class="card" aria-labelledby="rules-title">
-          <h2 class="card__title" id="rules-title" data-i18n="staff.sessions.rules">Quy tắc</h2>
-          <div class="alert alert--info"><p class="alert__text" id="rules"></p></div>
-        </aside>
+        <div class="u-stack">
+          <aside class="card" aria-labelledby="rules-title">
+            <h2 class="card__title" id="rules-title" data-i18n="staff.sessions.rules">Quy tắc</h2>
+            <div class="alert alert--info"><p class="alert__text" id="rules"></p></div>
+          </aside>
+
+          <!-- PT only (UC 2.49): the PT packages this PT has taught and their training plan -->
+          <section class="card" id="plans-card" aria-labelledby="plans-title" hidden>
+            <h2 class="card__title" id="plans-title" data-i18n="staff.sessions.plansTitle">Giáo án của hội viên</h2>
+            <p class="u-muted u-small" data-i18n="staff.sessions.plansHint">Gói PT bạn đã dạy · PT nào đã dạy buổi hoàn tất đều thay được giáo án</p>
+            <div class="table-wrap">
+              <table class="table" id="plans"></table>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   </main>
