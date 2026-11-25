@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="management.bookingRequests.pageTitle">Yêu cầu đặt PT · FITLife Quản lý</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="management.bookingRequests.section">Dịch vụ</span>
+          <h1 class="page__title u-display" data-i18n="management.bookingRequests.title">Yêu cầu đặt PT</h1>
+        </div>
+        <form class="page__actions" id="filters">
+          <div class="field">
+            <label class="field__label" for="f-status" data-i18n="management.bookingRequests.status">Trạng thái</label>
+            <select class="field__select" id="f-status" name="status">
+              <option value="PENDING" data-i18n="status.PENDING">Đang chờ</option>
+              <option value="CLOSED" data-i18n="management.bookingRequests.closed">Đã đóng</option>
+              <option value="" data-i18n="management.bookingRequests.all">Tất cả</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="f-from" data-i18n="management.bookingRequests.from">Từ ngày</label>
+            <input class="field__input" type="date" id="f-from" name="from">
+          </div>
+          <div class="field">
+            <label class="field__label" for="f-to" data-i18n="management.bookingRequests.to">Đến ngày</label>
+            <input class="field__input" type="date" id="f-to" name="to">
+          </div>
+        </form>
+      </header>
+
+      <!-- UC 2.47 AF3: how many members wait for each branch, date and slot -->
+      <section class="card u-stack" aria-labelledby="counts-title">
+        <header class="card__header">
+          <h2 class="card__title" id="counts-title" data-i18n="management.bookingRequests.countsTitle">Số yêu cầu theo khung giờ</h2>
+          <p class="u-muted u-small" data-i18n="management.bookingRequests.countsSub"></p>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="counts"></table>
+        </div>
+      </section>
+
+      <section class="card u-stack" aria-labelledby="list-title">
+        <header class="card__header">
+          <h2 class="card__title" id="list-title" data-i18n="management.bookingRequests.listTitle">Danh sách yêu cầu</h2>
+          <div class="page__actions">
+            <button class="btn btn--primary btn--sm" type="button" id="close-selected" data-i18n="management.bookingRequests.closeSelected" disabled>Đóng yêu cầu đã chọn</button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="requests"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/booking-requests.js"></script>
+</body>
+</html>
