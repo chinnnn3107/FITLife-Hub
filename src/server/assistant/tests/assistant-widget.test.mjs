@@ -1,4 +1,4 @@
-// Run with: node --experimental-vm-modules src/server/assistant/tests/test_widget.mjs
+// Run with: node --experimental-vm-modules src/server/assistant/tests/assistant-widget.test.mjs
 // Minimal DOM harness: tests actual ES modules and ApiClient, not browser layout.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,6 +14,8 @@ class DomNode {
   append(...nodes) { this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = nodes; }
   setAttribute(key, value) { this.attrs[key] = String(value); if (key === 'hidden') this.hidden = true; }
+  removeAttribute(key) { delete this.attrs[key]; }
+  querySelector(tag) { return this.children.find(child => child.tag === tag) ?? null; }
   getAttribute(key) { return this.attrs[key]; }
   toggleAttribute(key, value) { if (value) this.attrs[key] = ''; else delete this.attrs[key]; }
   addEventListener(key, callback) { this.events[key] = callback; }
@@ -183,6 +185,7 @@ await test('Member home uses purchased packages and stored loyalty points', asyn
     const path = new URL(url).pathname;
     seen.push(path);
     if (path.endsWith('/members/me/purchased-packages')) {
+      assert.equal(new URL(url).searchParams.get('pageSize'), '100');
       return response(200, { data: [{ purchasedPackageId: 2, invoiceId: 9, pricePaid: 4000000,
         package: { packageId: 2, name: '10-Session PT', packageType: 'PT' },
         remainingSessions: 7, totalSessions: 10, state: 'VALID', startDate: '2026-10-01', endDate: '2027-01-29' }],

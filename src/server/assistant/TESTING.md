@@ -7,8 +7,8 @@ Updated **15 November 2026** for review 2: CLD v1.0, API Contract v1.2, SAD v1.0
 From the repository root, with Python 3.10+ and Node.js 18+:
 
 ```powershell
-python -B -m unittest discover -s src/server/assistant/tests -p test_demo.py -v
-node --experimental-vm-modules src/server/assistant/tests/test_widget.mjs
+python -B -m unittest discover -s src/server/assistant/tests -p test_assistant_api.py -v
+node --experimental-vm-modules src/server/assistant/tests/assistant-widget.test.mjs
 git diff --check
 ```
 
@@ -60,7 +60,7 @@ On a machine that permits loopback connections:
 ```powershell
 $env:FITLIFE_HTTP_TESTS = '1'
 try {
-    python -B -m unittest discover -s src/server/assistant/tests -p test_demo.py -v
+    python -B -m unittest discover -s src/server/assistant/tests -p test_assistant_api.py -v
 } finally {
     Remove-Item Env:FITLIFE_HTTP_TESTS -ErrorAction SilentlyContinue
 }
