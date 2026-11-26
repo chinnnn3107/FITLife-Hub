@@ -62,16 +62,17 @@ class DomainTests(unittest.TestCase):
         from datetime import date
         rows={r['purchasedPackageId']:r for r in domain.purchased_packages(1)}
         self.assertEqual(rows[2]['remainingSessions'],7)
-        self.assertIsNone(rows[4]['remainingSessions'])
+        self.assertEqual(rows[4]['remainingSessions'], 2)
         self.assertEqual(rows[2]['endDate'],'2027-01-29')
         row=deepcopy(domain.TABLES['PURCHASED_PACKAGE'][1])
         self.assertEqual(domain.purchased_package_state(row,date(2026,11,1)),'VALID')
         self.assertEqual(domain.purchased_package_state(row,date(2027,1,29)),'VALID')
         self.assertEqual(domain.purchased_package_state(row,date(2027,1,30)),'EXPIRED')
         row['RemainingSessions']=0
-        self.assertEqual(domain.purchased_package_state(row,date(2027,1,30)),'USED_UP')
-        self.assertEqual(rows[7]['state'],'VALID')
-        self.assertEqual({r['state'] for r in domain.purchased_packages(2)},{'EXPIRED','USED_UP'})
+        self.assertEqual(domain.purchased_package_state(row,date(2027,1,29)),'USED_UP')
+        self.assertEqual(domain.purchased_package_state(row,date(2027,1,30)),'EXPIRED')
+        self.assertEqual(rows[7]['state'], 'VALID')
+        self.assertEqual({r['state'] for r in domain.purchased_packages(2)}, {'EXPIRED'})
 
     def test_loyalty_reads_member_points_not_invoice_totals(self):
         tables=deepcopy(domain.TABLES)
@@ -107,16 +108,13 @@ class DomainTests(unittest.TestCase):
         self.assertIn('PT: 2026-11-16',domain.chat(1,'my bookings','en')['answer'])
         self.assertNotIn('\nPT:',domain.chat(2,'my bookings','en')['answer'])
         self.assertEqual(domain.appointments(2),[])
-        tables=deepcopy(domain.TABLES)
-        tables['PURCHASED_PACKAGE'][1]['TrainerID']=3
-        with patch.object(domain,'TABLES',tables):
-            self.assertEqual(domain.purchased_packages(1)[1]['trainer']['trainerId'],3)
-            self.assertEqual(domain.appointments(1)[0]['trainer']['trainerId'],1)
+        self.assertNotIn('trainer', domain.purchased_packages(1)[1])
+        self.assertEqual(domain.appointments(1)[0]['trainer']['trainerId'], 1)
 
     def test_fixture_schema_keys_and_references(self):
         from xml.etree import ElementTree as E
         from zipfile import ZipFile
-        doc=Path(__file__).resolve().parents[4]/'docs/analysis and design/FITLife_Conceptual_And_Logical_Design_v1.0.docx'
+        doc=Path(__file__).resolve().parents[4]/'docs/analysis and design/FITLife_Conceptual_And_Logical_Design_v1.2.docx'
         with ZipFile(doc) as archive: root=E.fromstring(archive.read('word/document.xml'))
         ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
         paragraphs=[''.join(t.text or '' for t in p.findall('.//w:t',ns)) for p in root.findall('.//w:p',ns)]
@@ -124,8 +122,9 @@ class DomainTests(unittest.TestCase):
         for name,rows in domain.TABLES.items():
             i=next(i for i,line in enumerate(paragraphs) if line==name and i+1<len(paragraphs) and ', ' in paragraphs[i+1])
             columns=set(paragraphs[i+1].split(', '))
+            optional = {'Note'} if name == 'PT_APPOINTMENT' else set()
             for row in rows:
-                self.assertEqual(set(row),columns,name)
+                self.assertEqual(set(row) - optional, columns - optional, name)
                 for key,value in row.items():
                     if key.endswith('ID') and key!='NationalID' and value is not None: self.assertTrue(type(value) is int and value>0,(name,key))
             key=keys.get(name,(next(iter(rows[0])),)) if rows else ()
@@ -138,12 +137,11 @@ class DomainTests(unittest.TestCase):
         self.assertFalse(set(domain.TABLES)&{'SUBSCRIPTION','PT_ASSIGNMENT','INVOICE_LINE','YOGA_CLASS','YOGA_SESSION','YOGA_CLASS_SCHEDULE','YOGA_PARTICIPATION'})
         for row in domain.TABLES['PURCHASED_PACKAGE']:
             package=domain.index('PACKAGE','PackageID')[row['PackageID']]
-            if package['PackageType']=='PT':
-                self.assertIsNotNone(row['TrainerID'])
-                self.assertTrue(0<=row['RemainingSessions']<=package['TotalSessions'])
+            self.assertNotIn('TrainerID', row)
+            if package['PackageType'] in ('PT', 'Spa'):
+                self.assertTrue(0 <= row['RemainingSessions'] <= package['TotalSessions'])
             else:
                 self.assertIsNone(row['RemainingSessions'])
-                self.assertIsNone(row['TrainerID'])
                 self.assertIsNone(package['TotalSessions'])
 
 
@@ -298,7 +296,8 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(data['error']['code'],'ACCOUNT_DISABLED')
     def test_member_filters_and_pagination(self):
         rows=self.request('GET','/members/me/purchased-packages?packageType=SPA',token=self.token)[1]['data']
-        self.assertEqual(len(rows),1); self.assertIsNone(rows[0]['remainingSessions'])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['remainingSessions'], 2)
         data=self.request('GET','/pt-appointments?status=BOOKED&pageSize=1',token=self.token)[1]
         self.assertEqual(data['meta']['totalItems'],1)
         self.assertEqual(self.request('GET','/pt-appointments?page=-1',token=self.token)[0],422)
@@ -330,5 +329,81 @@ class HttpTests(unittest.TestCase):
             if source: self.assertIn(source,result['sources'])
             elif not refused: self.assertIn('lễ tân',result['answer'])
             self.assertTrue(all(s.startswith(('faq:','view:')) for s in result['sources']))
+
+    def test_s406c_2_38_01_catalog_price(self):
+        tables = deepcopy(domain.TABLES)
+        tables['PACKAGE'][0]['Price'] = 123456
+        with patch.object(domain, 'TABLES', tables):
+            status, data, _ = self.ask('package prices')
+        self.assertEqual(status, 200)
+        self.assertIn('123,456', data['data']['answer'])
+        self.assertIn('view:PACKAGE', data['data']['sources'])
+
+    def test_s406c_2_38_02_omits_off_sale_variant(self):
+        tables = deepcopy(domain.TABLES)
+        variant = tables['PRODUCT_VARIANT'][0]
+        variant.update(Price=123456, IsOnSale=True)
+        with patch.object(domain, 'TABLES', tables):
+            status, data, _ = self.ask('water bottle prices')
+            self.assertEqual(status, 200)
+            self.assertIn('123,456', data['data']['answer'])
+            variant['IsOnSale'] = False
+            status, data, _ = self.ask('water bottle prices')
+            self.assertEqual(status, 200)
+            self.assertNotIn('123,456', data['data']['answer'])
+
+    def test_s406c_2_38_03_cancel_refusal(self):
+        appointments = deepcopy(domain.appointments(1))
+        self.assertTrue(appointments)
+        status, data, _ = self.ask('Cancel my PT appointment')
+        self.assertEqual(status, 200)
+        self.assertTrue(data['data']['isRefused'])
+        self.assertEqual(data['data']['suggestedScreen'], 'OPEN_BOOKINGS')
+        self.assertEqual(domain.appointments(1), appointments)
+
+    def test_s406c_2_38_05_outside_approved_data(self):
+        status, data, _ = self.ask('What is the population of Iceland?')
+        self.assertEqual(status, 200)
+        self.assertIn('contact reception', data['data']['answer'])
+        self.assertEqual(data['data']['sources'], [])
+
+    def test_s406c_2_39_01_reports_only_own_pt_and_spa_quota(self):
+        status, data, _ = self.ask('What are my remaining PT and Spa sessions and expiry dates?')
+        self.assertEqual(status, 200)
+        answer = data['data']['answer']
+        owned = self.request('GET', '/members/me/purchased-packages', token=self.token)[1]['data']
+        packages = {row['package']['packageType']: row for row in owned
+                    if row['package']['packageType'] in ('PT', 'SPA')}
+        self.assertEqual(set(packages), {'PT', 'SPA'})
+        for kind, row in packages.items():
+            name = row['package']['packageName']
+            self.assertIn(f"{name}: {row['state']}, {row['endDate']}", answer)
+            self.assertIn(f"{row['remainingSessions']} {kind} sessions remaining", answer)
+        other_token = self.login('binh')['accessToken']
+        other = self.request('GET', '/members/me/purchased-packages', token=other_token)[1]['data']
+        for row in other:
+            name = row['package']['packageName']
+            self.assertNotIn(f"{name}: {row['state']}, {row['endDate']}", answer)
+
+    def test_s406c_2_39_02_session_tier_and_points(self):
+        other = self.login('binh')['accessToken']
+        tiers = [domain.loyalty(member_id) for member_id in (1, 2)]
+        self.assertNotEqual(tiers[0]['loyaltyPoints'], tiers[1]['loyaltyPoints'])
+        for token, tier, different in zip((self.token, other), tiers, reversed(tiers)):
+            status, data, _ = self.request('POST', '/ai/chat',
+                {'message': 'My points and tier', 'language': 'en'}, token)
+            self.assertEqual(status, 200)
+            answer = data['data']['answer']
+            expected = f"Tier: {tier['tier']}; points: {tier['loyaltyPoints']}"
+            unexpected = f"Tier: {different['tier']}; points: {different['loyaltyPoints']}"
+            self.assertIn(expected, answer)
+            self.assertNotIn(unexpected, answer)
+
+    def test_s406c_2_39_06_refuses_other_member_request(self):
+        status, data, _ = self.ask("What are another member's expiry date, points and remaining sessions?")
+        self.assertEqual(status, 200)
+        self.assertTrue(data['data']['isRefused'])
+        self.assertEqual(data['data']['sources'], [])
+        self.assertEqual(data['data']['answer'], 'Only your own membership data is available.')
 
 if __name__=='__main__': unittest.main()

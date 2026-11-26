@@ -36,8 +36,8 @@ Developer preview bypasses the API and only returns a sample chat answer. Keep t
 | `domain.py` | Read-only CLD v1.0 queries, derived dates/states, stored loyalty points, PT appointment lookup and keyword FALLBACK answers |
 | `data/mock_database.json` | Synthetic rows with the exact columns of the relevant CLD v1.0 tables; a partial fixture, not a full production seed |
 | `data/knowledge-base.json` | Versioned FAQ content and approval status; separate from the database schema |
-| `tests/test_demo.py` | Domain, schema, HTTP contract, ownership and regression checks |
-| `tests/test_widget.mjs` | Actual frontend modules and ApiClient checked with a minimal DOM/fetch harness |
+| `tests/test_assistant_api.py` | Domain, schema, HTTP contract, ownership and regression checks |
+| `tests/assistant-widget.test.mjs` | Actual frontend modules and ApiClient checked with a minimal DOM/fetch harness |
 | [chatWidget.js](../../client/js/components/chatWidget.js) | Shared widget, mode/source/refusal labels, suggested questions and conversation controls |
 | [member/home.js](../../client/js/pages/member/home.js) | Member home using purchased packages and stored loyalty points |
 
