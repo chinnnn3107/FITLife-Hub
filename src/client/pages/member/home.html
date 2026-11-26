@@ -8,7 +8,7 @@
 </head>
 <body>
   <main id="main" class="shell__main">
-    <div class="page page--narrow">
+    <div class="page">
       <header class="page__header">
         <div class="page__heading">
           <span class="u-label" id="greeting-time"></span>
@@ -31,6 +31,13 @@
           <span class="stat__label" data-i18n="member.home.tier">Hạng</span>
           <strong class="stat__value" id="tier">—</strong>
         </div>
+      </section>
+
+      <section class="card" aria-labelledby="purchase-history-title">
+        <header class="card__header">
+          <h2 class="card__title" id="purchase-history-title" data-i18n="member.home.purchaseHistory">Gói đã mua</h2>
+        </header>
+        <div id="package-history"></div>
       </section>
 
       <section class="card" aria-labelledby="up-title">

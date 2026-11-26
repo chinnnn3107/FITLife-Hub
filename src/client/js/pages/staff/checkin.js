@@ -415,12 +415,14 @@ if (ctx) {
     }
   }
 
+  const handlers = () => ({ confirm, exit, cancel: reset });
+
   const lookup = () =>
     run(async () => {
       const query = readScan();
       if (!query) return;
       current = await source.eligibility(query);
-      renderResult(current, { confirm, exit, cancel: reset });
+      renderResult(current, handlers());
     });
 
   const confirm = () =>
@@ -436,7 +438,7 @@ if (ctx) {
         // State changed meanwhile (another desk, package expired...): show the fresh checks.
         if (err.status === 409) {
           current = await source.eligibility({ memberId: member.memberId });
-          renderResult(current, { confirm, exit, cancel: reset });
+          renderResult(current, handlers());
         }
       }
       refreshSide();

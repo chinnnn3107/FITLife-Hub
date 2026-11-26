@@ -6,6 +6,8 @@ const { authenticate, allow } = require('../../middleware/authenticate');
 const { validate } = require('../../middleware/validate');
 const { ok } = require('../../shared/response');
 const reportingService = require('./reporting.service');
+const analytics = require('./analytics.repository');
+const { pageMeta } = require('../../shared/salesUtils');
 
 const router = Router();
 const z = schemas.z;
@@ -50,5 +52,35 @@ router.get('/reports/revenue', validate({ query: schemas.reportQuery }), revenue
 router.get('/reports/revenue/branch-comparison', allow('ADMIN'), validate({ query: schemas.reportQuery }), branchComparison);
 router.get('/reports/best-sellers', validate({ query: schemas.reportQuery }), bestSellers);
 router.get('/reports/top-packages', allow('ADMIN'), validate({ query: topPackagesQuery }), topPackages);
+
+const analyticsQuery = schemas.reportQuery.pick({ branchId: true, from: true, to: true });
+for (const [path, run] of Object.entries({
+  'membership-growth': analytics.growth,
+  occupancy: analytics.occupancy,
+  'pt-utilisation': analytics.utilisation,
+  'booking-demand': analytics.demand,
+  'group-fill-rate': analytics.groupFill,
+  'pt-ratings': analytics.ratings,
+})) {
+  router.get('/reports/' + path, validate({ query: analyticsQuery }), async (req, res) => {
+    ok(res, await run(reportingService.analyticsFilters(req.user, req.validatedQuery)));
+  });
+}
+
+const retentionQuery = z.object({
+  ...schemas.page,
+  branchId: schemas.id.optional(),
+  kind: z.enum(['EXPIRING', 'INACTIVE']).default('EXPIRING'),
+  endsWithinDays: z.coerce.number().int().nonnegative().max(3650).default(30),
+  inactiveDays: z.coerce.number().int().positive().max(3650).default(30),
+});
+router.get('/reports/retention', validate({ query: retentionQuery }), async (req, res) => {
+  const options = req.validatedQuery;
+  const { items, total } = await reportingService.retention(req.user, options);
+  ok(res, items, pageMeta(options.page, options.pageSize, total));
+});
+router.get('/reports/tier-distribution', allow('ADMIN'), async (_req, res) => {
+  ok(res, await analytics.tiers());
+});
 
 module.exports = router;

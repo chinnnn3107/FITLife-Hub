@@ -20,7 +20,7 @@ const memberQuery = schemas.z.object({
 
 async function findMembers(req, res) {
   const filters = req.validatedQuery;
-  const result = await lookupRepository.members(filters);
+  const result = await lookupRepository.members(filters, { deskProfile: req.user.role === 'RECEPTIONIST' });
   ok(res, result.data, pageMeta(filters.page, filters.pageSize, result.total));
 }
 

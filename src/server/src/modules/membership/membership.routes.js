@@ -28,6 +28,13 @@ members.get(
 
 // ---- /purchased-packages ----
 const purchasedPackages = Router();
+purchasedPackages.post(
+  '/:purchasedPackageId/spa-visits',
+  authenticate,
+  authorize('RECEPTIONIST'),
+  validate({ params: z.object({ purchasedPackageId: z.coerce.number().int().positive() }) }),
+  controller.confirmSpaVisit,
+);
 purchasedPackages.get(
   '/:purchasedPackageId',
   authenticate,

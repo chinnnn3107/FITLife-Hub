@@ -10,8 +10,8 @@ import { showError } from '../../utils/errorDisplay.js';
 export { api, el, replaceChildren, formatCurrency, showError };
 
 // The translated text of a retail key, for example text('save').
-export function text(key) {
-  return t('retail.' + key);
+export function text(key, values) {
+  return t('retail.' + key, values);
 }
 
 // Today in Vietnam, "yyyy-MM-dd".
@@ -82,14 +82,14 @@ export function section(key, ...children) {
 }
 
 // A table. columns: [[headerKey, function (row) { return cell content }], ...]
-export function table(columns, rows) {
+export function table(columns, rows, { emptyKey = 'noData' } = {}) {
   const headerCells = columns.map(function (column) {
-    return el('th', {}, text(column[0]));
+    return el('th', { scope: 'col' }, column[0] ? text(column[0]) : null);
   });
 
   let bodyRows;
   if (rows.length === 0) {
-    bodyRows = el('tr', {}, el('td', { colspan: columns.length }, text('noData')));
+    bodyRows = el('tr', {}, el('td', { colspan: columns.length }, text(emptyKey)));
   } else {
     bodyRows = rows.map(function (row) {
       const cells = columns.map(function (column) {

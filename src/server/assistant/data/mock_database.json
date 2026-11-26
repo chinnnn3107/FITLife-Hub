@@ -2,7 +2,7 @@
   "meta": {
     "synthetic": true,
     "asOf": "2026-11-15T09:30:00+07:00",
-    "schema": "CLD v1.0"
+    "schema": "CLD v1.0 fixture with v1.2 package rules"
   },
   "tables": {
     "ACCOUNT": [
@@ -179,18 +179,18 @@
       },
       {
         "PackageID": 3,
-        "PackageName": "3-Month Yoga",
+        "PackageName": "3-Month Group Class",
         "TotalSessions": null,
         "Price": 1800000,
         "ImageUrl": null,
         "DurationDays": 90,
-        "PackageType": "Yoga",
+        "PackageType": "GroupClass",
         "IsOnSale": true
       },
       {
         "PackageID": 4,
         "PackageName": "90-Day Spa",
-        "TotalSessions": null,
+        "TotalSessions": 3,
         "Price": 1000000,
         "ImageUrl": null,
         "DurationDays": 90,
@@ -326,64 +326,57 @@
         "PurchasedPackageID": 1,
         "InvoiceID": 1,
         "PackageID": 1,
-        "TrainerID": null,
         "PricePaid": 1500000,
-        "StartDate": "2026-11-01",
-        "RemainingSessions": null
+        "RemainingSessions": null,
+        "PlanURL": null
       },
       {
         "PurchasedPackageID": 2,
         "InvoiceID": 2,
         "PackageID": 2,
-        "TrainerID": 1,
         "PricePaid": 5000000,
-        "StartDate": "2026-11-01",
-        "RemainingSessions": 7
+        "RemainingSessions": 7,
+        "PlanURL": null
       },
       {
         "PurchasedPackageID": 3,
         "InvoiceID": 3,
         "PackageID": 3,
-        "TrainerID": null,
         "PricePaid": 1800000,
-        "StartDate": "2026-11-01",
-        "RemainingSessions": null
+        "RemainingSessions": null,
+        "PlanURL": null
       },
       {
         "PurchasedPackageID": 4,
         "InvoiceID": 4,
         "PackageID": 4,
-        "TrainerID": null,
         "PricePaid": 1000000,
-        "StartDate": "2026-11-01",
-        "RemainingSessions": null
+        "RemainingSessions": 2,
+        "PlanURL": null
       },
       {
         "PurchasedPackageID": 5,
         "InvoiceID": 5,
         "PackageID": 2,
-        "TrainerID": 1,
         "PricePaid": 5000000,
-        "StartDate": "2026-07-01",
-        "RemainingSessions": 0
+        "RemainingSessions": 0,
+        "PlanURL": null
       },
       {
         "PurchasedPackageID": 6,
         "InvoiceID": 6,
         "PackageID": 1,
-        "TrainerID": null,
         "PricePaid": 1500000,
-        "StartDate": "2026-07-01",
-        "RemainingSessions": null
+        "RemainingSessions": null,
+        "PlanURL": null
       },
       {
         "PurchasedPackageID": 7,
         "InvoiceID": 1,
         "PackageID": 3,
-        "TrainerID": null,
         "PricePaid": 1800000,
-        "StartDate": "2026-11-01",
-        "RemainingSessions": null
+        "RemainingSessions": null,
+        "PlanURL": null
       }
     ],
     "INVOICE_PRODUCT_LINE": [

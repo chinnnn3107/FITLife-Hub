@@ -22,6 +22,11 @@ function mapDbError(err) {
 
 function toAppError(num) {
   const business = {
+    50150: [404, "NOT_FOUND", "Không tìm thấy gói đã mua.", "Purchased package not found."],
+    50151: [409, "NOT_A_SPA_PACKAGE", "Đây không phải gói Spa.", "This is not a Spa package."],
+    50152: [409, "MEMBER_ACCOUNT_DISABLED", "Tài khoản hội viên đã bị khóa.", "The member account is disabled."],
+    50153: [409, "PACKAGE_NOT_VALID", "Gói không có hiệu lực hôm nay.", "The package is not valid today."],
+    50154: [409, "NO_SESSIONS_LEFT", "Gói đã hết lượt Spa.", "No Spa sessions remain."],
     50064: [
       409,
       "INSUFFICIENT_STOCK",

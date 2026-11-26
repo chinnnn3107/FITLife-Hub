@@ -1,8 +1,8 @@
 /**
- * Management dashboard (UC 2.43, 2.44). Endpoints from API Contract v1.1:
+ * Management dashboard (UC 2.33, 2.34). Endpoints from API Contract v1.2:
  *   GET /branches                                        -> branch filter (Admin; a BM is locked to their branch)
  *   GET /reports/revenue?granularity=DAY&branchId&from&to -> [{ period, totalRevenue, invoiceCount }]
- *   GET /reports/membership-growth?branchId&from&to       -> [{ month, newMembers, renewedMembers, expiredMembers }]
+ *   GET /reports/membership-growth?branchId&from&to       -> { validPurchasedPackages, months }
  *   GET /pt-appointments?branchId&from&to&pageSize=1      -> meta.totalItems
  *   GET /check-ins?branchId&from&to&pageSize=1            -> meta.totalItems
  *   GET /invoices?branchId&from&to&sort=-paidAt&pageSize=5 -> [{ invoiceId, paidAt, member, branch, totalPayable, paymentMethod }]
@@ -41,11 +41,11 @@ const col = (k) => t(`management.dashboard.cols.${k}`);
 const paymentLabel = (m) => (hasKey(`payment.${m}`) ? t(`payment.${m}`) : m);
 const columns = [
   { key: 'invoiceId', label: col('invoice'), render: (r) => el('span', { class: 'u-mono' }, `#${r.invoiceId}`) },
-  { key: 'member', label: col('member'), render: (r) => r.member?.fullName || '—' },
-  { key: 'branch', label: col('branch'), render: (r) => r.branch?.name || '—' },
-  { key: 'paidAt', label: col('paidAt'), render: (r) => formatDateTime(r.paidAt) },
+  { key: 'member', label: col('member'), render: (r) => r.memberName ?? r.member?.fullName ?? '—' },
+  { key: 'branch', label: col('branch'), render: (r) => r.branchName ?? r.branch?.name ?? '—' },
+  { key: 'paidAt', label: col('paidAt'), render: (r) => formatDateTime(r.issuedAt ?? r.paidAt) },
   { key: 'paymentMethod', label: col('payment'), render: (r) => paymentLabel(r.paymentMethod) },
-  { key: 'totalPayable', label: col('total'), align: 'num', render: (r) => formatCurrency(r.totalPayable) },
+  { key: 'totalAmount', label: col('total'), align: 'num', render: (r) => formatCurrency(r.totalAmount ?? r.totalPayable) },
 ];
 
 /** The selected period and the previous period of the same length. */
@@ -74,7 +74,7 @@ async function kpisFor(query) {
     countOf('/pt-appointments', query),
     countOf('/check-ins', query),
   ]);
-  return { revenue: sum(revenue, 'totalRevenue'), members: sum(growth, 'newMembers'), bookings, checkins };
+  return { revenue: sum(revenue, 'totalRevenue'), members: sum(growth.months, 'newMembers'), bookings, checkins };
 }
 
 function renderKpis(kpis) {
@@ -123,7 +123,7 @@ async function fillBranches(select) {
   try {
     const branches = ctx.session.mock ? MOCK.branches : await api.get('/branches', { auth: false });
     const all = select.options[0];
-    replaceChildren(select, all, (branches || []).map((b) => el('option', { value: String(b.branchId) }, b.name)));
+    replaceChildren(select, all, (branches || []).map((b) => el('option', { value: String(b.branchId) }, b.branchName ?? b.name)));
   } catch (err) {
     showError(err);
   }
