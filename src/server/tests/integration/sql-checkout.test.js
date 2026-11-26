@@ -107,7 +107,7 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
     });
     await t.test('Spa visits deduct once and enforce type, date, account status and quota', async () => {
       const catalogue = require('../../src/modules/catalogue/catalogue.service');
-      const membership = require('../../src/modules/membership/membership.repository');
+      const membership = require('../../src/modules/membership/membership.service');
       const packageRow = await catalogue.create({
         packageName: 'Test Spa pass', packageType: 'SPA', durationDays: 30, totalSessions: 3, price: 100000,
       });
@@ -126,7 +126,7 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       await setStatus('Disabled');
       try {
         await assert.rejects(confirm(), { code: 'MEMBER_ACCOUNT_DISABLED' });
-        assert.equal((await membership.findById(null, packageId)).remainingSessions, 2);
+        assert.equal((await membership.get(packageId, rec)).remainingSessions, 2);
       } finally {
         await setStatus('Active');
       }
@@ -134,7 +134,7 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       const attempts = await Promise.allSettled([confirm(), confirm()]);
       assert.equal(attempts.filter((item) => item.status === 'fulfilled').length, 1);
       assert.equal(attempts.find((item) => item.status === 'rejected').reason.code, 'NO_SESSIONS_LEFT');
-      assert.equal((await membership.findById(null, packageId)).remainingSessions, 0);
+      assert.equal((await membership.get(packageId, rec)).remainingSessions, 0);
     });
     await t.test('analytics queries run against the approved schema', async () => {
       const analytics = require('../../src/modules/reporting/analytics.repository');
@@ -143,12 +143,30 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       const growth = await analytics.growth(allBranches);
       assert.ok(growth.months.some((item) => item.newMembers > 0));
       assert.ok(Number.isInteger(growth.validPurchasedPackages));
+      assert.deepEqual(growth.branches.map((branch) => branch.branchId), [1, 2]);
+      assert.equal(growth.branches.reduce((count, branch) => count + branch.newMembers, 0),
+        growth.months.reduce((count, month) => count + month.newMembers, 0));
       assert.ok((await analytics.tiers()).length > 0);
-      assert.ok(Array.isArray((await analytics.retention(oneBranch, { endsWithinDays: 30, inactiveDays: 30, page: 1, pageSize: 20 })).items));
       assert.ok((await analytics.ratings(oneBranch)).some((item) => item.hasReviews && item.distribution[5] > 0));
-      for (const report of [analytics.occupancy, analytics.utilisation, analytics.demand, analytics.groupFill]) {
+      const occupancy = await analytics.occupancy({ ...oneBranch, from: '2026-11-02', to: '2026-11-02' });
+      assert.equal(occupancy.length, 16);
+      assert.equal(occupancy.reduce((count, row) => count + row.checkInCount, 0), 1);
+      for (const report of [analytics.utilisation, analytics.demand, analytics.groupFill]) {
         assert.ok(Array.isArray(await report(oneBranch)));
       }
+    });
+    await t.test('retention separates expiring and inactive members and excludes expired and other-branch purchases', async () => {
+      const analytics = require('../../src/modules/reporting/analytics.repository');
+      const scope = { branchId: manager.branchId, to: '2026-11-15' };
+      const options = { endsWithinDays: 90, inactiveDays: 5, page: 1, pageSize: 20 };
+      const ids = (result) => result.items.map((entry) => entry.member.memberId).sort((a, b) => a - b);
+      const expiring = await analytics.retention(scope, { ...options, kind: 'EXPIRING' });
+      const inactive = await analytics.retention(scope, { ...options, kind: 'INACTIVE' });
+      const all = await analytics.retention({ ...scope, branchId: null }, { ...options, kind: 'INACTIVE' });
+      assert.deepEqual(ids(expiring), [2]);
+      assert.deepEqual(ids(inactive), [1, 2]);
+      assert.deepEqual(ids(all), [1, 2, 4]);
+      assert.deepEqual(await analytics.retention(scope, { ...options, kind: 'INACTIVE', page: 2 }), { items: [], total: 2 });
     });
     await t.test('HTTP checkout response completes below one second with warmed SQL connection pool',async()=>{
       const app=require('../../src/app');

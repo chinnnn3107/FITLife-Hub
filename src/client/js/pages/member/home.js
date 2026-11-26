@@ -9,7 +9,9 @@ import { mountShell } from '../../layout/shell.js';
 import { api } from '../../api/apiClient.js';
 import { appUrl } from '../../core/paths.js';
 import { el, replaceChildren } from '../../utils/dom.js';
-import { formatDate, formatNumber, toIsoDate } from '../../utils/format.js';
+import { formatCurrency, formatDate, formatNumber, toIsoDate } from '../../utils/format.js';
+import { statusBadge } from '../../components/badge.js';
+import { renderTable } from '../../components/table.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { t, hasKey } from '../../i18n/index.js';
 
@@ -19,6 +21,8 @@ const MOCK = {
   purchasedPackages: [
     {
       purchasedPackageId: 501,
+      invoiceId: 501,
+      pricePaid: 4000000,
       package: { packageId: 7, name: 'PT Foundation 12', packageType: 'PT' },
       startDate: '2026-10-01',
       endDate: '2027-01-31',
@@ -39,7 +43,10 @@ function greeting() {
   return t('member.home.evening');
 }
 
-const tierLabel = (tier) => (hasKey(`tiers.${tier}`) ? t(`tiers.${tier}`) : tier || '—');
+const tierLabel = (tier) => {
+  const key = 'tiers.' + tier?.toUpperCase();
+  return hasKey(key) ? t(key) : tier || '—';
+};
 
 function renderPackage(purchasedPackages) {
   const valid = purchasedPackages.filter((pkg) => pkg.state === 'VALID');
@@ -57,15 +64,18 @@ function renderPackage(purchasedPackages) {
 
 function renderHistory(packages) {
   const history = document.getElementById('package-history');
-  const items = packages.map((pkg) => {
-    const name = pkg.package.packageName ?? pkg.package.name;
-    const sessions = pkg.remainingSessions == null ? '' :
-      ` · ${t('member.home.sessionsRemaining', { count: pkg.remainingSessions, total: pkg.totalSessions })}`;
-    const invoice = pkg.invoiceId ? ` · ${t('member.home.purchaseInvoice', { id: pkg.invoiceId })}` : '';
-    const dates = [pkg.startDate, pkg.endDate].filter(Boolean).map(formatDate).join(' – ');
-    return el('li', {}, el('strong', {}, name), ` · ${t(`status.${pkg.state}`)} · ${dates}${sessions}${invoice}`);
-  });
-  replaceChildren(history, items.length ? el('ul', { class: 'u-stack' }, items) : el('p', {}, t('member.home.emptyHistory')));
+  const columns = [
+    { key: 'packageName', render: (pkg) => el('strong', {}, pkg.package.packageName ?? pkg.package.name) },
+    { key: 'pricePaid', align: 'num', render: (pkg) => formatCurrency(pkg.pricePaid) },
+    { key: 'sessionTotals', render: (pkg) => pkg.totalSessions == null ? '—' : `${formatNumber(pkg.totalSessions)} / ${formatNumber(pkg.remainingSessions)}` },
+    { key: 'invoice', render: (pkg) => pkg.invoiceId ? `#${pkg.invoiceId}` : '—' },
+    { key: 'packageState', render: (pkg) => statusBadge(pkg.state) },
+    { key: 'packageDates', render: (pkg) => `${formatDate(pkg.startDate)} – ${formatDate(pkg.endDate)}` },
+  ].map((column) => ({ ...column, label: t('member.home.' + column.key) }));
+  const items = [...packages].sort((a, b) => b.startDate.localeCompare(a.startDate) || b.purchasedPackageId - a.purchasedPackageId);
+  const table = el('table', { class: 'table', 'aria-labelledby': 'purchase-history-title' });
+  renderTable(table, columns, items, { emptyText: t('member.home.emptyHistory') });
+  replaceChildren(history, el('div', { class: 'table-wrap' }, table));
 }
 
 async function readPurchaseHistory() {

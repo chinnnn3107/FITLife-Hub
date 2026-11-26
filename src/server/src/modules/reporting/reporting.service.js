@@ -1,6 +1,7 @@
 "use strict";
 // Revenue reports (UC 2.32, UC 2.33). Revenue is always computed from the invoices; nothing is stored (REV-03).
 const reportingRepository = require("./reporting.repository");
+const analyticsRepository = require("./analytics.repository");
 const { scope, today, fail } = require("../../shared/salesUtils");
 
 // Works out the branch and the dates a user may see (REV-04).
@@ -74,6 +75,15 @@ function monthsAgo(date, months) {
   return d.toISOString().slice(0, 10);
 }
 
+function analyticsFilters(user, query = {}) {
+  const to = query.to ?? today();
+  return filters(user, { ...query, to, from: query.from ?? monthsAgo(to, 6) });
+}
+
+function retention(user, query) {
+  return analyticsRepository.retention(filters(user, { branchId: query.branchId }), query);
+}
+
 // GET /branches/{branchId}/daily-revenue
 function daily(user, branchId, date) {
   return reportingRepository.daily(
@@ -119,6 +129,8 @@ function topPackages(user, query) {
 
 module.exports = {
   filters,
+  analyticsFilters,
+  retention,
   monthsAgo,
   daily,
   revenue,

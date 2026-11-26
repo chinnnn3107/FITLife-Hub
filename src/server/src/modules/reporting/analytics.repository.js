@@ -1,6 +1,6 @@
 'use strict';
 const { query } = require('../../db/unitOfWork');
-const { rows } = require('../../shared/salesUtils');
+const { rows, today } = require('../../shared/salesUtils');
 const { toIsoDateTime } = require('../../shared/dates');
 
 const branchFilter = '(@branchId IS NULL OR BranchID = @branchId)';
@@ -17,43 +17,68 @@ async function growth(filters) {
              DENSE_RANK() OVER (PARTITION BY MemberID ORDER BY IssuedAt, InvoiceID) AS PurchaseNumber
       FROM dbo.vw_PurchasedPackage
     ), events AS (
-      SELECT DISTINCT p.MemberID, p.InvoiceID, m.RegisteredDate AS EventDate, 1 AS NewMember, 0 AS Renewal
+      SELECT DISTINCT p.MemberID, p.InvoiceID, p.SoldAtBranchID, m.RegisteredDate AS EventDate, 1 AS NewMember, 0 AS Renewal
       FROM purchases p JOIN dbo.MEMBER m ON m.MemberID = p.MemberID
       WHERE p.PurchaseNumber = 1 AND ${packageBranchFilter}
       UNION ALL
-      SELECT DISTINCT MemberID, InvoiceID, StartDate, 0, 1
+      SELECT DISTINCT MemberID, InvoiceID, SoldAtBranchID, StartDate, 0, 1
       FROM purchases WHERE PurchaseNumber > 1 AND ${packageBranchFilter}
+    ), inPeriod AS (
+      SELECT SoldAtBranchID, CONVERT(char(7), EventDate, 23) AS Month, NewMember, Renewal
+      FROM events WHERE EventDate BETWEEN @from AND @to
     )
-    SELECT CONVERT(char(7), EventDate, 23) AS Month, SUM(NewMember) AS NewMembers, SUM(Renewal) AS Renewals
-    FROM events WHERE EventDate BETWEEN @from AND @to
-    GROUP BY CONVERT(char(7), EventDate, 23) ORDER BY Month;
+    SELECT Month, SoldAtBranchID AS BranchID, SUM(NewMember) AS NewMembers, SUM(Renewal) AS Renewals
+    FROM inPeriod GROUP BY GROUPING SETS ((Month), (SoldAtBranchID))
+    ORDER BY Month, BranchID;
 
-    SELECT COUNT(*) AS ValidPurchasedPackages
-    FROM dbo.fn_PurchasedPackage_State(CAST(GETDATE() AS date))
-    WHERE State = 'Valid' AND ${packageBranchFilter};
-  `, filters);
-  return { validPurchasedPackages: result.recordsets[1][0].ValidPurchasedPackages, months: rows(result) };
+    SELECT b.BranchID, b.BranchName, COUNT(p.PurchasedPackageID) AS ValidPurchasedPackages
+    FROM dbo.BRANCH b
+    LEFT JOIN dbo.fn_PurchasedPackage_State(@today) p ON p.SoldAtBranchID = b.BranchID AND p.State = 'Valid'
+    WHERE (@branchId IS NULL OR b.BranchID = @branchId)
+    GROUP BY b.BranchID, b.BranchName ORDER BY b.BranchName, b.BranchID;
+  `, { ...filters, today: today() });
+  const entries = rows(result);
+  const byBranch = new Map(entries.filter((row) => row.branchId != null).map((row) => [row.branchId, row]));
+  const branches = result.recordsets[1].map(({ BranchID, BranchName, ValidPurchasedPackages }) => ({
+    branchId: BranchID, branchName: BranchName, validPurchasedPackages: ValidPurchasedPackages,
+    newMembers: byBranch.get(BranchID)?.newMembers ?? 0,
+    renewals: byBranch.get(BranchID)?.renewals ?? 0,
+  }));
+  const months = entries.filter((row) => row.month != null).map(({ month, newMembers, renewals }) => ({ month, newMembers, renewals }));
+  return { validPurchasedPackages: branches.reduce((total, row) => total + row.validPurchasedPackages, 0), months, branches };
 }
 
 async function retention(filters, options) {
   const result = await query(null, `
-    SELECT m.MemberID, m.FullName, CONVERT(char(10), p.PackageEndDate, 23) AS PackageEndDate,
-           visit.LastCheckIn, COUNT(*) OVER () AS TotalItems
-    FROM dbo.MEMBER m
-    CROSS APPLY (
-      SELECT MAX(EndDate) AS PackageEndDate FROM dbo.vw_PurchasedPackage
-      WHERE MemberID = m.MemberID AND ${packageBranchFilter}
-    ) p
-    OUTER APPLY (
-      SELECT MAX(CheckInTime) AS LastCheckIn FROM dbo.CHECK_IN WHERE MemberID = m.MemberID
-    ) visit
-    WHERE p.PackageEndDate IS NOT NULL AND (
-      p.PackageEndDate BETWEEN CAST(GETDATE() AS date) AND DATEADD(day, @endsWithinDays, CAST(GETDATE() AS date))
-      OR COALESCE(visit.LastCheckIn, m.RegisteredDate) <= DATEADD(day, -@inactiveDays, GETDATE())
+    WITH candidates AS (
+      SELECT m.MemberID, m.FullName, p.PackageEndDate, visit.LastCheckIn
+      FROM dbo.MEMBER m
+      JOIN dbo.ACCOUNT a ON a.AccountID = m.AccountID AND a.Status = 'Active'
+      CROSS APPLY (
+        SELECT MAX(EndDate) AS PackageEndDate FROM dbo.vw_PurchasedPackage
+        WHERE MemberID = m.MemberID AND StartDate <= @today AND ${packageBranchFilter}
+      ) p
+      OUTER APPLY (
+        SELECT MAX(CheckInTime) AS LastCheckIn FROM dbo.CHECK_IN
+        WHERE MemberID = m.MemberID AND CheckInTime < DATEADD(day, 1, CAST(@today AS date))
+      ) visit
+      WHERE p.PackageEndDate >= @today AND (
+        (@kind = 'EXPIRING' AND p.PackageEndDate <= DATEADD(day, @endsWithinDays, CAST(@today AS date)))
+        OR (@kind = 'INACTIVE' AND COALESCE(CAST(visit.LastCheckIn AS date), m.RegisteredDate)
+             <= DATEADD(day, -@inactiveDays, CAST(@today AS date)))
+      )
     )
-    ORDER BY p.PackageEndDate, m.MemberID OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY;
+    SELECT p.MemberID, p.FullName, CONVERT(char(10), p.PackageEndDate, 23) AS PackageEndDate, p.LastCheckIn, totals.TotalItems
+    FROM (SELECT COUNT(*) AS TotalItems FROM candidates) totals
+    OUTER APPLY (
+      SELECT MemberID, FullName, PackageEndDate, LastCheckIn FROM candidates
+      ORDER BY PackageEndDate, MemberID OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+    ) p
+    ORDER BY p.PackageEndDate, p.MemberID;
   `, {
     branchId: filters.branchId,
+    today: filters.to,
+    kind: options.kind ?? 'EXPIRING',
     endsWithinDays: options.endsWithinDays,
     inactiveDays: options.inactiveDays,
     offset: (options.page - 1) * options.pageSize,
@@ -62,7 +87,7 @@ async function retention(filters, options) {
   const entries = rows(result);
   return {
     total: entries[0]?.totalItems ?? 0,
-    items: entries.map(({ memberId, fullName, packageEndDate, lastCheckIn }) => ({
+    items: entries.filter(({ memberId }) => memberId != null).map(({ memberId, fullName, packageEndDate, lastCheckIn }) => ({
       member: { memberId, fullName }, packageEndDate, lastCheckIn: toIsoDateTime(lastCheckIn),
     })),
   };
@@ -78,18 +103,28 @@ function tiers() {
 
 async function occupancy(filters) {
   const entries = await report(filters, `
-    SELECT CONVERT(char(10), ci.CheckInTime, 23) AS [Date], t.TimeSlotID,
+    WITH scopedVisits AS (
+      SELECT ci.BranchID, CAST(ci.CheckInTime AS date) AS VisitDate, CAST(ci.CheckInTime AS time) AS VisitTime
+      FROM dbo.CHECK_IN ci
+      WHERE (@branchId IS NULL OR ci.BranchID = @branchId)
+        AND ci.CheckInTime >= @from AND ci.CheckInTime < DATEADD(day, 1, CAST(@to AS date))
+    ), visitDays AS (
+      SELECT DISTINCT BranchID, VisitDate FROM scopedVisits
+    ), slotCounts AS (
+      SELECT v.BranchID, v.VisitDate, t.TimeSlotID, COUNT(*) AS CheckInCount
+      FROM scopedVisits v
+      JOIN dbo.TIME_SLOT t ON v.VisitTime >= t.StartTime AND v.VisitTime < t.EndTime
+      GROUP BY v.BranchID, v.VisitDate, t.TimeSlotID
+    )
+    SELECT CONVERT(char(10), d.VisitDate, 23) AS [Date], t.TimeSlotID,
            CONVERT(char(5), t.StartTime, 108) AS StartTime, CONVERT(char(5), t.EndTime, 108) AS EndTime,
-           ci.BranchID, b.BranchName, COUNT(*) AS CheckInCount,
-           100.0 * COUNT(*) / b.MaxCapacity AS OccupancyRate
-    FROM dbo.CHECK_IN ci
-    JOIN dbo.BRANCH b ON b.BranchID = ci.BranchID
-    JOIN dbo.TIME_SLOT t ON CAST(ci.CheckInTime AS time) >= t.StartTime AND CAST(ci.CheckInTime AS time) < t.EndTime
-    WHERE (@branchId IS NULL OR ci.BranchID = @branchId)
-      AND ci.CheckInTime >= @from AND ci.CheckInTime < DATEADD(day, 1, CAST(@to AS date))
-    GROUP BY CONVERT(char(10), ci.CheckInTime, 23), t.TimeSlotID, t.StartTime, t.EndTime,
-             ci.BranchID, b.BranchName, b.MaxCapacity
-    ORDER BY OccupancyRate DESC, [Date], t.TimeSlotID, ci.BranchID;
+           d.BranchID, b.BranchName, COALESCE(c.CheckInCount, 0) AS CheckInCount,
+           100.0 * COALESCE(c.CheckInCount, 0) / b.MaxCapacity AS OccupancyRate
+    FROM visitDays d
+    JOIN dbo.BRANCH b ON b.BranchID = d.BranchID
+    JOIN dbo.TIME_SLOT t ON t.StartTime >= b.OpenTime AND t.EndTime <= b.CloseTime
+    LEFT JOIN slotCounts c ON c.BranchID = d.BranchID AND c.VisitDate = d.VisitDate AND c.TimeSlotID = t.TimeSlotID
+    ORDER BY OccupancyRate DESC, [Date], t.TimeSlotID, d.BranchID;
   `);
   return entries.map(({ timeSlotId, startTime, endTime, branchId, branchName, ...metrics }) => ({
     ...metrics, branch: { branchId, branchName }, timeSlot: { timeSlotId, startTime, endTime },

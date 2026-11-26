@@ -40,6 +40,7 @@ export function closeModal(target, returnValue = 'cancel') {
 export function confirmDialog({
   title = t('common.areYouSure'),
   message = '',
+  content = null,
   confirmText = t('common.confirm'),
   cancelText = t('common.cancel'),
   danger = false,
@@ -58,7 +59,7 @@ export function confirmDialog({
           el('h2', { class: 'modal__title', id: titleId }, title),
           el('button', { class: 'btn btn--ghost btn--icon modal__close', value: 'cancel', 'aria-label': t('common.close') }, icon('close')),
         ),
-        message ? el('div', { class: 'modal__body' }, el('p', {}, message)) : null,
+        (content || message) ? el('div', { class: 'modal__body' }, content || el('p', {}, message)) : null,
         el(
           'footer',
           { class: 'modal__footer' },

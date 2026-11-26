@@ -63,20 +63,20 @@ for (const [path, run] of Object.entries({
   'pt-ratings': analytics.ratings,
 })) {
   router.get('/reports/' + path, validate({ query: analyticsQuery }), async (req, res) => {
-    ok(res, await run(reportingService.filters(req.user, req.validatedQuery)));
+    ok(res, await run(reportingService.analyticsFilters(req.user, req.validatedQuery)));
   });
 }
 
 const retentionQuery = z.object({
   ...schemas.page,
   branchId: schemas.id.optional(),
+  kind: z.enum(['EXPIRING', 'INACTIVE']).default('EXPIRING'),
   endsWithinDays: z.coerce.number().int().nonnegative().max(3650).default(30),
   inactiveDays: z.coerce.number().int().positive().max(3650).default(30),
 });
 router.get('/reports/retention', validate({ query: retentionQuery }), async (req, res) => {
   const options = req.validatedQuery;
-  const scope = reportingService.filters(req.user, { branchId: options.branchId });
-  const { items, total } = await analytics.retention(scope, options);
+  const { items, total } = await reportingService.retention(req.user, options);
   ok(res, items, pageMeta(options.page, options.pageSize, total));
 });
 router.get('/reports/tier-distribution', allow('ADMIN'), async (_req, res) => {

@@ -5,7 +5,7 @@ const { camel } = require('../../shared/salesUtils');
 
 // filters: { memberId?, phone?, q?, page, pageSize }
 // Returns { data: [members], total: number of members of every page }.
-async function members(filters) {
+async function members(filters, { deskProfile = false } = {}) {
   const where = `
     (@memberId IS NULL OR m.MemberID = @memberId)
     AND (@phone IS NULL OR m.PhoneNumber = @phone)
@@ -14,7 +14,9 @@ async function members(filters) {
   const sql = `
     SELECT COUNT(*) AS Total FROM dbo.MEMBER m WHERE ${where};
     SELECT m.MemberID, m.FullName, m.PhoneNumber, m.TierID, t.TierName, t.TierRank, t.DiscountPercent,
-           a.Status AS AccountStatus
+           a.Status AS AccountStatus${deskProfile ? `, a.Email,
+           (SELECT COUNT(*) FROM dbo.vw_PurchasedPackage_Today p
+            WHERE p.MemberID = m.MemberID AND p.State = 'Valid') AS ValidPackages` : ''}
     FROM dbo.MEMBER m
     JOIN dbo.MEMBER_TIER t ON t.TierID = m.TierID
     JOIN dbo.ACCOUNT a ON a.AccountID = m.AccountID
@@ -38,6 +40,7 @@ async function members(filters) {
       fullName: row.fullName,
       phoneNumber: row.phoneNumber,
       accountStatus: row.accountStatus,
+      ...(deskProfile ? { email: row.email, validPackages: row.validPackages } : {}),
       tier: {
         tierId: row.tierId,
         tierName: row.tierName,
