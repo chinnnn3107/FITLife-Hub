@@ -5,6 +5,8 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {performance}=require('node:perf_hooks');
 test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {skip:process.env.SQL_TEST_ENABLED!=='1',timeout:120000},async t=>{
+  // Keep routine HTTP logs out of the test output; allow a shell override for debugging.
+  process.env.LOG_LEVEL ??= 'error';
   require('dotenv').config({quiet:true});
   process.env.JWT_SECRET=require('node:crypto').randomBytes(48).toString('hex');
   // Never rebuild the configured application DB. Own a brand-new, uniquely named test DB.
@@ -23,8 +25,18 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
     const dbRoot=path.resolve(__dirname,'../../../database');
     for(const folder of ['schema','triggers','views','procedures','seed']) {
       for(const file of (await fs.readdir(path.join(dbRoot,folder))).filter(x=>x.endsWith('.sql')).sort()) {
-        const source=(await fs.readFile(path.join(dbRoot,folder,file),'utf8')).replace(/USE FITLifeDB;/g,`USE [${database}];`);
-        for(const batch of source.split(/^\s*GO\s*$/gmi))if(batch.trim())await pool.request().batch(batch);
+        const source = (await fs.readFile(path.join(dbRoot, folder, file), 'utf8'))
+          .replace(/^\uFEFF/, '')
+          .replace(/USE FITLifeDB;/g, `USE [${database}];`);
+        const batches = source.split(/^\s*GO\s*$/gmi);
+        for (const [index, batch] of batches.entries()) {
+          if (!batch.trim()) continue;
+          try {
+            await pool.request().batch(batch);
+          } catch (error) {
+            throw new Error(`${folder}/${file}, batch ${index + 1}: ${error.message}`, { cause: error });
+          }
+        }
       }
     }
     const service=require('../../src/modules/sales/sales.service');
@@ -103,9 +115,12 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       assert.equal(r.totalRevenue,Number(expected));
       const best=await reporting.bestSellers(manager,{date:today(),limit:100});assert.equal(best.reduce((sum,i)=>sum+Number(i.revenue),0),Number(expected));
     });
+    const app = require('../../src/app');
+    httpServer = await new Promise((resolve, reject) => {
+      const server = app.listen(0, '127.0.0.1', () => resolve(server));
+      server.once('error', reject);
+    });
     await t.test('HTTP checkout response completes below one second with warmed SQL connection pool',async()=>{
-      const app=require('../../src/app');
-      httpServer=await new Promise(resolve=>{const server=app.listen(0,'127.0.0.1',()=>resolve(server));});
       const identity=require('../../src/modules/identity/identity.repository');
       const actor=await identity.findAccountById(2);
       const token=require('../../src/modules/identity/tokenService').signAccessToken({accountId:2,personId:2,role:'RECEPTIONIST',branchId:1,passwordHash:actor.PasswordHash}).accessToken;
@@ -121,6 +136,16 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       durations.sort((a,b)=>a-b);t.diagnostic(JSON.stringify({samples:durations.length,medianMs:durations[3],p95Ms:durations.at(-1)}));
       assert.ok(durations.at(-1)<1000,`Slowest checkout: ${durations.at(-1).toFixed(1)} ms`);
     });
+    const { createFitLifeRequest } = require('./fitlife/api-client');
+    const { runRetailCases } = require('./fitlife/inventory-pos.cases');
+    const { runRevenueCases } = require('./fitlife/invoice-revenue.cases');
+    const { runAnalyticsCases } = require('./fitlife/operational-analytics.cases');
+    const { runMembershipCases } = require('./fitlife/catalogue-membership-spa.cases');
+    const request = await createFitLifeRequest(`http://127.0.0.1:${httpServer.address().port}/api/v1`);
+    await runRetailCases(t, pool, request);
+    await runRevenueCases(t, pool, request);
+    await runAnalyticsCases(t, pool, request);
+    await runMembershipCases(t, pool, request);
   } finally {
     if(httpServer)await new Promise(resolve=>{httpServer.closeAllConnections();httpServer.close(resolve);});
     await require('../../src/db/pool').closePool().catch(()=>{});
