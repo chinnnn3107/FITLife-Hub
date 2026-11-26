@@ -254,6 +254,7 @@ export default {
     cancelled: 'Đã hủy',
     off: 'Nghỉ',
     noShift: 'Không có ca',
+    noSchedule: 'Chưa có lịch làm trong tuần này.',
     sessionsTitle: 'Buổi PT trong ngày',
     noSessions: 'Chưa có buổi PT nào trong ngày.',
     days: '{n} ngày',

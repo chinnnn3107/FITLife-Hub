@@ -17,6 +17,7 @@ import { startMockSession } from '../core/devSession.js';
 import { el } from '../utils/dom.js';
 import { serializeForm, clearFieldErrors, clearErrorOnInput, setLoading, showFieldErrors } from '../utils/form.js';
 import { showError } from '../utils/errorDisplay.js';
+import { openModal, closeModal } from '../components/modal.js';
 
 // Remove parameters left by the old native GET form, without retaining credentials in the URL.
 const pageUrl = new URL(window.location.href);
@@ -113,6 +114,52 @@ form.addEventListener('submit', async (event) => {
 
 // Enable submission only after the JavaScript submit handler has been attached.
 submitBtn.disabled = false;
+
+// ---- UC 2.3 "Forgot password?" (prototype recoverModal) ----
+// POST /auth/password/forgot { email } -> 202 with the same message for every email,
+// 503 SERVICE_UNAVAILABLE when the mail server is down, 429 RATE_LIMITED.
+const recoverDialog = document.getElementById('recover-dialog');
+const recoverForm = document.getElementById('recover-form');
+const recoverBtn = recoverForm.querySelector('[type="submit"]');
+clearErrorOnInput(recoverForm);
+
+function openRecover() {
+  clearFieldErrors(recoverForm);
+  recoverForm.elements.email.value = form.elements.email.value.trim();
+  openModal(recoverDialog);
+  recoverForm.elements.email.focus();
+}
+
+document.getElementById('forgot-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  openRecover();
+});
+document.getElementById('recover-cancel').addEventListener('click', () => closeModal(recoverDialog));
+
+recoverForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  clearFieldErrors(recoverForm);
+  const emailInput = recoverForm.elements.email;
+  const email = emailInput.value.trim();
+  if (!email || emailInput.validity.typeMismatch) {
+    showFieldErrors(recoverForm, [{ field: 'email', message: t(email ? 'login.emailInvalid' : 'login.emailRequired') }]);
+    return;
+  }
+
+  setLoading(recoverBtn, true);
+  try {
+    await api.post('/auth/password/forgot', { body: { email }, auth: false, redirectOn401: false });
+    closeModal(recoverDialog);
+    showNotice('success', t('login.recoverSentTitle'), t('login.recoverSentText'));
+  } catch (err) {
+    showError(err, { form: recoverForm });
+  } finally {
+    setLoading(recoverBtn, false);
+  }
+});
+
+// The reset page sends "Send a new link" back here as index.html#recover.
+if (window.location.hash === '#recover') openRecover();
 
 // ---- Developer preview (localhost only) ----
 if (DEV_MODE) {

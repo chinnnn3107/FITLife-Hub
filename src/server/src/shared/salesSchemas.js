@@ -123,7 +123,7 @@ const packagePatch = notEmpty(z.object(packageFields).partial());
 const newMember = z.object({
   fullName: z.string().trim().min(1).max(100),
   phoneNumber: z.string().regex(/^\+?\d{9,15}$/),
-  nationalId: z.string().regex(/^\d{9,20}$/),
+  nationalId: z.string().regex(/^\d{12}$/, "National ID (CCCD) must have 12 digits."),
   gender: z.enum(Gender.values),
   dateOfBirth: date,
   email: z.email().max(100),

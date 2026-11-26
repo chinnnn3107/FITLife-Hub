@@ -13,12 +13,15 @@ import { icon } from '../../components/icons.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { formatDate, toIsoDate, addDays } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
-import { t } from '../../i18n/index.js';
+import { t, getLang } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'staff', active: 'schedule' });
 
-// Monday first, as in the prototype.
-const DAY_NAMES = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
+// "Thứ Hai" / "Monday" in the page language.
+function weekdayName(day) {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'vi-VN', { weekday: 'long' });
+}
 
 let view = 'week'; // 'week' or 'day'
 let shownDate = new Date(); // a day of the shown week, or the shown day
@@ -99,7 +102,7 @@ function dayHead(day, index) {
   if (index === 6) {
     cls = cls + ' sun';
   }
-  return el('div', { class: cls }, el('b', {}, DAY_NAMES[index]), el('span', {}, formatDate(day).slice(0, 5)));
+  return el('div', { class: cls }, el('b', {}, weekdayName(day)), el('span', {}, formatDate(day).slice(0, 5)));
 }
 
 function dayBody(day) {
@@ -138,6 +141,11 @@ function sessionsOfDay(day) {
 function showCalendar(days) {
   const box = document.getElementById('calendar');
   if (view === 'week') {
+    // UC 2.16 alt. flow 1 (prototype: "No assigned schedule")
+    if (schedules.length === 0) {
+      replaceChildren(box, el('p', { class: 'u-muted' }, text('noSchedule')));
+      return;
+    }
     const columns = [];
     for (let i = 0; i < 7; i = i + 1) {
       columns.push(el('div', { class: 'sch-col' }, dayHead(days[i], i), dayBody(days[i])));

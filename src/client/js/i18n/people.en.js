@@ -254,6 +254,7 @@ export default {
     cancelled: 'Cancelled',
     off: 'Off',
     noShift: 'No shift',
+    noSchedule: 'No assigned schedule this week.',
     sessionsTitle: 'PT sessions of the day',
     noSessions: 'No PT session on this day.',
     days: '{n} days',

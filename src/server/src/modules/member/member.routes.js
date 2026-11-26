@@ -25,7 +25,7 @@ const profileBody = z
     email: z.string().trim().max(100).pipe(z.email()),
     // Staff only: a Member who sends one of them gets 403 from the service.
     fullName: z.string().trim().min(1).max(100),
-    nationalId: z.string().trim().regex(/^\d{9,20}$/, 'National ID must have 9-20 digits.'),
+    nationalId: z.string().trim().regex(/^\d{12}$/, 'National ID (CCCD) must have 12 digits.'),
     gender: z.enum(Gender.values),
     dateOfBirth: z.iso.date().refine((d) => d >= '1900-01-01' && d <= today(), 'Date of birth must be a past date.'),
   })

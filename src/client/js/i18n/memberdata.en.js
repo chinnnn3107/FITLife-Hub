@@ -52,6 +52,16 @@ export default {
     bmiNote: 'BMI = weight (kg) / (height (m))². It is a reference value only.',
   },
 
+  // pages/staff/members.html (UC 2.5, prototype reception tab "Find member")
+  members: {
+    createWithPackage: 'Create the account when the customer buys a package',
+    nationalId: 'National ID',
+    email: 'Email (login name)',
+    edit: 'Update member profile',
+    editTitle: 'Member profile',
+    editNote: 'Staff can also correct the full name, national ID, gender and date of birth. Saved in the central database shared by every branch.',
+  },
+
   body: {
     pageTitle: 'Body measurements · FITLife Staff',
     eyebrow: 'Reception / Body measurements',
