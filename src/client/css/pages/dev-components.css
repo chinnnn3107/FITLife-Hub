@@ -45,3 +45,14 @@
   max-width: 100%;
   overflow-x: auto;
 }
+
+.gallery__dark {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--gradient-primary);
+}
+
+.gallery__stack {
+  display: grid;
+  gap: var(--space-4);
+}

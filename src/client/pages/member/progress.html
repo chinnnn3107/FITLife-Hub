@@ -14,17 +14,27 @@
       <header class="page__header">
         <div class="page__heading">
           <span class="u-label" data-i18n="memberData.progress.eyebrow">Hội viên · Tiến độ</span>
-          <h1 class="page__title u-display" data-i18n="memberData.progress.title">Tiến độ cơ thể</h1>
-          <p class="u-muted" data-i18n="memberData.progress.subtitle"></p>
+          <h1 class="page__title" data-i18n="memberData.progress.title">Chỉ số cơ thể của tôi</h1>
+          <p data-i18n="memberData.progress.subtitle"></p>
         </div>
       </header>
 
       <section aria-labelledby="latest-title" class="u-stack" aria-live="polite">
         <p class="u-muted u-small" id="latest-title"></p>
-        <div class="mdata-stats" id="stats"></div>
+        <div class="page__metrics" id="stats"></div>
       </section>
 
-      <section class="card u-stack" aria-labelledby="history-title">
+      <section class="card" aria-labelledby="trend-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="trend-title" data-i18n="memberData.progress.trendTitle">Xu hướng cân nặng</h2>
+            <p class="u-muted" data-i18n="memberData.progress.trendSub">Các lần đo gần nhất</p>
+          </div>
+        </header>
+        <div class="dist" id="trend"></div>
+      </section>
+
+      <section class="card" aria-labelledby="history-title">
         <header class="card__header group-head">
           <div class="group-head__text">
             <h2 class="card__title" id="history-title" data-i18n="memberData.progress.historyCard">Lịch sử số đo</h2>

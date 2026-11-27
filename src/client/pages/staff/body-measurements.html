@@ -25,14 +25,14 @@
             <h2 class="card__title" id="search-title" data-i18n="memberData.body.searchCard">Tìm hội viên</h2>
           </div>
         </header>
-        <form class="mdata-bar" id="search">
+        <form class="mdata-bar mdata-bar--search" id="search">
           <div class="field">
             <label class="field__label" for="query" data-i18n="memberData.body.query">Số điện thoại hoặc họ tên</label>
-            <input class="field__input" id="query" name="query" type="search" maxlength="100" required>
-            <span class="field__hint" data-i18n="memberData.body.queryHint"></span>
+            <input class="field__input" id="query" name="query" type="search" maxlength="100" required aria-describedby="query-hint">
           </div>
-          <button class="btn btn--primary btn--sm" type="submit" data-i18n="memberData.body.search">Tìm</button>
+          <button class="btn btn--primary" type="submit" data-i18n="memberData.body.search">Tìm</button>
         </form>
+        <span class="field__hint" id="query-hint" data-i18n="memberData.body.queryHint"></span>
         <div class="table-wrap" aria-live="polite">
           <table class="table" id="results" hidden></table>
         </div>

@@ -1,7 +1,10 @@
 // Counter checkout (UC 2.31): the Receptionist builds the cart, previews the total, takes the payment
 // and issues the invoice. The customer is an existing member, a new member, or a walk-in customer.
-import { start, api, el, replaceChildren, text, input, select, field, section, button, table, totals, invoiceView, localDay, all, formatCurrency, showError, variantName } from './ui.js';
+// Layout of the UI/UX Prototype "Bán hàng tại quầy (POS)": package / product tabs, a card picker and
+// the cart on the left, the customer and payment form with the totals on the right.
+import { start, api, el, replaceChildren, text, input, select, field, invoiceView, all, formatCurrency, showError, variantName } from './ui.js';
 import { createCheckoutState } from './checkoutState.js';
+import { appUrl } from '../../core/paths.js';
 
 const page = start('checkout', ['RECEPTIONIST']);
 if (page) {
@@ -13,11 +16,35 @@ function setUpCheckoutPage(page) {
   let selectedMember = null;
   let packages = [];
   let products = [];
+  let tab = 'packages';
+  const chosenVariant = new Map(); // productId -> variantId picked with the chips
 
-  const form = el('form', { class: 'retail-grid' });
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-  });
+  replaceChildren(
+    document.getElementById('retail-actions'),
+    el('a', { class: 'btn btn--outline', href: appUrl('pages/staff/checkin.html') }, text('backToDesk')),
+  );
+
+  // ---------- Tabs: packages / products ----------
+
+  const tabButtons = {};
+  const tabs = el('div', { class: 'pos-tabs', role: 'group', 'aria-label': text('saleType') });
+  for (const key of ['packages', 'products']) {
+    tabButtons[key] = el('button', { type: 'button', 'aria-pressed': String(key === tab), onClick: () => setTab(key) }, text('tab.' + key));
+    tabs.append(tabButtons[key]);
+  }
+
+  const sectionTitle = el('h2', { class: 'card__title' });
+  const sectionSub = el('p', { class: 'u-muted' });
+
+  function setTab(key) {
+    tab = key;
+    for (const [name, btn] of Object.entries(tabButtons)) {
+      btn.setAttribute('aria-pressed', String(name === key));
+    }
+    sectionTitle.textContent = text('tab.' + key);
+    sectionSub.textContent = text('tabSub.' + key);
+    renderPicker();
+  }
 
   // ---------- Customer ----------
 
@@ -30,10 +57,8 @@ function setUpCheckoutPage(page) {
   // Existing member: search by QR code, member id or phone number.
   const lookup = input('lookup', 'text', { autocomplete: 'off' });
   const foundList = el('div', {});
-  const selectedText = el('p', { role: 'status' });
-  const searchBox = el('div', {}, field('lookup', lookup));
-  const findButton = button('find', findMembers);
-  searchBox.append(findButton, foundList, selectedText);
+  const selectedText = el('p', { class: 'u-small u-muted', role: 'status' });
+  const searchBox = el('div', { class: 'pos-receipt' }, field('lookup', lookup), foundList, selectedText);
 
   // New member: the fields of the new profile.
   const newMemberFields = el('div', { class: 'retail-fields', hidden: true });
@@ -44,10 +69,11 @@ function setUpCheckoutPage(page) {
   newMemberFields.append(field('gender', select('gender', [['MALE', text('MALE')], ['FEMALE', text('FEMALE')]])));
 
   async function findMembers() {
+    const value = lookup.value.trim();
+    if (!value) return;
     try {
-      const value = lookup.value.trim();
-      // A QR code looks like "FITLIFE:MEMBER:12" or "member:12"; a short number is a member id; else a phone number.
-      const qrMatch = /^(?:FITLIFE:MEMBER:|member:)(\d+)$/i.exec(value);
+      // A QR code looks like "FL-00128" (or "FITLIFE:MEMBER:12", "member:12"); a short number is a member id; else a phone number.
+      const qrMatch = /^(?:FL-?|FITLIFE:MEMBER:|member:)0*(\d+)$/i.exec(value);
       let query;
       if (qrMatch) {
         query = { memberId: Number(qrMatch[1]) };
@@ -58,17 +84,20 @@ function setUpCheckoutPage(page) {
       }
 
       const members = await api.get('/members', { query: query });
-      if (members.length === 0) {
-        replaceChildren(foundList, text('noData'));
+      if (members.length === 1) {
+        selectMember(members[0]);
         return;
       }
-      const rows = members.map(function (member) {
-        const choose = button('selectMember', function () {
-          selectMember(member);
-        });
-        return el('div', { class: 'retail-choice' }, el('span', {}, member.fullName + ' · ' + member.phoneNumber), choose);
-      });
-      replaceChildren(foundList, ...rows);
+      if (members.length === 0) {
+        replaceChildren(foundList, el('p', { class: 'u-small u-muted' }, text('noData')));
+        return;
+      }
+      replaceChildren(foundList, members.map((member) => el(
+        'div',
+        { class: 'retail-choice' },
+        el('span', {}, member.fullName + ' · ' + member.phoneNumber),
+        el('button', { type: 'button', class: 'btn btn--outline btn--sm', onClick: () => selectMember(member) }, text('selectMember')),
+      )));
     } catch (err) {
       showError(err);
     }
@@ -77,7 +106,7 @@ function setUpCheckoutPage(page) {
   function selectMember(member) {
     selectedMember = member;
     const tierName = member.tier ? member.tier.tierName : '';
-    selectedText.textContent = member.fullName + ' · ' + member.phoneNumber + ' · ' + tierName;
+    replaceChildren(selectedText, el('b', {}, member.fullName), [member.phoneNumber, tierName].filter(Boolean).map((part) => ' · ' + part).join(''));
     replaceChildren(foundList);
     invalidate();
   }
@@ -100,103 +129,165 @@ function setUpCheckoutPage(page) {
     return {}; // walk-in customer
   }
 
-  // ---------- Items ----------
+  // ---------- Picker (prototype .product-picker / .pos-card) ----------
 
-  const itemSelect = select('item', []);
-  const quantity = input('quantity', 'number', { min: 1, max: 10000, value: 1 });
+  const picker = el('div', { class: 'product-picker' });
 
-  // The options of the item list: packages (not for walk-in customers) and product variants.
-  // Each option value is "PACKAGE:<id>" or "PRODUCT:<variantId>".
-  function fillItems() {
-    const options = [];
-    if (mode.value !== 'walkIn') {
-      for (const pkg of packages) {
-        options.push(el('option', { value: 'PACKAGE:' + pkg.packageId }, pkg.packageName + ' · ' + formatCurrency(pkg.price)));
-      }
-    }
-    for (const product of products) {
-      for (const variant of product.variants) {
-        let stock = variant.quantityOnHand;
-        if (!variant.isInStock) {
-          stock = text(variant.isStocked ? 'outOfStock' : 'notStocked');
-        }
-        const label = variantName(product.productName, variant) + ' · ' + formatCurrency(variant.price) + ' · ' + stock;
-        options.push(el('option', { value: 'PRODUCT:' + variant.variantId }, label));
-      }
-    }
-    replaceChildren(itemSelect, ...options);
-    updateItemFields();
+  function addLine(line) {
+    if (state.pending) return;
+    state.add(line);
+    renderCart();
+    invalidate();
   }
 
-  // A product needs a quantity; a package is always one. A PT package has no assigned PT (PKG-07):
-  // the member books any working PT later (UC 2.11).
-  function updateItemFields() {
-    quantity.disabled = itemSelect.value.startsWith('PACKAGE:');
+  function packageCard(pkg) {
+    const meta = [pkg.durationDays ? text('days').replace('{n}', pkg.durationDays) : null, pkg.totalSessions ? text('sessions').replace('{n}', pkg.totalSessions) : null]
+      .filter(Boolean)
+      .join(' · ');
+    return el(
+      'article',
+      { class: 'pos-card' },
+      el('span', { class: 'u-label' }, text('packageOf') + ' ' + (text('type.' + pkg.packageType) || pkg.packageType)),
+      el('b', {}, pkg.packageName),
+      el('span', { class: 'pos-price' }, formatCurrency(pkg.price)),
+      meta ? el('small', {}, meta) : null,
+      el('button', { type: 'button', class: 'btn btn--primary pos-add', disabled: mode.value === 'walkIn', onClick: () => addLine({ type: 'PACKAGE', packageId: pkg.packageId }) }, text('addToInvoice')),
+    );
   }
 
-  const addButton = button('add', function () {
-    try {
-      const parts = itemSelect.value.split(':');
-      const type = parts[0];
-      const id = Number(parts[1]);
-      if (!parts[1]) {
-        return;
-      }
+  function stockBadge(variant) {
+    if (!variant.isStocked) return el('span', { class: 'pos-stock out' }, text('notStockedShort'));
+    if (!variant.isInStock) return el('span', { class: 'pos-stock out' }, text('outOfStock'));
+    const low = variant.minimumQuantity != null && variant.quantityOnHand <= variant.minimumQuantity;
+    return el('span', { class: `pos-stock ${low ? 'low' : 'ok'}` }, text('left').replace('{n}', variant.quantityOnHand));
+  }
 
-      let line;
-      if (type === 'PRODUCT') {
-        line = { type: 'PRODUCT', variantId: id, quantity: Number(quantity.value) };
-        if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
-          return;
-        }
-      } else {
-        line = { type: 'PACKAGE', packageId: id };
-      }
-
-      state.add(line);
-      renderCart();
-      invalidate();
-    } catch (err) {
-      statusText.textContent = err.message;
+  function productCard(product) {
+    const variants = product.variants || [];
+    if (!chosenVariant.has(product.productId)) {
+      const firstInStock = variants.find((v) => v.isInStock) || variants[0];
+      if (firstInStock) chosenVariant.set(product.productId, firstInStock.variantId);
     }
-  });
+    const variant = variants.find((v) => v.variantId === chosenVariant.get(product.productId));
+    if (!variant) return null;
+    const qty = input('qty', 'number', { min: 1, max: 10000, value: 1, class: 'field__input pos-qty', 'aria-label': text('quantity') });
+    return el(
+      'article',
+      { class: 'pos-card' },
+      el('div', { class: 'pos-card__top' }, el('span', { class: 'u-label' }, text(product.productType) || product.productType), stockBadge(variant)),
+      el('b', {}, product.productName),
+      el(
+        'div',
+        { class: 'pos-chips', role: 'group', 'aria-label': text('chooseVariant') },
+        variants.map((v) => el(
+          'button',
+          {
+            type: 'button',
+            'aria-pressed': String(v.variantId === variant.variantId),
+            disabled: !v.isInStock,
+            onClick: () => {
+              chosenVariant.set(product.productId, v.variantId);
+              renderPicker();
+            },
+          },
+          [v.size, v.flavour, v.colour].filter(Boolean).join(' · ') || product.productName,
+        )),
+      ),
+      el('div', { class: 'pos-card__top' }, el('span', { class: 'pos-price' }, formatCurrency(variant.price)), qty),
+      el('button', {
+        type: 'button',
+        class: 'btn btn--primary pos-add',
+        disabled: !variant.isInStock,
+        onClick: () => {
+          const quantity = Number(qty.value);
+          if (Number.isInteger(quantity) && quantity > 0) addLine({ type: 'PRODUCT', variantId: variant.variantId, quantity: quantity });
+        },
+      }, text('addToInvoice')),
+    );
+  }
 
-  // ---------- Cart and totals ----------
+  function renderPicker() {
+    const cards = tab === 'packages' ? packages.map(packageCard) : products.map(productCard);
+    replaceChildren(picker, cards.filter(Boolean).length ? cards : el('p', { class: 'u-muted' }, text('noData')));
+  }
 
-  const cart = el('div', {});
-  const summary = el('div', { 'aria-live': 'polite' });
-  const receipt = el('div', { 'aria-live': 'polite' });
-  const statusText = el('p', { role: 'status' });
-  const discount = input('discountAmount', 'number', { min: 0, value: 0, step: 1 });
+  // ---------- Cart (prototype table under the picker) ----------
 
-  function lineName(line) {
+  const cart = el('div', { class: 'table-wrap' });
+
+  function lineInfo(line) {
     if (line.type === 'PACKAGE') {
       const pkg = packages.find((p) => p.packageId === line.packageId);
-      return pkg ? pkg.packageName : '';
+      return { name: pkg ? pkg.packageName : '', price: pkg ? pkg.price : 0 };
     }
     for (const product of products) {
       const variant = product.variants.find((v) => v.variantId === line.variantId);
       if (variant) {
-        return variantName(product.productName, variant);
+        return { name: variantName(product.productName, variant), price: variant.price };
       }
     }
-    return '';
+    return { name: '', price: 0 };
   }
 
   function renderCart() {
-    const columns = [
-      ['name', lineName],
-      ['quantity', function (line) { return line.quantity || 1; }],
-      ['remove', function (line) {
-        return button('remove', function () {
-          state.remove(state.lines.indexOf(line));
-          renderCart();
-          invalidate();
-        });
-      }],
-    ];
-    replaceChildren(cart, table(columns, state.lines));
+    const head = el('thead', {}, el('tr', {}, ['line', 'unitPrice', 'qty', 'lineTotal', ''].map((k) => el('th', {}, k ? text(k) : ''))));
+    const rows = state.lines.length
+      ? state.lines.map((line, index) => {
+        const info = lineInfo(line);
+        const qty = line.quantity || 1;
+        return el(
+          'tr',
+          {},
+          el('td', {}, el('b', {}, info.name)),
+          el('td', {}, formatCurrency(info.price)),
+          el('td', {}, String(qty)),
+          el('td', {}, el('b', {}, formatCurrency(info.price * qty))),
+          el('td', { class: 'table__cell--actions' }, el('button', {
+            type: 'button',
+            class: 'btn btn--outline btn--sm',
+            disabled: Boolean(state.pending),
+            onClick: () => {
+              state.remove(index);
+              renderCart();
+              invalidate();
+            },
+          }, text('remove'))),
+        );
+      })
+      : el('tr', {}, el('td', { colspan: 5 }, text('cartHint')));
+    replaceChildren(cart, el('table', { class: 'table' }, head, el('tbody', {}, rows)));
   }
+
+  // ---------- Totals: previewed by the server whenever the cart or the customer changes ----------
+
+  const discount = input('discountAmount', 'number', { min: 0, value: '', step: 1000 });
+  const summary = el('dl', { class: 'summary-list', 'aria-live': 'polite' });
+  const totalText = el('strong', {}, formatCurrency(0));
+  const statusText = el('p', { class: 'pos-status', role: 'alert' });
+  const paidCheckbox = input('paid', 'checkbox');
+  const paidLabel = el('span', {}, text('receivedAll').replace('{amount}', formatCurrency(0)));
+  const paymentMethod = select('paymentMethod', ['CASH', 'CARD', 'VNPAY'].map((method) => [method, text(method)]));
+  const issueButton = el('button', { type: 'button', class: 'btn btn--primary btn--block', disabled: true, onClick: issueInvoice }, text('issue'));
+
+  function renderTotals(draft) {
+    const d = draft || { subtotal: 0, tierDiscountPercent: 0, tierDiscountAmount: 0, discountAmount: 0, totalAmount: 0 };
+    replaceChildren(
+      summary,
+      el('dt', {}, text('subtotal')), el('dd', {}, formatCurrency(d.subtotal)),
+      el('dt', {}, text('tierDiscountLine').replace('{percent}', d.tierDiscountPercent || 0)), el('dd', {}, '−' + formatCurrency(d.tierDiscountAmount)),
+      el('dt', {}, text('manualDiscount')), el('dd', {}, '−' + formatCurrency(d.discountAmount)),
+    );
+    totalText.textContent = formatCurrency(d.totalAmount);
+    paidLabel.textContent = text('receivedAll').replace('{amount}', formatCurrency(d.totalAmount));
+    updateIssueButton();
+  }
+
+  function updateIssueButton() {
+    issueButton.disabled = !state.pending && !(state.draft && paidCheckbox.checked);
+  }
+
+  let previewTimer = null;
+  let previewRun = 0;
 
   // Something changed: the draft total must be calculated again.
   function invalidate() {
@@ -205,13 +296,42 @@ function setUpCheckoutPage(page) {
     }
     state.invalidate();
     paidCheckbox.checked = false;
-    replaceChildren(summary);
     statusText.textContent = '';
+    renderTotals(null);
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(preview, 300);
   }
 
+  async function preview() {
+    if (!state.lines.length) return;
+    let body;
+    try {
+      body = { ...customer(), discountAmount: Number(discount.value) || 0, lines: state.lines };
+    } catch (err) {
+      statusText.textContent = err.message;
+      return;
+    }
+    const run = ++previewRun;
+    try {
+      const draft = await api.post('/invoices/preview', { body: body });
+      if (run !== previewRun) return;
+      state.setDraft(draft);
+      renderTotals(draft);
+    } catch (err) {
+      if (run !== previewRun) return;
+      state.draft = null;
+      renderTotals(null);
+      statusText.textContent = err.message;
+    }
+  }
+
+  // ---------- Payment and invoice ----------
+
+  const receipt = el('div', { 'aria-live': 'polite' });
+
   // Disables every control of the form. Returns a function that puts them back as they were.
-  function disableForm() {
-    const controls = Array.from(form.querySelectorAll('button,input,select'));
+  function disableForm(root) {
+    const controls = Array.from(root.querySelectorAll('button,input,select'));
     const wasDisabled = controls.map((control) => control.disabled);
     for (const control of controls) {
       control.disabled = true;
@@ -222,31 +342,6 @@ function setUpCheckoutPage(page) {
       }
     };
   }
-
-  const previewButton = button('preview', async function () {
-    const restore = disableForm();
-    try {
-      const body = { ...customer(), discountAmount: Number(discount.value), lines: state.lines };
-      const draft = await api.post('/invoices/preview', { body: body });
-      state.setDraft(draft);
-      replaceChildren(summary, totals(draft));
-      paidCheckbox.checked = false;
-      statusText.textContent = '';
-    } catch (err) {
-      state.draft = null;
-      replaceChildren(summary);
-      statusText.textContent = err.message;
-      showError(err);
-    } finally {
-      restore(false);
-    }
-  });
-
-  // ---------- Payment and invoice ----------
-
-  const paymentMethod = select('paymentMethod', ['CASH', 'VNPAY', 'CARD'].map((method) => [method, text(method)]));
-  const paidCheckbox = input('paid', 'checkbox');
-  const issueButton = button('issue', issueInvoice, true);
 
   async function issueInvoice() {
     // INV-01: the invoice is created only after the full payment, and after a fresh preview.
@@ -261,13 +356,13 @@ function setUpCheckoutPage(page) {
 
     let request;
     try {
-      request = state.pending || state.request(customer(), paymentMethod.value, Number(discount.value));
+      request = state.pending || state.request(customer(), paymentMethod.value, Number(discount.value) || 0);
     } catch (err) {
       statusText.textContent = err.message;
       return;
     }
 
-    const restore = disableForm();
+    const restore = disableForm(sectionCard);
     try {
       const result = await api.post('/invoices', { body: request.body, idempotencyKey: request.key });
 
@@ -282,11 +377,11 @@ function setUpCheckoutPage(page) {
 
       state.completed();
       paidCheckbox.checked = false;
-      discount.value = 0;
-      replaceChildren(summary);
+      discount.value = '';
+      renderTotals(null);
       renderCart();
       replaceChildren(receipt, invoiceView(result));
-      statusText.textContent = text('receipt');
+      statusText.textContent = '';
       try {
         await loadCatalog(); // the stock has changed
       } catch (err) {
@@ -301,67 +396,95 @@ function setUpCheckoutPage(page) {
       } else if (err.code === 'PRICE_CHANGED') {
         statusText.textContent = text('priceChanged');
       } else {
-        statusText.textContent = text('previewRequired');
+        statusText.textContent = err.message || text('previewRequired');
       }
       if (!uncertain) {
         paidCheckbox.checked = false;
-        replaceChildren(summary);
+        renderTotals(null);
       }
       showError(err);
     } finally {
       // While a request is pending, the cart must not change.
       restore(Boolean(state.pending));
-      if (!state.pending) {
-        updateItemFields();
-      }
-      issueButton.disabled = false;
       issueButton.textContent = text(state.pending ? 'retry' : 'issue');
+      updateIssueButton();
     }
   }
 
   // ---------- Page layout and events ----------
 
-  form.append(
-    section('customer', field('customer', mode), searchBox, newMemberFields),
-    section('products', field('choose', itemSelect), field('quantity', quantity), addButton),
-    section('cart', cart, field('discountAmount', discount), previewButton, summary),
-    section('paymentMethod', field('paymentMethod', paymentMethod), field('paid', paidCheckbox), issueButton, statusText),
+  const form = el(
+    'form',
+    { class: 'pos-receipt', onSubmit: (event) => event.preventDefault() },
+    el('h3', {}, text('customerAndPayment')),
+    field('customerType', mode),
+    searchBox,
+    newMemberFields,
+    field('discountAmount', discount),
+    field('paymentMethod', paymentMethod),
+    summary,
+    el('div', { class: 'pos-total' }, el('span', {}, text('totalAmount')), totalText),
+    el('label', { class: 'consent' }, paidCheckbox, paidLabel),
+    statusText,
+    issueButton,
+    el('p', { class: 'pos-note' }, text('posNote')),
   );
-  page.root.append(form, receipt);
 
-  itemSelect.addEventListener('change', updateItemFields);
+  const sectionCard = el(
+    'section',
+    { class: 'card' },
+    el('header', { class: 'card__header' }, el('div', {}, sectionTitle, sectionSub), el('span', { class: 'badge badge--info' }, text('counterPayment'))),
+    el('div', { class: 'pos-layout' }, el('div', {}, picker, cart), form),
+  );
+
+  page.root.append(tabs, sectionCard, receipt);
 
   mode.addEventListener('change', function () {
     searchBox.hidden = mode.value !== 'member';
     newMemberFields.hidden = mode.value !== 'newMember';
-    // A walk-in customer gets no discount.
+    // A walk-in customer buys products only and gets no discount.
     discount.disabled = mode.value === 'walkIn';
     if (discount.disabled) {
-      discount.value = 0;
+      discount.value = '';
+    }
+    tabButtons.packages.disabled = mode.value === 'walkIn';
+    if (mode.value === 'walkIn' && tab === 'packages') {
+      setTab('products');
+    } else {
+      renderPicker();
     }
     invalidate();
-    fillItems();
   });
 
   discount.addEventListener('input', invalidate);
   newMemberFields.addEventListener('input', invalidate);
+  paidCheckbox.addEventListener('change', updateIssueButton);
   lookup.addEventListener('input', function () {
     selectedMember = null;
     selectedText.textContent = '';
     replaceChildren(foundList);
     invalidate();
   });
+  lookup.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      findMembers();
+    }
+  });
+  lookup.addEventListener('change', findMembers);
 
   async function loadCatalog() {
     packages = await api.get('/packages');
     products = await all('/products', { branchId: page.user.branchId });
-    fillItems();
+    renderPicker();
   }
 
   async function init() {
+    setTab('packages');
+    renderCart();
+    renderTotals(null);
     try {
       await loadCatalog();
-      renderCart();
     } catch (err) {
       showError(err);
     }

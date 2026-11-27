@@ -1,12 +1,16 @@
 // Products page (UC 2.7, UC 2.30): the Admin sees every product and edits products, variants and images.
 import { start, api, el, replaceChildren, text, input, select, field, section, button, branchSelector, all, formatCurrency, showError, action, variantName } from './ui.js';
 
-const page = start('products', ['ADMIN']);
-if (page) {
-  setUpProductsPage(page);
+// On its own page the module mounts the shell itself; the merged screen
+// "Gói, sản phẩm & kho" (pages/management/catalog.html, <body data-retail-hub>) calls setUpProductsPage() with its own section.
+if (!document.body.hasAttribute('data-retail-hub')) {
+  const page = start('products', ['ADMIN']);
+  if (page) {
+    setUpProductsPage(page);
+  }
 }
 
-function setUpProductsPage(page) {
+export function setUpProductsPage(page) {
   const isAdmin = page.user && page.user.role === 'ADMIN';
   const toolbar = el('div', { class: 'retail-toolbar' });
   const list = el('div', { class: 'retail-cards' });

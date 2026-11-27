@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="staff.ratings.pageTitle">Đánh giá hội viên · FITLife Staff</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <!-- "Đánh giá từ hội viên" of the UI/UX Prototype (PT, UC 2.19) -->
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title" data-i18n="staff.ratings.title">Đánh giá từ hội viên</h1>
+          <p data-i18n="staff.ratings.subtitle">Đánh giá 1–5 sao trên các buổi đã hoàn tất của bạn.</p>
+        </div>
+      </header>
+
+      <div class="field field--compact">
+        <label class="field__label" for="month" data-i18n="staff.ratings.month">Tháng</label>
+        <select class="field__select" id="month"></select>
+      </div>
+
+      <section class="page__metrics" id="kpis"></section>
+
+      <section class="card" aria-labelledby="dist-title">
+        <header class="card__header"><h2 class="card__title" id="dist-title" data-i18n="staff.ratings.distribution">Phân bổ số sao</h2></header>
+        <div class="dist" id="dist"></div>
+      </section>
+
+      <section class="card" aria-labelledby="list-title">
+        <header class="card__header"><h2 class="card__title" id="list-title" data-i18n="staff.ratings.details">Chi tiết đánh giá</h2></header>
+        <div class="table-wrap"><table class="table" id="list"></table></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/staff/ratings.js"></script>
+</body>
+</html>

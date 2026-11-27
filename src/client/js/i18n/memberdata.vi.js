@@ -32,9 +32,11 @@ export default {
   },
 
   progress: {
-    pageTitle: 'Tiến độ cơ thể · FITLife',
-    eyebrow: 'Hội viên · Tiến độ',
-    title: 'Tiến độ cơ thể',
+    pageTitle: 'Chỉ số của tôi · FITLife',
+    eyebrow: 'Hội viên / Chỉ số cơ thể',
+    title: 'Chỉ số cơ thể của tôi',
+    trendTitle: 'Xu hướng cân nặng',
+    trendSub: 'Các lần đo gần nhất',
     subtitle: 'Các lần đo do lễ tân ghi tại quầy. BMI được tính từ cân nặng và chiều cao.',
     latest: 'Lần đo gần nhất: {date}',
     noLatest: 'Chưa có lần đo nào',

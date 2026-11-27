@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="management.pt.pageTitle">PT &amp; đánh giá · FITLife Quản lý</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <!-- "PT & đánh giá" of the UI/UX Prototype (Branch Manager and Admin, UC 2.19, 2.36) -->
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title" data-i18n="management.pt.title">PT &amp; đánh giá</h1>
+          <p data-i18n="management.scope.sharedSub"></p>
+        </div>
+        <div class="page__actions"><span class="badge badge--info" id="scope-badge"></span></div>
+      </header>
+
+      <form class="scope-bar" id="scope"></form>
+
+      <section class="page__metrics" id="kpis"></section>
+
+      <div class="page__cols">
+        <section class="card" aria-labelledby="ratings-title">
+          <header class="card__header">
+            <div>
+              <h2 class="card__title" id="ratings-title" data-i18n="management.pt.ratings">Đánh giá buổi PT</h2>
+              <p class="u-muted" data-i18n="management.pt.ratingsSub">Đánh giá 1–5 sao của hội viên theo phạm vi của bạn</p>
+            </div>
+          </header>
+          <div class="table-wrap"><table class="table" id="ratings"></table></div>
+        </section>
+
+        <section class="card" aria-labelledby="analysis-title">
+          <header class="card__header">
+            <div>
+              <h2 class="card__title" id="analysis-title" data-i18n="management.pt.analysis">Phân tích đánh giá PT</h2>
+              <p class="u-muted" data-i18n="management.pt.analysisSub">Số buổi đã dạy, điểm trung bình và phân bố số sao</p>
+            </div>
+          </header>
+          <div class="table-wrap"><table class="table" id="analysis"></table></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/pt.js"></script>
+</body>
+</html>

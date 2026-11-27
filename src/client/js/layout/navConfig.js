@@ -11,6 +11,7 @@
  *   icon   name from js/components/icons.js
  *   roles  (optional) only these roles see the item; omit = everyone in portal
  *   group  (sidebar only) section heading, key nav.groups.<group>
+ *   labels (optional) { ROLE: 'otherId' } - that role reads the label nav.<portal>.<otherId> instead
  *
  * Use-case references (UC x.y) point to the approved Use-Case Specification.
  * Scope follows SAD v0.3 section 3.1 (Table 2): UC 2.10 (loyalty settings) and
@@ -25,9 +26,11 @@ const { RECEPTIONIST, PT, INSTRUCTOR, ADMIN, BRANCH_MANAGER } = ROLES;
 export const NAV = {
   // Public pages for visitors, no login (UC 2.6). branches + products: module Catalogue.
   public: [
-    { id: 'branches', href: 'pages/public/branches.html', icon: 'building' },   // UC 2.6
-    { id: 'packages', href: 'pages/public/packages.html', icon: 'card' },       // UC 2.6
-    { id: 'products', href: 'pages/public/products.html', icon: 'box' },        // UC 2.6
+    // The prototype landing is one page (pages/public/home.html); the menu scrolls to its sections.
+    { id: 'packages', href: 'pages/public/home.html#packages', icon: 'card' },   // UC 2.6
+    { id: 'branches', href: 'pages/public/home.html#branches', icon: 'building' }, // UC 2.6
+    { id: 'products', href: 'pages/public/home.html#products', icon: 'box' },    // UC 2.6
+    { id: 'faq', href: 'pages/public/home.html#faq', icon: 'message' },
   ],
 
   member: [
@@ -37,30 +40,35 @@ export const NAV = {
     { id: 'bookings', href: 'pages/member/bookings.html', icon: 'calendar' },    // UC 2.13, 2.15, 2.25
     { id: 'membership', href: 'pages/member/membership.html', icon: 'card' },  // UC 2.7, 2.8
     { id: 'progress', href: 'pages/member/progress.html', icon: 'chart' },     // UC 2.51 (body measurements, BMI)
-    { id: 'profile', href: 'pages/member/profile.html', icon: 'user' },         // UC 2.5 (own profile)
     { id: 'exercises', href: 'pages/member/exercises.html', icon: 'dumbbell' }, // UC 2.53
+    { id: 'assistant', href: 'pages/member/assistant.html', icon: 'message' }, // UC 2.38, 2.39 (prototype "Hỏi đáp AI")
+    // Profile (UC 2.5) opens from the name in the top bar, as in the prototype; it stays in the phone bottom nav.
+    { id: 'profile', topbar: false, href: 'pages/member/profile.html', icon: 'user' },         // UC 2.5 (own profile)
   ],
 
   staff: [
-    { id: 'home', href: 'pages/staff/home.html', icon: 'home' },
-    // Front desk
+    // Prototype order (Receptionist): desk overview, entry, counter sale, members, PT, classes, stock, invoices, schedule.
+    { id: 'home', href: 'pages/staff/home.html', icon: 'home', labels: { [RECEPTIONIST]: 'homeDesk', [PT]: 'homePt' } },
     { id: 'checkin', href: 'pages/staff/checkin.html', icon: 'checkin', roles: [RECEPTIONIST] },    // UC 2.20, 2.22
-    { id: 'checkout', href: 'pages/staff/checkout.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.41 (POS: Receptionist only, API Contract Table 11)
-    { id: 'invoices', href: 'pages/staff/invoices.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.32
-    { id: 'inventory', href: 'pages/staff/inventory.html', icon: 'box', roles: [RECEPTIONIST] }, // UC 2.30, read only
-    { id: 'members', href: 'pages/staff/members.html', icon: 'users', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
-    { id: 'body-measurements', href: 'pages/staff/body-measurements.html', icon: 'dumbbell', roles: [RECEPTIONIST] }, // UC 2.50, 2.51 (record and correct: Receptionist only)
+    { id: 'checkout', href: 'pages/staff/checkout.html', icon: 'card', roles: [RECEPTIONIST] }, // UC 2.41 (POS: Receptionist only, API Contract Table 11)
+    { id: 'members', href: 'pages/staff/members.html', icon: 'user', roles: [RECEPTIONIST] }, // UC 2.1, 2.5 (GET /members: REC, BM, ADM)
+    { id: 'body-measurements', href: 'pages/staff/body-measurements.html', icon: 'chart', roles: [RECEPTIONIST] }, // UC 2.50, 2.51 (record and correct: Receptionist only)
     // PT sessions: PT (own: cancel, complete - UC 2.12, 2.17) and Receptionist (branch: absence - UC 2.13, 2.15)
-    { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'dumbbell', roles: [PT, RECEPTIONIST] },
+    { id: 'sessions', href: 'pages/staff/sessions.html', icon: 'calendar', roles: [PT, RECEPTIONIST], labels: { [PT]: 'sessionsPt' } },
     // Group sessions (one page): Instructor "Buổi dạy của tôi" (own: complete - UC 2.44), Receptionist "Lớp nhóm" (branch, read only - UC 2.45)
     { id: 'teaching', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [INSTRUCTOR] },
     { id: 'group-sessions', href: 'pages/staff/group-sessions.html', icon: 'yoga', roles: [RECEPTIONIST] },
-    // Everyone on staff
+    { id: 'inventory', href: 'pages/staff/inventory.html', icon: 'box', roles: [RECEPTIONIST] }, // UC 2.30, read only
+    { id: 'invoices', href: 'pages/staff/invoices.html', icon: 'receipt', roles: [RECEPTIONIST] }, // UC 2.32
+    { id: 'occupancy', href: 'pages/staff/occupancy.html', icon: 'chart', roles: [RECEPTIONIST] }, // UC 2.22 occupancy and check-in log
     { id: 'schedule', href: 'pages/staff/schedule.html', icon: 'clock', roles: [RECEPTIONIST, PT] }, // UC 2.16; Instructors have no work schedules
+    { id: 'ratings', href: 'pages/staff/ratings.html', icon: 'star', roles: [PT] }, // UC 2.19 ratings of the PT's sessions
     { id: 'earnings', href: 'pages/staff/earnings.html', icon: 'wallet', roles: [PT] }, // UC 2.28 PT commission (Instructors earn no commission)
+    { id: 'account', href: 'pages/account/settings.html', icon: 'settings' }, // UC 2.4 own profile and password
   ],
 
   management: [
+    // Prototype groups: Tổng quan · Con người · PT & lớp nhóm · Bán hàng & hệ thống.
     { id: 'dashboard', href: 'pages/management/dashboard.html', icon: 'chart', group: 'overview' },    // UC 2.43
     { id: 'reports', href: 'pages/management/reports.html', icon: 'chart', group: 'overview' },          // UC 2.44-2.46
 
@@ -69,18 +77,18 @@ export const NAV = {
     { id: 'schedule', href: 'pages/management/schedule.html', icon: 'clock', group: 'people' },     // UC 2.24, 2.26 (time slots: S4-04)
     { id: 'payroll', href: 'pages/management/payroll.html', icon: 'wallet', group: 'people', roles: [ADMIN] }, // UC 2.27-2.29
 
-    { id: 'packages', href: 'pages/management/packages.html', icon: 'card', group: 'services', roles: [ADMIN] }, // UC 2.9
     { id: 'pt', href: 'pages/management/pt.html', icon: 'dumbbell', group: 'services' },           // UC 2.11, 2.20
     { id: 'group-classes', href: 'pages/management/group-classes.html', icon: 'yoga', group: 'services' }, // UC 2.10, 2.44, 2.46
     { id: 'booking-requests', href: 'pages/management/booking-requests.html', icon: 'calendar', group: 'services' }, // UC 2.47 AF3, AF4 (BM: own branch, Admin: all)
 
+    // UC 2.9, 2.30: packages, products and stock on one screen, as in the prototype (Admin; Branch Manager: stock).
+    { id: 'catalog', href: 'pages/management/catalog.html', icon: 'box', group: 'operations', roles: [ADMIN, BRANCH_MANAGER] },
+    { id: 'member-tiers', href: 'pages/management/member-tiers.html', icon: 'card', group: 'operations' }, // UC 2.40 (read: every role; add / edit / delete: Admin only, guard inside the page)
+    { id: 'invoices', href: 'pages/management/invoices.html', icon: 'receipt', group: 'operations' }, // UC 2.42
     { id: 'branches', href: 'pages/management/branches.html', icon: 'building', group: 'operations' }, // UC 2.23 (read: every role; add / edit: Admin only, guard inside the page)
     { id: 'time-slots', href: 'pages/management/time-slots.html', icon: 'clock', group: 'operations' }, // UC 2.24 (read: every role; add / edit / delete: Admin only, guard inside the page)
-    { id: 'member-tiers', href: 'pages/management/member-tiers.html', icon: 'card', group: 'operations' }, // UC 2.40 (read: every role; add / edit / delete: Admin only, guard inside the page)
-    { id: 'products', href: 'pages/management/products.html', icon: 'box', group: 'operations', roles: [ADMIN] }, // UC 2.30
-    { id: 'inventory', href: 'pages/management/inventory.html', icon: 'box', group: 'operations', roles: [ADMIN, BRANCH_MANAGER] },
-    { id: 'invoices', href: 'pages/management/invoices.html', icon: 'receipt', group: 'operations' }, // UC 2.42
     { id: 'exercises', href: 'pages/management/exercises.html', icon: 'dumbbell', group: 'operations', roles: [ADMIN] }, // UC 2.52
+    { id: 'account', href: 'pages/account/settings.html', icon: 'settings', group: 'operations' }, // UC 2.4
   ],
 };
 
@@ -92,7 +100,7 @@ export function navFor(portal, role) {
     .filter((item) => !item.roles || item.roles.includes(role))
     .map((item) => ({
       ...item,
-      label: t(`nav.${portal}.${camel(item.id)}`),
+      label: t(`nav.${portal}.${camel(item.labels?.[role] || item.id)}`),
       groupLabel: item.group ? t(`nav.groups.${item.group}`) : null,
     }));
 }

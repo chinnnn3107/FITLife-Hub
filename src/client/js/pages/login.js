@@ -10,7 +10,7 @@
 import { api } from '../api/apiClient.js';
 import { DEV_MODE, PORTALS, ROLES, portalForRole, roleLabel } from '../config.js';
 import { t, applyTranslations } from '../i18n/index.js';
-import { languageItem } from '../layout/shell.js';
+import { languageToggle } from '../layout/shell.js';
 import { setSession, getSession } from '../core/session.js';
 import { goTo } from '../core/paths.js';
 import { startMockSession } from '../core/devSession.js';
@@ -27,7 +27,7 @@ if (pageUrl.searchParams.has('email') || pageUrl.searchParams.has('password')) {
 }
 
 applyTranslations();
-document.getElementById('lang-switch').append(languageItem());
+document.getElementById('lang-switch').append(languageToggle());
 
 const form = document.getElementById('login-form');
 const notice = document.getElementById('login-notice');
@@ -124,7 +124,7 @@ if (DEV_MODE) {
       el(
         'button',
         {
-          class: 'btn btn--outline btn--sm',
+          class: 'login-demo__role',
           type: 'button',
           onClick: () => {
             startMockSession(role);

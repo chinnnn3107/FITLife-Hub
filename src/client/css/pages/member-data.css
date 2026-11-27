@@ -49,6 +49,11 @@
   min-width: 10rem;
 }
 
+/* Search box + button on one line (prototype .lookup); the hint sits below the row. */
+.mdata-bar--search .field {
+  flex: 1;
+}
+
 .mdata-member {
   display: flex;
   flex-wrap: wrap;

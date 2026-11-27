@@ -16,7 +16,7 @@ import { t } from '../i18n/index.js';
 /** Table cells shared by the three screens. */
 export const cells = {
   date: (s) => el('span', { class: 'group-nowrap' }, dayLabel(s.sessionDate)),
-  time: (s) => el('span', { class: 'u-mono group-nowrap' }, `${s.timeSlot.startTime} – ${s.timeSlot.endTime}`),
+  time: (s) => el('span', { class: 'group-nowrap' }, `${s.timeSlot.startTime} – ${s.timeSlot.endTime}`),
   groupClass: (s) => el('div', { class: 'group-cell' }, el('b', {}, s.groupClass.className), el('small', {}, s.category.categoryName)),
   branch: (s) => (s.branch ? s.branch.branchName : '—'),
   instructor: (s) => s.instructor.fullName,

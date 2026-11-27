@@ -177,32 +177,33 @@ await test('Member home uses purchased packages and stored loyalty points', asyn
     if (!ids.has(id)) ids.set(id, new DomNode('div'));
     return ids.get(id);
   };
-  const start = calls.length;
+  document.querySelector = () => null;
+  const seen = [];
   fetchImpl = async url => {
     const path = new URL(url).pathname;
+    seen.push(path);
     if (path.endsWith('/members/me/purchased-packages')) {
-      assert.equal(new URL(url).searchParams.get('state'), 'VALID');
-      return response(200, { data: [{ purchasedPackageId: 2,
+      return response(200, { data: [{ purchasedPackageId: 2, invoiceId: 9, pricePaid: 4000000,
         package: { packageId: 2, name: '10-Session PT', packageType: 'PT' },
-        remainingSessions: 7, totalSessions: 10, state: 'VALID', endDate: '2027-01-29' }],
-        meta: { totalItems: 1 } });
+        remainingSessions: 7, totalSessions: 10, state: 'VALID', startDate: '2026-10-01', endDate: '2027-01-29' }],
+        meta: { totalItems: 1, totalPages: 1 } });
     }
     if (path.endsWith('/members/me/loyalty')) return response(200, { data: { tier: 'SILVER', loyaltyPoints: 93 } });
-    if (path.endsWith('/pt-appointments')) return response(200, { data: [] });
-    assert.fail(`Unexpected home endpoint: ${path}`);
+    // The other cards of the dashboard (PT agenda, group classes, occupancy, booking requests) may be empty.
+    return response(200, { data: [] });
   };
   const home = getModule(new URL('../../../client/js/pages/member/home.js', import.meta.url).href);
   const shell = new vm.SyntheticModule(['mountShell'], function () {
-    this.setExport('mountShell', () => ({ user: { fullName: 'Member An' }, session: { mock: false } }));
+    this.setExport('mountShell', () => ({ user: { fullName: 'Member An', personId: 1 }, session: { mock: false } }));
   }, { context });
   await home.link((specifier, parent) => specifier.endsWith('/layout/shell.js')
     ? shell : getModule(new URL(specifier, parent.identifier).href));
   await home.evaluate();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(calls.length - start, 3);
-  assert.equal(ids.get('pts').textContent, '93');
-  assert.equal(ids.get('pkg-pt').textContent, '7');
-  assert.ok(ids.get('pkg-label').textContent.includes('10-Session PT'));
-  assert.equal(ids.get('greeting-name').textContent, 'Member An');
+  for (let i = 0; i < 30; i += 1) await new Promise(resolve => setImmediate(resolve));
+  assert.ok(seen.some(p => p.endsWith('/members/me/purchased-packages')));
+  assert.ok(seen.some(p => p.endsWith('/members/me/loyalty')));
+  assert.ok(ids.get('tier-sub').textContent.includes('93'));
+  assert.ok(ids.get('packages').textContent.includes('10-Session PT'));
+  assert.equal(ids.get('member-code').textContent, 'FL-00001');
 });
 console.log(`${passed} widget/ApiClient tests passed (DOM harness; no browser layout).`);

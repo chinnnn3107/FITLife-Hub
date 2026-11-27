@@ -10,13 +10,20 @@ import { renderTable, renderTableLoading } from '../../components/table.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { formatDate, formatNumber } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
+import { icon } from '../../components/icons.js';
 import { t } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'member', active: 'progress' });
 const $ = (id) => document.getElementById(id);
 const label = (key, params) => t(`memberData.progress.${key}`, params);
 
-const STATS = ['weight', 'bmi', 'waistSize', 'bodyFatPercent', 'muscleMass'];
+// The four KPI tiles of the prototype (waist size stays in the history table).
+const STATS = [
+  { key: 'weight', unit: ' kg', icon: 'chart' },
+  { key: 'bmi', unit: '', icon: 'user' },
+  { key: 'bodyFatPercent', unit: ' %', icon: 'chart' },
+  { key: 'muscleMass', unit: ' kg', icon: 'dumbbell' },
+];
 
 const number = (value) => (value === null || value === undefined ? '—' : formatNumber(value));
 const signed = (value) => (value === null || value === undefined ? '—' : `${value > 0 ? '+' : ''}${formatNumber(value)}`);
@@ -44,16 +51,37 @@ function renderLatest(latest) {
   replaceChildren(
     $('stats'),
     latest
-      ? STATS.map((key) =>
+      ? STATS.map(({ key, unit, icon: iconName }) =>
           el(
             'div',
-            { class: `stat${key === 'bmi' ? ' stat--highlight' : ''}` },
+            { class: 'stat' },
+            el('span', { class: 'stat__icon' }, icon(iconName)),
             el('span', { class: 'stat__label' }, label(`stats.${key}`)),
-            el('strong', { class: 'stat__value' }, number(latest[key])),
-            el('span', { class: 'stat__meta' }, key === 'weight' || key === 'bmi' ? label('sinceFirst', { change: signed(latest.changeSinceFirst[key]) }) : ''),
+            el('strong', { class: 'stat__value' }, latest[key] == null ? '—' : number(latest[key]) + unit),
+            el('span', { class: 'stat__meta' }, (key === 'weight' || key === 'bmi') && latest.changeSinceFirst ? label('sinceFirst', { change: signed(latest.changeSinceFirst[key]) }) : formatDate(latest.measureDate)),
           ),
         )
       : [],
+  );
+}
+
+/** Weight of the last six measurements as horizontal bars (prototype "Xu hướng cân nặng", .dist). */
+function renderTrend(history) {
+  const points = history.filter((m) => m.weight != null).slice(-6);
+  const max = Math.max(...points.map((m) => m.weight), 1);
+  replaceChildren(
+    $('trend'),
+    points.length
+      ? points.map((m) =>
+          el(
+            'div',
+            { class: 'dist-row' },
+            el('span', {}, formatDate(m.measureDate)),
+            el('div', { class: 'dist-bar' }, el('i', { style: `width:${Math.round((m.weight / max) * 100)}%` })),
+            el('b', {}, `${number(m.weight)} kg`),
+          ),
+        )
+      : el('p', { class: 'u-muted u-small' }, label('empty')),
   );
 }
 
@@ -68,6 +96,7 @@ async function load() {
     const list = rows || [];
     const history = all || list;
     renderLatest(history[history.length - 1] || null);
+    renderTrend(history);
     // Newest first in the table; the server answers oldest first.
     renderTable(table, columns, [...list].reverse(), { emptyText: label('empty') });
   } catch (err) {
