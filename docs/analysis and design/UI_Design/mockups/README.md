@@ -1,6 +1,6 @@
 # FITLife UI Design mockups (SCRUM-84 / S3-14)
 
-Static HTML mockups used for the "UI Design" document (aligned with Use-Case Specification v1.2 of 17/11/2026: PT packages without a fixed PT, booking limits and requests, group classes, no member photo) (`../FITLife_UI_Design_v1.0.docx`).
+Static HTML mockups used for the "UI Design" document (aligned with Use-Case Specification v1.2 of 17/11/2026: PT packages without a fixed PT, booking limits and requests, group classes, no member photo) (`../FITLife_UI_Design_v1.1.docx`).
 They use the frontend design tokens (`tokens.css`, a copy of `src/client/css/tokens.css` from SCRUM-69, until that branch is merged into dev).
 
 | File | Screen | Option |
