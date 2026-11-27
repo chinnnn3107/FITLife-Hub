@@ -1,0 +1,38 @@
+TC-UC2.48-01 (Failed): freed-slot email
+Build: commit ee4c88b (before the fixes of PR #78) - database FITLife_Evidence11B
+Captured: 28/11/2026 03:00
+------------------------------------------------------------------------------------------
+Member Mia Palmer cancels the appointment of 2026-12-08 10:00 with Olivia Bennett at FITLife District 1
+POST /api/v1/pt-appointments/23/cancel -> HTTP 200
+
+Emails received by the local test SMTP server: 2
+
+To: test06b.m10@gmail.com
+Subject: FITLife - PT slot available / Có PT trống
+
+Xin chào Test06B Member Ten,
+
+Đã có PT trống vào 2026-12-08 10:00 - 11:00, khung giờ bạn đã yêu cầu. Hãy vào FITLife để đặt lịch; người đặt trước sẽ giữ được chỗ.
+
+Hello Test06B Member Ten,
+
+A trainer is now free on 2026-12-08 10:00 - 11:00, the time you asked for. Open FITLife to book it; the first member to book gets the slot.
+
+FITLife
+------------------------------------------------------------------------------------------
+
+To: test06b.m11@gmail.com
+Subject: FITLife - PT slot available / Có PT trống
+
+Xin chào Test06B Member Eleven,
+
+Đã có PT trống vào 2026-12-08 10:00 - 11:00, khung giờ bạn đã yêu cầu. Hãy vào FITLife để đặt lịch; người đặt trước sẽ giữ được chỗ.
+
+Hello Test06B Member Eleven,
+
+A trainer is now free on 2026-12-08 10:00 - 11:00, the time you asked for. Open FITLife to book it; the first member to book gets the slot.
+
+FITLife
+------------------------------------------------------------------------------------------
+
+Expected: date, time slot, PT and branch of the free slot. Actual: no PT and no branch.
