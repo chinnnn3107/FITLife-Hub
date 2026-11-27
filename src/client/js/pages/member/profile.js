@@ -13,9 +13,12 @@ import { el, replaceChildren } from '../../utils/dom.js';
 import { clearErrorOnInput, clearFieldErrors, serializeForm, setLoading, showFieldErrors } from '../../utils/form.js';
 import { formatDate } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
+import { passwordCard } from '../../components/passwordCard.js';
 import { t } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'member', active: 'profile' });
+// Security card of the prototype (UC 2.4): the member changes the password here.
+if (ctx) document.querySelector('.page').append(passwordCard({ mock: ctx.session.mock }));
 const $ = (id) => document.getElementById(id);
 const label = (key) => t(`memberData.profile.${key}`);
 const state = { member: null };

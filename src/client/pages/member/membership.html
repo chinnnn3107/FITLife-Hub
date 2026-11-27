@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="member.membership.pageTitle">Gói của tôi · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/member-home.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <!-- "Gói của tôi" of the UI/UX Prototype (UC 2.8): rewards, every purchased package, where to buy more -->
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="member.membership.eyebrow">Hội viên / Gói của tôi</span>
+          <h1 class="page__title" data-i18n="member.membership.title">Gói của tôi</h1>
+          <p data-i18n="member.membership.subtitle">Gói đã mua, trạng thái, số buổi còn lại, điểm và hạng.</p>
+        </div>
+      </header>
+
+      <section class="card mb-rewards" aria-labelledby="rw-title">
+        <div class="mb-between">
+          <h2 id="rw-title" data-i18n="member.home.rewards">Điểm thưởng FITLife</h2>
+        </div>
+        <div class="rw-row">
+          <div>
+            <div class="mb-mono" data-i18n="member.home.tier">Hạng thành viên</div>
+            <div class="rw-tier" id="tier">—</div>
+            <div class="rw-sub" id="tier-sub"></div>
+          </div>
+          <span class="rw-star" id="tier-star" aria-hidden="true">★</span>
+        </div>
+        <div class="mb-bar rw-bar"><i id="tier-bar" style="width:0%"></i></div>
+        <p class="rw-note" id="tier-note"></p>
+      </section>
+
+      <section class="card" aria-labelledby="pk-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="pk-title" data-i18n="member.membership.purchased">Gói đã mua</h2>
+            <p class="u-muted" id="pk-count"></p>
+          </div>
+        </header>
+        <div id="packages"></div>
+        <div class="alert" data-i18n="member.membership.counterNote">Đăng ký, gia hạn gói và thanh toán được xử lý tại quầy lễ tân.</div>
+      </section>
+
+      <section class="card" aria-labelledby="more-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="more-title" data-i18n="member.membership.moreTitle">Muốn xem thêm gói hoặc sản phẩm?</h2>
+            <p class="u-muted" data-i18n="member.membership.moreSub">Danh mục gói tập và sản phẩm của FITLife</p>
+          </div>
+        </header>
+        <div class="u-row">
+          <a class="btn btn--primary" href="../public/home.html#packages" data-i18n="member.membership.seePackages">Xem gói tập ↗</a>
+          <a class="btn btn--outline" href="../public/home.html#products" data-i18n="member.membership.seeProducts">Xem sản phẩm ↗</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/member/membership.js"></script>
+</body>
+</html>

@@ -13,15 +13,16 @@
 
 .table-wrap {
   width: 100%;
-  overflow-x: auto;
+  max-height: 560px;
+  overflow: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
 .table {
   width: 100%;
-  min-width: 36rem;
+  min-width: 400px;
   font-size: var(--text-sm);
 }
 
@@ -29,25 +30,38 @@
 .table td {
   padding: var(--space-3) var(--space-4);
   text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.table td {
+  border-top: 1px solid var(--color-border);
+}
+
+.table td b {
+  display: block;
+  font-weight: var(--weight-semibold);
+}
+
+.table td small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 .table th {
   position: sticky;
   top: 0;
+  z-index: 1;
+  padding: 10px var(--space-4);
   background: var(--color-surface-muted);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 11px;
   font-weight: var(--weight-medium);
+  line-height: 1.4;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--color-text-muted);
   white-space: nowrap;
-}
-
-.table tbody tr:last-child td {
-  border-bottom: 0;
 }
 
 .table tbody tr:hover td {
@@ -62,6 +76,7 @@
 .table__cell--actions {
   text-align: right !important;
   white-space: nowrap;
+  vertical-align: middle !important;
 }
 
 .table__cell--actions .btn + .btn {

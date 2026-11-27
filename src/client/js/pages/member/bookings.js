@@ -38,7 +38,7 @@ function item(a) {
   const lines = [a.branch.branchName, t('member.bookings.slot', { start: a.timeSlot.startTime, end: a.timeSlot.endTime })];
 
   if (a.status === 'BOOKED' && !a.hasStarted) {
-    actions.push(el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => cancel(a, when) }, t('member.bookings.cancel')));
+    actions.push(el('button', { class: 'btn btn--danger btn--sm', type: 'button', onClick: () => cancel(a, when) }, t('member.bookings.cancel')));
   }
   if (a.status === 'BOOKED' && a.hasStarted) lines.push(t('member.bookings.startedNote'));
   if (a.status === 'COMPLETED' && a.rating == null) {

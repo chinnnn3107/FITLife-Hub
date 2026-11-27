@@ -74,7 +74,7 @@ export function portalLabel(portal) {
 export const PORTALS = Object.freeze({
   public: {
     roles: [],
-    home: 'pages/public/packages.html',
+    home: 'pages/public/home.html',
   },
   member: {
     roles: [ROLES.MEMBER],

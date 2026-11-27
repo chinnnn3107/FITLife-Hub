@@ -1,5 +1,4 @@
-import { start, api, el, replaceChildren, text, input, field, section, button, table, all, action, showError } from '../retail/ui.js';
-import { confirmDialog } from '../../components/modal.js';
+import { start, api, el, replaceChildren, input, field, section, button, table, all, action, showError } from '../retail/ui.js';
 import { badge, statusBadge } from '../../components/badge.js';
 import { toast } from '../../components/toast.js';
 import { appUrl } from '../../core/paths.js';
@@ -61,39 +60,8 @@ function setup({ root }) {
     if (requestId !== selection) return;
     const active = eligibility.accountStatus === 'ACTIVE';
     const open = eligibility.openCheckIn;
-    const spa = el('div', { class: 'spa-visit u-stack' });
-
-    function renderSpa() {
-      const visits = packages.filter((pkg) => pkg.package.packageType === 'SPA');
-      replaceChildren(spa, el('h3', {}, label('spaTitle')), muted(label('spaNote')),
-        visits.length ? visits.map((pkg) => {
-          const count = pkg.remainingSessions ?? 0;
-          const total = pkg.totalSessions ?? 0;
-          const control = button('confirmSpa', () => action(control, async () => {
-            const confirmed = await confirmDialog({
-              title: label('confirmSpa'), confirmText: label('confirmSpa'),
-              content: el('dl', { class: 'retail-totals spa-visit__summary' },
-                el('dt', {}, text('memberName')), el('dd', {}, `${member.fullName} · ${code}`),
-                el('dt', {}, label('package')), el('dd', {}, pkg.package.packageName),
-                el('dt', {}, label('remaining')), el('dd', {}, `${count} → `, el('strong', {}, count - 1))),
-            });
-            if (!confirmed) return;
-            const result = await api.post(`/purchased-packages/${pkg.purchasedPackageId}/spa-visits`);
-            pkg.remainingSessions = result.remainingSessions;
-            if (result.remainingSessions === 0) pkg.state = 'USED_UP';
-            if (requestId === selection) renderProfile();
-            toast.success(label('spaDone', { count: result.remainingSessions }));
-          }), true);
-          return el('div', { class: 'retail-choice spa-visit__item' },
-            el('div', {}, el('strong', {}, pkg.package.packageName),
-              muted(`${formatDate(pkg.startDate)} – ${formatDate(pkg.endDate)} · ${label('spaCounts', { total, used: total - count, count })}`)),
-            active && pkg.state === 'VALID' && count > 0 ? control : statusBadge(active ? pkg.state : 'DISABLED'));
-        }) : muted(label('spaEmpty')));
-    }
-
     function renderProfile() {
       const valid = packages.some((pkg) => pkg.state === 'VALID');
-      renderSpa();
       replaceChildren(profile,
         el('div', { class: 'retail-choice' }, muted(label('profileHint')),
           badge(label(valid && active ? 'validToday' : 'cannotCheckIn'), valid && active ? 'success' : 'warning')),
@@ -105,7 +73,6 @@ function setup({ root }) {
           el('div', {}, muted(label('currentStatus')),
             el('strong', {}, open ? label('checkedIn', { when: formatDateTime(open.checkInTime), branch: open.branchName }) : label('notCheckedIn'))),
           el('div', {}, muted(label('account')), statusBadge(eligibility.accountStatus))),
-        spa,
         el('h3', {}, label('purchased')),
         table([
           ['name', (pkg) => pkg.package.packageName],

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="management.catalog.pageTitle">Gói, sản phẩm &amp; kho · FITLife Quản lý</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/retail.css">
+</head>
+<body data-retail-hub>
+  <main id="main" class="shell__main">
+    <!-- "Gói, sản phẩm & kho" of the UI/UX Prototype (UC 2.9, 2.30): one screen with packages, products and stock -->
+    <div class="page" id="retail">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title" data-i18n="management.catalog.title">Gói, sản phẩm &amp; kho</h1>
+          <p data-i18n="management.scope.sharedSub"></p>
+        </div>
+        <div class="page__actions"><span class="badge badge--info" id="scope-badge"></span></div>
+      </header>
+
+      <form class="scope-bar" id="scope"></form>
+
+      <section class="page__metrics" id="kpis"></section>
+
+      <section class="card" id="packages-card" aria-labelledby="packages-title" hidden>
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="packages-title" data-i18n="management.catalog.packages">Cấu hình gói tập</h2>
+            <p class="u-muted" data-i18n="management.catalog.packagesSub"></p>
+          </div>
+          <div class="card__filters" id="packages-actions"></div>
+        </header>
+        <div id="packages-body"></div>
+        <p class="u-small u-muted" data-i18n="management.catalog.packagesNote"></p>
+      </section>
+
+      <section class="card" id="products-card" aria-labelledby="products-title" hidden>
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="products-title" data-i18n="management.catalog.products">Sản phẩm bán lẻ &amp; biến thể</h2>
+            <p class="u-muted" data-i18n="management.catalog.productsSub"></p>
+          </div>
+        </header>
+        <div id="products-body"></div>
+      </section>
+
+      <div id="inventory-body"></div>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/catalog.js"></script>
+</body>
+</html>

@@ -14,6 +14,9 @@
     <nav class="pill-nav topbar__end" aria-label="Gallery sections">
       <a class="pill-nav__link" href="#tokens">Tokens</a>
       <a class="pill-nav__link" href="#buttons">Buttons</a>
+      <a class="pill-nav__link" href="#shell">Shell</a>
+      <a class="pill-nav__link" href="#kpis">KPIs &amp; tiles</a>
+      <a class="pill-nav__link" href="#lists">Lists</a>
       <a class="pill-nav__link" href="#forms">Forms</a>
       <a class="pill-nav__link" href="#tables">Tables</a>
       <a class="pill-nav__link" href="#feedback">Feedback</a>
@@ -25,10 +28,10 @@
   <main id="main" class="page" lang="en">
     <header class="page__header">
       <div class="page__heading">
-        <span class="u-label">S3-07 · Shared UI</span>
-        <h1 class="page__title u-display">Components</h1>
+        <span class="u-label">S3-07 · Shared UI · UI/UX Prototype sizes</span>
+        <h1 class="page__title">Components</h1>
+        <p class="gallery__intro">Live examples of every shared component. Gallery text is English (dev docs); switch language in the top bar to test translated component texts (badges, toasts, errors, dialogs) and long Vietnamese labels. Sizes follow the design-system layer of the UI/UX Prototype; colours meet WCAG 2.1 AA (docs/analysis and design/UI_Design/FITLife_Contrast_Check_WCAG.md).</p>
       </div>
-      <p class="u-muted gallery__intro">Live examples of every shared component. Gallery text is English (dev docs); switch language in the top bar to test translated component texts (badges, toasts, errors, dialogs) and long Vietnamese labels.</p>
     </header>
 
     <!-- Tokens -->
@@ -45,6 +48,7 @@
         <button class="btn btn--dark" type="button">Dark</button>
         <button class="btn btn--outline" type="button">Outline</button>
         <button class="btn btn--ghost" type="button">Ghost</button>
+        <button class="btn btn--secondary" type="button">Secondary</button>
         <button class="btn btn--danger" type="button">Danger</button>
         <button class="btn btn--primary" type="button" disabled>Disabled</button>
         <button class="btn btn--primary" type="button" id="loading-demo">Click → loading</button>
@@ -53,6 +57,72 @@
         <button class="btn btn--primary btn--sm" type="button">Small</button>
         <button class="btn btn--primary btn--lg" type="button">Large · Check in →</button>
         <button class="btn btn--outline btn--icon" type="button" aria-label="Notifications" id="icon-btn"></button>
+      </div>
+      <div class="u-row gallery__dark">
+        <button class="btn btn--light" type="button">Light · on dark or gradient</button>
+      </div>
+    </section>
+
+    <!-- Shell parts -->
+    <section class="card" id="shell" aria-labelledby="t-shell">
+      <header class="card__header"><h2 class="card__title" id="t-shell">Shell parts</h2><code>.langtog · .profile · .iconbtn · .scope-bar · .seg</code></header>
+      <div class="u-row">
+        <div class="langtog" role="group" aria-label="Language"><button type="button" class="is-active">VI</button><button type="button">EN</button></div>
+        <div class="profile"><span class="profile__avatar" aria-hidden="true">MA</span><div class="profile__text"><b>Nguyễn Minh Anh</b><small>Hội viên</small></div></div>
+        <button class="iconbtn" type="button" aria-label="Log out" data-icon="logout"></button>
+      </div>
+      <form class="scope-bar">
+        <div class="scope-bar__group"><span class="scope-bar__label">Vai trò</span><span class="badge badge--warning">Admin · toàn hệ thống</span></div>
+        <div class="scope-bar__group"><span class="scope-bar__label">Kỳ</span>
+          <div class="seg" role="group" aria-label="Period"><button type="button" aria-pressed="false">Ngày</button><button type="button" aria-pressed="true">Tháng</button><button type="button" aria-pressed="false">Quý</button></div>
+        </div>
+        <span class="scope-bar__spacer"></span>
+        <button class="btn btn--outline btn--sm" type="button">⭳ Xuất CSV</button>
+      </form>
+    </section>
+
+    <!-- KPI tiles and quick tiles -->
+    <section class="card" id="kpis" aria-labelledby="t-kpis">
+      <header class="card__header"><h2 class="card__title" id="t-kpis">KPI tiles &amp; quick tiles</h2><code>.page__metrics · .stat · .stat__icon · .mb-quick · .qtile</code></header>
+      <div class="page__metrics">
+        <div class="stat"><span class="stat__icon" data-icon="receipt"></span><span class="stat__label">Doanh thu · Tháng 11/2026</span><strong class="stat__value">372.585.000 ₫</strong><span class="stat__meta">Long value: shrinks to stay on one line</span></div>
+        <div class="stat"><span class="stat__icon" data-icon="users"></span><span class="stat__label">Số hóa đơn</span><strong class="stat__value">124</strong><span class="stat__meta">Short value: 34px</span></div>
+        <div class="stat"><span class="stat__icon" data-icon="checkin"></span><span class="stat__label">Đang trong phòng tập</span><strong class="stat__value">43/80</strong><span class="stat__meta">Check-in chưa có giờ ra</span></div>
+        <div class="stat"><span class="stat__icon" data-icon="star"></span><span class="stat__label">Điểm trung bình</span><strong class="stat__value">4.8 / 5</strong><span class="stat__meta">Điểm đánh giá từ 1 đến 5</span></div>
+      </div>
+      <div class="mb-quick">
+        <a class="qtile" href="#kpis"><span class="qico" data-icon="calendar"></span><span class="qgo" data-icon="arrowRight"></span><div class="ql">Đặt lịch PT</div><div class="qh">6 buổi còn lại</div></a>
+        <a class="qtile" href="#kpis"><span class="qico" data-icon="yoga"></span><span class="qgo" data-icon="arrowRight"></span><div class="ql">Lớp nhóm</div><div class="qh">Lịch lớp, đăng ký, hủy</div></a>
+        <a class="qtile" href="#kpis"><span class="qico" data-icon="message"></span><span class="qgo" data-icon="arrowRight"></span><div class="ql">Hỏi đáp AI</div><div class="qh">Giờ mở cửa, gói tập</div></a>
+        <a class="qtile" href="#kpis"><span class="qico" data-icon="chart"></span><span class="qgo" data-icon="arrowRight"></span><div class="ql">Chỉ số cơ thể</div><div class="qh">Cân nặng, BMI, tiến độ</div></a>
+      </div>
+    </section>
+
+    <!-- Lists -->
+    <section class="card" id="lists" aria-labelledby="t-lists">
+      <header class="card__header"><h2 class="card__title" id="t-lists">Lists</h2><code>.summary-list · .subscription · .facts · .dist · .stars · .schedule / .session</code></header>
+      <div class="page__cols">
+        <div class="gallery__stack">
+          <dl class="summary-list">
+            <div><dt>Gói PT</dt><dd>PT Foundation · 12 buổi</dd></div>
+            <div><dt>Buổi còn lại</dt><dd>6/12 buổi</dd></div>
+            <div><dt>Hạn gói</dt><dd>30/12/2026</dd></div>
+          </dl>
+          <div class="subscription">
+            <div class="subscription__head"><h3>GYM All Access · 180 ngày</h3><span class="badge badge--success">Hợp lệ</span></div>
+            <div class="facts"><div><small>Hiệu lực</small><b>01/10/2026 – 29/03/2027</b></div><div><small>Giá đã trả</small><b>3.600.000 ₫</b></div><div><small>Hóa đơn</small><b>#501</b></div></div>
+          </div>
+          <div class="dist">
+            <div class="dist-row"><span>5★</span><div class="dist-bar"><i style="width:80%"></i></div><b>8</b></div>
+            <div class="dist-row"><span>4★</span><div class="dist-bar"><i style="width:20%"></i></div><b>2</b></div>
+          </div>
+          <p><span class="stars" aria-label="4 out of 5 stars">★★★★☆</span></p>
+        </div>
+        <div class="schedule">
+          <article class="session done"><time>07:00<small>27/11/2026</small></time><div class="lane"></div><div><div class="top"><h3>Trần Bảo Linh</h3><span class="badge badge--success">Hoàn tất</span></div><p>Thảo Điền · BK-1041</p></div></article>
+          <article class="session"><time>09:00<small>27/11/2026</small></time><div class="lane"></div><div><div class="top"><h3>Nguyễn Minh Anh</h3><span class="badge badge--info">Đã đặt</span></div><p>Thảo Điền · BK-1042</p><div class="actions"><button class="btn btn--primary btn--sm" type="button">Xác nhận hoàn tất</button></div></div></article>
+          <article class="session cancelled"><time>11:00<small>27/11/2026</small></time><div class="lane"></div><div><div class="top"><h3>Lê Thu Trang</h3><span class="badge badge--neutral">Đã hủy</span></div><p>Thảo Điền · BK-1043</p></div></article>
+        </div>
       </div>
     </section>
 

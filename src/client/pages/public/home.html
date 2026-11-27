@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="public.home.pageTitle">FITLife — Tập theo nhịp của bạn</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/public-home.css">
+  <link rel="stylesheet" href="../../css/pages/public-packages.css">
+</head>
+<body>
+  <main id="main" class="shell__main landing">
+    <!-- Public landing of the UI/UX Prototype (UC 2.6), one page: hero, branches, packages, products, FAQ, call to action.
+         The public menu links to the sections (#branches, #packages, #products, #faq). -->
+    <section class="landing-hero" aria-labelledby="landing-title">
+      <img class="landing-hero__photo" src="../../assets/images/landing/hero.webp" alt="">
+      <div class="landing-hero__copy">
+        <p class="landing-hero__location" data-i18n="public.home.location">FITLife tại TP. Hồ Chí Minh</p>
+        <h1 id="landing-title"><span data-i18n="public.home.title1">Tập theo</span> <span class="landing-hero__accent" data-i18n="public.home.title2">nhịp của bạn.</span></h1>
+        <p data-i18n="public.home.lead">Gym, lớp nhóm, PT 1:1 và spa. Chọn gói phù hợp rồi đăng ký tại quầy lễ tân.</p>
+        <div class="landing-hero__actions">
+          <a class="btn btn--primary btn--lg" href="#packages"><span data-i18n="public.home.seePackages">Xem gói tập</span> <span aria-hidden="true">↗</span></a>
+          <a class="btn btn--outline btn--lg landing-hero__ghost" href="#branches" data-i18n="public.home.findBranch">Tìm chi nhánh</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="landing-wrap">
+      <nav class="landing-branches" id="branch-links" data-i18n-attr="aria-label:public.home.branchesLabel">
+        <span class="u-label landing-branches__label" data-i18n="public.home.branchesLabel">Chi nhánh</span>
+      </nav>
+
+      <!-- Branches -->
+      <section class="landing-sec" id="branches" aria-labelledby="branches-title">
+        <div class="landing-head">
+          <span class="landing-eyebrow" data-i18n="public.branches.eyebrow">Chi nhánh</span>
+          <h2 id="branches-title" data-i18n="public.branches.title">Phòng tập gần bạn</h2>
+          <p data-i18n="public.branches.subtitle">Xem giờ mở cửa, tiện ích và mật độ khách trước khi đến.</p>
+        </div>
+        <div class="landing-locations">
+          <img src="../../assets/images/landing/gym.webp" alt="">
+          <div class="landing-location-list" id="branch-list" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Packages: service tiles, then the catalogue -->
+      <section class="landing-sec" id="packages" aria-labelledby="services-title">
+        <div class="landing-head">
+          <span class="landing-eyebrow" data-i18n="public.home.servicesEyebrow">Gói tập</span>
+          <h2 id="services-title" data-i18n="public.home.servicesTitle">Gói tập cho mọi nhịp sống</h2>
+          <p data-i18n="public.home.servicesText">Thông tin tham khảo — đăng ký và thanh toán tại quầy lễ tân.</p>
+        </div>
+        <div class="landing-services">
+          <a class="landing-service" href="#package-catalogue" data-service="GYM"><img src="../../assets/images/landing/gym.webp" alt=""><b data-i18n="public.packages.types.GYM">Phòng gym</b><span><span data-i18n="public.home.seePackages">Xem gói tập</span> <span aria-hidden="true">↗</span></span></a>
+          <a class="landing-service" href="#package-catalogue" data-service="PT"><img src="../../assets/images/landing/pt.webp" alt=""><b data-i18n="public.packages.types.PT">Huấn luyện cá nhân</b><span><span data-i18n="public.home.seePackages">Xem gói tập</span> <span aria-hidden="true">↗</span></span></a>
+          <a class="landing-service" href="#package-catalogue" data-service="GROUP_CLASS"><img src="../../assets/images/landing/group-class.webp" alt=""><b data-i18n="public.packages.types.GROUP_CLASS">Lớp nhóm</b><span><span data-i18n="public.home.seePackages">Xem gói tập</span> <span aria-hidden="true">↗</span></span></a>
+          <a class="landing-service" href="#package-catalogue" data-service="SPA"><img src="../../assets/images/landing/spa.webp" alt=""><b data-i18n="public.packages.types.SPA">Spa &amp; phục hồi</b><span><span data-i18n="public.home.seePackages">Xem gói tập</span> <span aria-hidden="true">↗</span></span></a>
+        </div>
+        <div class="landing-catalogue" id="package-catalogue">
+          <div class="lp-filters">
+            <div class="lp-seg" role="group" id="type-filter" data-i18n-attr="aria-label:public.packages.title"></div>
+            <label class="lp-sort">
+              <span class="u-small u-muted" data-i18n="public.packages.sort">Sắp xếp</span>
+              <select class="field__select" id="sort">
+                <option value="price-asc" data-i18n="public.packages.sorts.priceAsc">Giá tăng dần</option>
+                <option value="price-desc" data-i18n="public.packages.sorts.priceDesc">Giá giảm dần</option>
+                <option value="name" data-i18n="public.packages.sorts.name">Tên A–Z</option>
+              </select>
+            </label>
+          </div>
+          <div id="package-list" class="lp-grid" data-i18n-attr="aria-label:public.packages.title" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Products -->
+      <section class="landing-sec" id="products" aria-labelledby="products-title">
+        <div class="landing-head">
+          <span class="landing-eyebrow" data-i18n="public.products.eyebrow">Sản phẩm bán lẻ</span>
+          <h2 id="products-title" data-i18n="public.products.title">Sản phẩm tại quầy</h2>
+          <p id="products-subtitle"></p>
+        </div>
+        <div class="lp-filters">
+          <div class="lp-seg" role="group" id="category" data-i18n-attr="aria-label:public.products.title"></div>
+          <label class="lp-sort">
+            <span class="u-small u-muted" data-i18n="public.products.branch">Chi nhánh</span>
+            <select class="field__select" id="product-branch"></select>
+          </label>
+        </div>
+        <div class="lp-prodwrap">
+          <div class="lp-prods" id="products-row" aria-live="polite"></div>
+          <div class="lp-arrows">
+            <button type="button" id="prev" data-i18n-attr="aria-label:public.products.prev">‹</button>
+            <button type="button" id="next" data-i18n-attr="aria-label:public.products.next">›</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="landing-sec landing-faq" id="faq" aria-labelledby="faq-title">
+        <div class="landing-head landing-head--stack">
+          <span class="landing-eyebrow" data-i18n="public.home.faqEyebrow">Hỏi đáp</span>
+          <h2 id="faq-title" data-i18n="public.home.faqTitle">Câu hỏi thường gặp</h2>
+        </div>
+        <div class="landing-faq__list">
+          <details><summary data-i18n="public.home.faq.q1">Tôi đăng ký gói tập ở đâu?</summary><p data-i18n="public.home.faq.a1"></p></details>
+          <details><summary data-i18n="public.home.faq.q2">Gói có dùng được ở mọi chi nhánh không?</summary><p data-i18n="public.home.faq.a2"></p></details>
+          <details><summary data-i18n="public.home.faq.q3">Làm sao biết phòng tập có đông không?</summary><p data-i18n="public.home.faq.a3"></p></details>
+          <details><summary data-i18n="public.home.faq.q4">Tôi có đổi giờ tập PT được không?</summary><p data-i18n="public.home.faq.a4"></p></details>
+          <details><summary data-i18n="public.home.faq.q5">Điểm thưởng và hạng hội viên hoạt động thế nào?</summary><p data-i18n="public.home.faq.a5"></p></details>
+        </div>
+      </section>
+    </div>
+
+    <section class="landing-cta" aria-labelledby="cta-title">
+      <img src="../../assets/images/landing/pt.webp" alt="">
+      <h2 id="cta-title" data-i18n="public.home.ctaTitle">Sẵn sàng bắt đầu?</h2>
+      <p data-i18n="public.home.ctaText">Đến quầy lễ tân tại chi nhánh gần nhất trong giờ mở cửa. Nhân viên sẽ giúp bạn chọn gói và tạo hồ sơ hội viên.</p>
+      <a class="btn btn--primary btn--lg" href="#branches" data-i18n="public.home.findBranch">Tìm chi nhánh</a>
+    </section>
+  </main>
+
+  <script type="module" src="../../js/pages/public/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="account.pageTitle">Tài khoản · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <!-- "Cài đặt tài khoản" of the UI/UX Prototype (UC 2.4): own profile and password change, every role -->
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title" data-i18n="account.title">Cài đặt tài khoản</h1>
+          <p data-i18n="account.subtitle">Hồ sơ cá nhân và bảo mật đăng nhập.</p>
+        </div>
+      </header>
+
+      <div class="page__cols" id="cols">
+        <section class="card" aria-labelledby="profile-title">
+          <header class="card__header">
+            <div>
+              <h2 class="card__title" id="profile-title" data-i18n="account.profile">Hồ sơ</h2>
+              <p class="u-muted" id="profile-code"></p>
+            </div>
+          </header>
+          <dl class="summary-list" id="profile"></dl>
+          <div class="alert" id="profile-note"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/account/settings.js"></script>
+</body>
+</html>

@@ -13,32 +13,34 @@
       <header class="page__header">
         <div class="page__heading">
           <span class="u-label" id="eyebrow"></span>
-          <h1 class="page__title u-display" data-i18n="people.earnings.title">Hoa hồng PT</h1>
-          <p class="u-muted" data-i18n="people.earnings.subtitle">Hoa hồng từ các buổi đã hoàn tất, nhóm theo chi nhánh của buổi.</p>
+          <h1 class="page__title" data-i18n="people.earnings.title">Hoa hồng PT</h1>
+          <p data-i18n="people.earnings.subtitle">Hoa hồng từ các buổi đã hoàn tất, nhóm theo chi nhánh của buổi.</p>
         </div>
         <span class="badge badge--neutral">UC 2.28</span>
       </header>
 
-      <div class="field">
+      <div class="field field--compact">
         <label class="field__label" for="month" data-i18n="people.payroll.month">Tháng</label>
         <select class="field__select" id="month"></select>
       </div>
 
-      <section class="u-grid" data-i18n-attr="aria-label:people.earnings.kpis">
+      <section class="page__metrics" data-i18n-attr="aria-label:people.earnings.kpis">
         <div class="stat">
+          <span class="stat__icon" data-icon="wallet"></span>
           <span class="stat__label" data-i18n="people.earnings.kpiTotal">Tổng hoa hồng</span>
           <strong class="stat__value" id="kpi-total">—</strong>
           <span class="stat__meta" data-i18n="people.earnings.kpiTotalMeta">Không gồm lương cơ bản</span>
         </div>
         <div class="stat">
+          <span class="stat__icon" data-icon="calendar"></span>
           <span class="stat__label" data-i18n="people.earnings.kpiSessions">Buổi hoàn tất</span>
           <strong class="stat__value" id="kpi-sessions">—</strong>
           <span class="stat__meta" data-i18n="people.earnings.kpiSessionsMeta">Mỗi buổi tính một lần</span>
         </div>
       </section>
 
-      <section class="card u-stack" aria-labelledby="details-title">
-        <h2 class="card__title" id="details-title" data-i18n="people.earnings.detailsTitle">Chi tiết hoa hồng</h2>
+      <section class="card" aria-labelledby="details-title">
+        <header class="card__header"><h2 class="card__title" id="details-title" data-i18n="people.earnings.detailsTitle">Chi tiết hoa hồng</h2></header>
         <div class="table-wrap">
           <table class="table" id="details"></table>
         </div>

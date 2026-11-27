@@ -1,0 +1,46 @@
+/* ==========================================================================
+   "Doanh thu & tài chính" (pages/management/dashboard.html).
+   Revenue bars of the UI/UX Prototype (.chart / .actual-chart).
+   The scope bar and busy banner live in components/scope.css.
+   ========================================================================== */
+
+/* Revenue bars (prototype .chart) */
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  min-height: 180px;
+}
+
+.chart__col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.chart__bar {
+  display: block;
+  width: 70%;
+  max-width: 44px;
+  min-height: 2px;
+  border-radius: 8px 8px 0 0;
+  background: var(--color-primary);
+}
+
+.chart__value {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.chart__empty {
+  align-self: center;
+  margin: auto;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

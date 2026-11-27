@@ -9,14 +9,18 @@ import { badge, statusBadge, STATUS_VARIANTS } from '../../components/badge.js';
 import { serializeForm, clearFieldErrors, clearErrorOnInput, setLoading } from '../../utils/form.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { formatCurrency, formatDate } from '../../utils/format.js';
-import { languageItem } from '../../layout/shell.js';
+import { languageToggle } from '../../layout/shell.js';
+import { watchStatValues } from '../../utils/fitStatValues.js';
 import { t } from '../../i18n/index.js';
 
-document.getElementById('lang-switch').append(languageItem());
+document.getElementById('lang-switch').append(languageToggle());
+// The gallery has no shell: fill the icon slots and fit the KPI values here.
+document.querySelectorAll('[data-icon]').forEach((slot) => slot.append(icon(slot.dataset.icon)));
+watchStatValues();
 
 // ---- Tokens ----
 const TOKENS = [
-  'bg', 'surface', 'surface-muted', 'border', 'text', 'text-secondary', 'text-muted',
+  'bg', 'surface', 'surface-muted', 'border', 'control-border', 'text', 'text-secondary', 'text-muted', 'text-subtle',
   'primary', 'primary-hover', 'primary-soft', 'success', 'danger', 'warning', 'warning-soft',
 ];
 const css = getComputedStyle(document.documentElement);

@@ -32,9 +32,11 @@ export default {
   },
 
   progress: {
-    pageTitle: 'Body progress · FITLife',
-    eyebrow: 'Member · Progress',
-    title: 'Body progress',
+    pageTitle: 'My metrics · FITLife',
+    eyebrow: 'Member / Body metrics',
+    title: 'My body metrics',
+    trendTitle: 'Weight trend',
+    trendSub: 'Latest measurements',
     subtitle: 'Measurements recorded by the front desk. BMI is calculated from weight and height.',
     latest: 'Latest measurement: {date}',
     noLatest: 'No measurement yet',
