@@ -74,6 +74,9 @@ const sqlOne = async (text, params) => (await query(null, text, params)).records
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
+// Work schedules this run inserted: after() deletes them, so the next run finds the same free dates.
+const createdSchedules = [];
+
 /** Creates (or reuses) a Scheduled work schedule of a PT on a date and shift. */
 async function ensureSchedule(employeeId, date, shiftId) {
   const found = await sqlOne(
@@ -86,6 +89,7 @@ async function ensureSchedule(employeeId, date, shiftId) {
      SELECT CAST(SCOPE_IDENTITY() AS INT) AS WorkScheduleID;`,
     { e: employeeId, d: date, s: shiftId },
   );
+  createdSchedules.push(r.WorkScheduleID);
   return r.WorkScheduleID;
 }
 
@@ -152,6 +156,11 @@ before(async () => {
 });
 
 after(async () => {
+  // Without this, every run kept two evenings of James, and the free date moved past the life of the test package.
+  for (const id of createdSchedules) {
+    await query(null, 'DELETE FROM dbo.PT_APPOINTMENT WHERE WorkScheduleID = @id', { id });
+    await query(null, 'DELETE FROM dbo.WORK_SCHEDULE WHERE WorkScheduleID = @id', { id });
+  }
   await new Promise((done) => server.close(done));
   await closePool();
 });
