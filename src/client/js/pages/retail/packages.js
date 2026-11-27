@@ -1,26 +1,42 @@
 // Package management (UC 2.9): the Admin adds packages, changes them, stops selling them and adds an image.
-import { start, api, el, replaceChildren, text, input, select, field, section, button, formatCurrency, showError, action } from './ui.js';
+import { start, api, el, replaceChildren, text, input, select, field, section, button, table, formatCurrency, showError, action } from './ui.js';
+import { badge } from '../../components/badge.js';
 
-const page = start('packages', ['ADMIN']);
-if (page) {
-  setUpPackagesPage(page);
+// On its own page the module mounts the shell itself; the merged screen
+// "Gói, sản phẩm & kho" (pages/management/catalog.html, <body data-retail-hub>) calls setUpPackagesPage() with its own section.
+if (!document.body.hasAttribute('data-retail-hub')) {
+  const page = start('packages', ['ADMIN']);
+  if (page) {
+    setUpPackagesPage(page);
+  }
 }
 
-function setUpPackagesPage(page) {
-  const list = el('div', { class: 'retail-cards' });
+export function setUpPackagesPage(page) {
+  const list = el('div', {});
   const editor = el('div', {});
-  page.root.append(button('newPackage', function () { showPackageForm(null); }), list, editor);
+  const newButton = el('button', { type: 'button', class: 'btn btn--primary', onClick: function () { showPackageForm(null); } }, text('newPackageButton'));
+  const head = document.getElementById('packages-actions');
+  if (head) {
+    head.append(newButton); // merged screen: the button sits in the card head, as in the prototype
+    page.root.append(list, editor);
+  } else {
+    page.root.append(newButton, list, editor);
+  }
 
+  // Prototype table: package, type, duration, sessions, price, on sale, edit.
   async function loadPackages() {
     const packages = await api.get('/packages', { query: { includeOffSale: true } });
-    const cards = packages.map(function (pkg) {
-      return section('packages',
-        el('h3', {}, pkg.packageName),
-        el('p', {}, formatCurrency(pkg.price)),
-        el('p', {}, text('onSale') + ': ' + pkg.isOnSale),
-        button('editPackage', function () { showPackageForm(pkg); }));
-    });
-    replaceChildren(list, ...cards);
+    replaceChildren(list, table([
+      ['name', function (pkg) { return [el('b', {}, pkg.packageName), el('small', {}, '#' + pkg.packageId)]; }],
+      ['packageType', function (pkg) { return text('type.' + pkg.packageType); }],
+      ['durationDays', function (pkg) { return text('days').replace('{n}', pkg.durationDays); }],
+      ['totalSessions', function (pkg) { return pkg.totalSessions ? String(pkg.totalSessions) : '—'; }],
+      ['price', function (pkg) { return formatCurrency(pkg.price); }],
+      ['onSale', function (pkg) { return badge(text(pkg.isOnSale ? 'yes' : 'no'), pkg.isOnSale ? 'success' : 'neutral'); }],
+      ['', function (pkg) {
+        return el('button', { type: 'button', class: 'btn btn--outline btn--sm', onClick: function () { showPackageForm(pkg); } }, text('editShort'));
+      }],
+    ], packages));
   }
 
   // pkg = null: a new package.

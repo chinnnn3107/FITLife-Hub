@@ -25,10 +25,12 @@ test('a freed slot is emailed once to every member with a matching request; a fa
       failNext = false;
       throw new Error('SMTP down');
     }
+    assert.equal(mail.trainerName, 'James Parker', 'the email names the PT');
+    assert.equal(mail.branchName, 'FITLife Thu Duc', 'the email names the branch');
     sentTo.push(mail.to);
   });
 
-  freedSlots.queueFreedSlot({ date: '2026-12-01', timeSlotId: 12, branchId: 2 });
+  freedSlots.queueFreedSlot({ date: '2026-12-01', timeSlotId: 12, branchId: 2, trainerName: 'James Parker', branchName: 'FITLife Thu Duc' });
   assert.equal(await freedSlots.sendQueuedSlots(logger), 0, 'the first email failed: the slot stays queued');
   assert.equal(await freedSlots.sendQueuedSlots(logger), 2);
   assert.deepEqual(sentTo, ['a@test', 'b@test']);

@@ -32,6 +32,9 @@ export const ptBooking = {
   listRequests: (query) => api.get('/pt-booking-requests', { query, raw: true }),
   closeRequest: (id) => api.post(`/pt-booking-requests/${id}/close`),
 
+  /** One purchased package: { purchasedPackageId, member, package: { packageName }, hasTrainingPlan, ... }. */
+  purchasedPackage: (purchasedPackageId) => api.get(`/purchased-packages/${purchasedPackageId}`),
+
   /** Training plan and session notes of a PT package (UC 2.49, PT-10): { planUrl, sessionNotes }. */
   trainingPlan: (purchasedPackageId) => api.get(`/purchased-packages/${purchasedPackageId}/training-plan`),
   uploadTrainingPlan(purchasedPackageId, file) {

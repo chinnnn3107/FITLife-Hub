@@ -8,54 +8,65 @@
   <link rel="stylesheet" href="css/pages/login.css">
 </head>
 <body>
-  <main id="main" class="login">
-    <section class="login__panel" aria-labelledby="login-title">
-      <div class="login__top">
-        <a class="brand" href="index.html"><span class="brand__name">FIT<span>LIFE</span></span></a>
-        <span id="lang-switch"></span>
+  <!-- Login of the UI/UX Prototype: top bar, page head, one card with the art on the left and the form on the right -->
+  <header class="topbar topbar--public">
+    <a class="brand" href="index.html"><span class="brand__name">FIT<span>LIFE</span></span></a>
+    <nav class="pill-nav" data-i18n-attr="aria-label:login.navLabel">
+      <a class="pill-nav__link" aria-current="page" href="index.html" data-i18n="login.submit">Đăng nhập</a>
+      <a class="pill-nav__link" href="pages/public/home.html" data-i18n="login.branchesPackages">Chi nhánh &amp; gói tập ↗</a>
+    </nav>
+    <div class="topbar__end"><span id="lang-switch"></span></div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page__header">
+      <div class="page__heading">
+        <span class="u-label" data-i18n="login.eyebrow">FITLife / Đăng nhập</span>
+        <h1 class="page__title" data-i18n="login.headline">Bắt đầu từ tài khoản của bạn.</h1>
+        <p data-i18n="login.lead">Một cổng đăng nhập cho hội viên và nhân viên; hệ thống chuyển bạn tới đúng cổng theo vai trò.</p>
+      </div>
+    </header>
+
+    <div class="login-layout">
+      <div class="login-art">
+        <div>
+          <span class="login-art__eyebrow" data-i18n="login.artLabel">FITLife / Đồng hành cùng bạn</span>
+          <h2><span data-i18n="login.artLine1">Đúng lịch.</span><br><span data-i18n="login.artLine2">Đúng nhịp.</span><br><span data-i18n="login.artLine3">Mỗi ngày.</span></h2>
+          <p data-i18n="login.artText">Kết nối hội viên, PT và mọi hoạt động của phòng tập.</p>
+          <a class="btn btn--light" href="pages/public/home.html" data-i18n="login.branchesPackages">Xem chi nhánh &amp; gói tập ↗</a>
+        </div>
+        <p class="login-art__roles" data-i18n="login.roles">Hội viên · PT · Giảng viên · Lễ tân · Quản lý chi nhánh · Quản trị viên</p>
       </div>
 
-      <div class="login__heading">
-        <h1 id="login-title" class="u-display login__title" data-i18n="login.title">Chào mừng trở lại</h1>
-        <p class="u-muted" data-i18n="login.subtitle">Đăng nhập vào cổng hội viên hoặc nhân viên.</p>
-      </div>
+      <section class="login-form" aria-labelledby="login-title">
+        <h2 id="login-title" data-i18n="login.title">Chào mừng trở lại</h2>
+        <p class="login-form__sub" data-i18n="login.subtitle">Hội viên nhận tài khoản tại quầy khi đăng ký gói; tài khoản nhân viên do Admin tạo. Đăng nhập bằng email.</p>
 
-      <div id="login-notice"></div>
+        <div id="login-notice"></div>
 
-      <form id="login-form" class="form" method="post" action="/api/v1/auth/login" novalidate>
-        <div class="field">
-          <label class="field__label" for="email" data-i18n="login.email">Email</label>
-          <input class="field__input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
-          <p class="field__error"></p>
-        </div>
-        <div class="field">
-          <label class="field__label" for="password" data-i18n="login.password">Mật khẩu</label>
-          <input class="field__input" id="password" name="password" type="password" autocomplete="current-password" required>
-          <p class="field__error"></p>
-        </div>
-        <div class="u-row">
-          <a class="u-push" href="pages/account/forgot-password.html" data-i18n="login.forgot">Quên mật khẩu?</a>
-        </div>
-        <button class="btn btn--dark btn--lg btn--block" type="submit" data-i18n="login.submit" disabled>Đăng nhập</button>
-      </form>
+        <form id="login-form" class="form" method="post" action="/api/v1/auth/login" novalidate>
+          <div class="field">
+            <label class="field__label" for="email" data-i18n="login.email">Email</label>
+            <input class="field__input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+            <p class="field__error"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="password" data-i18n="login.password">Mật khẩu</label>
+            <input class="field__input" id="password" name="password" type="password" autocomplete="current-password" required>
+            <p class="field__error"></p>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit" data-i18n="login.submitArrow" disabled>Đăng nhập ↗</button>
+          <a class="login-form__forgot" href="pages/account/forgot-password.html" data-i18n="login.forgot">Quên mật khẩu?</a>
+        </form>
 
-      <p class="login__foot u-muted" data-i18n="login.foot">Tài khoản do nhân viên FITLife tạo. Nếu chưa có, vui lòng liên hệ quầy lễ tân.</p>
-      <p class="login__foot"><a href="pages/public/packages.html" data-i18n="login.viewPackages">Xem gói tập →</a></p>
-
-      <section id="dev-preview" class="login__dev" hidden aria-labelledby="dev-title">
-        <h2 id="dev-title" class="u-label" data-i18n="login.devTitle">Xem thử cho dev · chỉ trên localhost</h2>
-        <p class="u-muted" data-i18n="login.devText">Mở một cổng bằng tài khoản giả (không cần backend).</p>
-        <div id="dev-roles" class="login__dev-roles"></div>
-        <a href="pages/dev/components.html" data-i18n="login.gallery">Thư viện component →</a>
+        <section id="dev-preview" class="login-demo" hidden aria-labelledby="dev-title">
+          <p class="login-demo__warn" id="dev-title" data-i18n="login.devTitle">Xem thử cho dev · chỉ trên localhost</p>
+          <b data-i18n="login.devText">Mở một cổng bằng tài khoản giả (không cần backend).</b>
+          <div id="dev-roles" class="login-demo__roles"></div>
+          <a class="u-small" href="pages/dev/components.html" data-i18n="login.gallery">Thư viện component →</a>
+        </section>
       </section>
-    </section>
-
-    <aside class="login__art" aria-hidden="true">
-      <div class="login__art-card">
-        <span class="u-label" data-i18n="login.artLabel">12 chi nhánh · một thẻ hội viên</span>
-        <strong class="u-display"><span data-i18n="login.artLine1">Tập ở bất kỳ đâu.</span><br><span data-i18n="login.artLine2">Check-in trong vài giây.</span></strong>
-      </div>
-    </aside>
+    </div>
   </main>
 
   <script type="module" src="js/pages/login.js"></script>

@@ -9,10 +9,31 @@ const identity = require('./modules/identity/identity.routes');
 router.use('/auth', identity.auth);
 router.use('/accounts', identity.accounts); // lock / unlock (UC 2.5, UC 2.25)
 
+// S3-15: employees, transfer, termination, salary, PT commissions (UC 2.1, 2.25, 2.27, 2.28, 2.29, 2.37)
+const staff = require('./modules/staff/staff.routes');
+router.use('/employees', staff.employees);
+router.use('/salary-report', staff.salaryReport);
+router.use('/pt-commissions', staff.ptCommissions);
+
+// S3-15: work shifts and work schedules (UC 2.16, 2.24, 2.26)
+const workSchedule = require('./modules/workSchedule/workSchedule.routes');
+router.use('/work-shifts', workSchedule.shifts);
+router.use('/work-schedules', workSchedule.schedules);
+
+// S3-15: exercise library (UC 2.52, 2.53)
+router.use('/exercises', require('./modules/exercise/exercise.routes'));
+
 // S3-18 (SCRUM-75): these routers declare full paths (/branches, /check-ins, /member-tiers, ...)
 router.use(require('./modules/branch/branch.routes')); // /branches, /amenities
 router.use(require('./modules/membership/check-in.routes')); // /check-ins, /branches/{id}/occupancy
 router.use(require('./modules/sales/loyalty.routes')); // /member-tiers, /members/{id}/loyalty
+// S4-04 (SCRUM-88): POST / PATCH / DELETE /time-slots (Admin). GET /time-slots stays in the booking router below.
+router.use('/time-slots', require('./modules/timeSlot/timeSlot.routes'));
+// S4-04 (SCRUM-88): GET | PATCH /members/{id} (member profile, UC 2.5). Mounted before the other /members routers; it only
+// answers one path segment, so /members/{id}/purchased-packages and the desk search GET /members are not affected.
+router.use('/members', require('./modules/member/member.routes'));
+// S4-04 (SCRUM-88): /members/{id}/body-measurements (UC 2.50, 2.51).
+router.use('/members', require('./modules/bodyMeasurement/bodyMeasurement.routes'));
 
 // S3-16: packages, purchased packages, PT booking
 const membership = require('./modules/membership/membership.routes');

@@ -278,7 +278,13 @@ async function cancel(appointmentId, user) {
     return bookingRepository.findAppointment(tx, appointmentId, false);
   });
   // Queued only after the commit: a rolled-back cancellation frees nothing.
-  freedSlots.queueFreedSlot({ date: result.date, timeSlotId: result.timeSlot.timeSlotId, branchId: result.branch.branchId });
+  freedSlots.queueFreedSlot({
+    date: result.date,
+    timeSlotId: result.timeSlot.timeSlotId,
+    branchId: result.branch.branchId,
+    trainerName: result.trainer.fullName,
+    branchName: result.branch.branchName,
+  });
   return hideCommissionFor(result, user);
 }
 

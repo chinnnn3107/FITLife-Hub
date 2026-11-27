@@ -20,7 +20,7 @@ h3{font-size:var(--text-md);font-weight:var(--weight-bold)}
 .btn-lg{height:var(--control-height-lg);font-size:var(--text-md);padding:0 var(--space-8)}
 .btn-primary{background:var(--color-primary);color:var(--color-on-primary)}
 .btn-dark{background:var(--color-text);color:var(--color-text-inverse)}
-.btn-outline{background:var(--color-surface);border-color:var(--color-line);color:var(--color-text)}
+.btn-outline{background:var(--color-surface);border-color:var(--color-control-border);color:var(--color-text)}
 .btn-ghost{background:transparent;color:var(--color-primary)}
 .btn-danger-soft{background:var(--color-danger-soft);border-color:var(--color-danger-border);color:var(--color-danger)}
 .btn[disabled]{background:var(--color-surface-muted);color:var(--color-text-subtle);border-color:var(--color-border)}
@@ -29,7 +29,7 @@ h3{font-size:var(--text-md);font-weight:var(--weight-bold)}
 .b-info{background:var(--color-primary-soft);color:var(--color-primary);border-color:var(--color-primary-tint)}
 .b-warn{background:var(--color-warning-soft);color:var(--color-warning);border-color:var(--color-warning-border)}
 .b-err{background:var(--color-danger-soft);color:var(--color-danger);border-color:var(--color-danger-border)}
-.input{height:var(--control-height);border:1px solid var(--color-border-strong);border-radius:var(--radius-pill);background:var(--color-surface);padding:0 var(--space-5);display:flex;align-items:center;gap:10px;color:var(--color-text-secondary);font-size:var(--text-sm)}
+.input{height:var(--control-height);border:1px solid var(--color-control-border);border-radius:var(--radius-pill);background:var(--color-surface);padding:0 var(--space-5);display:flex;align-items:center;gap:10px;color:var(--color-text-secondary);font-size:var(--text-sm)}
 .label{font-size:var(--text-sm);font-weight:var(--weight-semibold);margin-bottom:6px;display:block}
 .alert{border-radius:var(--radius-md);padding:var(--space-4) var(--space-5);border:1px solid;display:flex;gap:12px;font-size:var(--text-sm)}
 .alert b{display:block;font-size:var(--text-md)}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="people.schedule.pageTitle">Ca làm &amp; lịch làm việc · FITLife Quản lý</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/schedule.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <!-- UI/UX Prototype, management tab "Ca làm & lịch làm việc" (scheduleAdmin). Branch Manager and Admin. -->
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title u-display" data-i18n="people.schedule.title">Ca làm &amp; lịch làm việc</h1>
+          <p class="u-muted" data-i18n="people.staff.intro"></p>
+        </div>
+      </header>
+
+      <!-- Card 1 (Admin): work shifts (UC 2.24) -->
+      <section class="card u-stack" id="shifts-card" aria-labelledby="shifts-title" hidden>
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="shifts-title" data-i18n="people.schedule.shiftsTitle">Ca làm việc</h2>
+            <p class="u-muted u-small" data-i18n="people.schedule.shiftsSub"></p>
+          </div>
+          <div class="u-row">
+            <span class="badge badge--neutral">UC 2.24</span>
+            <button class="btn btn--primary btn--sm" type="button" id="new-shift" data-i18n="people.schedule.newShift">+ Tạo ca làm</button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="shifts"></table>
+        </div>
+      </section>
+
+      <!-- Card "Khung giờ cố định 1 giờ" (UC 2.24, Admin) belongs to S4-04: add it here. -->
+
+      <!-- Card 2: employee work schedules (UC 2.26) -->
+      <section class="card u-stack" aria-labelledby="schedules-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="schedules-title" data-i18n="people.schedule.schedulesTitle">Lịch làm việc nhân viên</h2>
+            <p class="u-muted u-small" data-i18n="people.schedule.schedulesSub"></p>
+          </div>
+          <div class="u-row">
+            <span class="badge badge--neutral">UC 2.26</span>
+            <button class="btn btn--primary btn--sm" type="button" id="new-schedule" data-i18n="people.schedule.newSchedule">+ Phân lịch làm</button>
+          </div>
+        </header>
+
+        <div class="sch-bar">
+          <div class="sch-toggle" role="group">
+            <button class="btn btn--sm" type="button" id="view-day" data-i18n="people.schedule.byDay">Theo ngày</button>
+            <button class="btn btn--sm" type="button" id="view-week" data-i18n="people.schedule.byWeek">Theo tuần</button>
+          </div>
+          <div class="field" id="branch-field" hidden>
+            <label class="field__label" for="branch-select" data-i18n="people.schedule.branch">Chi nhánh</label>
+            <select class="field__select" id="branch-select"></select>
+          </div>
+          <div class="sch-nav">
+            <button class="btn btn--outline btn--sm" type="button" id="prev" aria-label="‹">‹</button>
+            <b id="period-label"></b>
+            <button class="btn btn--outline btn--sm" type="button" id="next" aria-label="›">›</button>
+            <button class="btn btn--outline btn--sm" type="button" id="today" data-i18n="people.schedule.today">Hôm nay</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table" id="schedules"></table>
+        </div>
+        <p class="u-muted u-small" data-i18n="people.schedule.cancelledKept">Lịch đã hủy vẫn được lưu.</p>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/schedule.js"></script>
+</body>
+</html>

@@ -15,7 +15,7 @@
    ========================================================================== */
 
 .modal {
-  width: min(100% - 2rem, 32rem);
+  width: min(100% - 2rem, 35rem);
   max-height: calc(100vh - 4rem);
   padding: 0;
   border: 0;
@@ -47,12 +47,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-6) var(--space-3);
+  padding: var(--space-8) var(--space-8) 0;
 }
 
 .modal__title {
-  font-size: var(--text-xl);
-  letter-spacing: var(--tracking-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
 }
 
 .modal__close {
@@ -60,10 +60,15 @@
 }
 
 .modal__body {
-  padding: var(--space-2) var(--space-6) var(--space-5);
+  padding: var(--space-4) var(--space-8) 0;
   overflow-y: auto;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+}
+
+/* A "\n" in a dialog text starts a new line. */
+.modal__body p {
+  white-space: pre-line;
 }
 
 .modal__footer {
@@ -71,8 +76,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-6) var(--space-6);
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-8) var(--space-8);
 }
 
 @keyframes modal-in {

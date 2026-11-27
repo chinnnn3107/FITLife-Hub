@@ -2,7 +2,7 @@
 import { mountShell } from '../../layout/shell.js';
 import { api } from '../../api/apiClient.js';
 import { el, replaceChildren } from '../../utils/dom.js';
-import { t } from '../../i18n/index.js';
+import { t, hasKey } from '../../i18n/index.js';
 import { formatCurrency } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
 
@@ -38,7 +38,18 @@ export function start(active, roles) {
   const shell = mountShell({ portal: portal, active: active });
   const root = document.getElementById('retail');
   document.title = text(active) + ' · FITLife';
-  root.append(el('header', { class: 'page__header' }, el('h1', { class: 'page__title u-display' }, text(active))));
+  // Page head of the UI/UX Prototype: eyebrow "<area> / <branch>", title, one-line description.
+  const branchName = shell && shell.user ? shell.user.branchName : null;
+  const eyebrow = hasKey('retail.eyebrow.' + portal)
+    ? text('eyebrow.' + portal) + ' / ' + (branchName || text('allBranches'))
+    : null;
+  const actions = el('div', { class: 'page__actions', id: 'retail-actions' });
+  root.append(el('header', { class: 'page__header' },
+    el('div', { class: 'page__heading' },
+      eyebrow ? el('span', { class: 'u-label' }, eyebrow) : null,
+      el('h1', { class: 'page__title' }, hasKey('retail.title.' + active) ? text('title.' + active) : text(active)),
+      hasKey('retail.sub.' + active) ? el('p', {}, text('sub.' + active)) : null),
+    actions));
 
   if (portal !== 'public') {
     const isMockSession = Boolean(shell && shell.session.mock);
@@ -60,7 +71,8 @@ export function button(key, onClick, primary) {
 
 // An <input>. attrs are more attributes, for example { min: 1 }.
 export function input(name, type, attrs) {
-  return el('input', { class: 'input', name: name, type: type || 'text', ...attrs });
+  const isBox = type === 'checkbox' || type === 'radio';
+  return el('input', { class: isBox ? null : 'field__input', name: name, type: type || 'text', ...attrs });
 }
 
 // A <select>. options: [[value, label], ...]
@@ -68,12 +80,12 @@ export function select(name, options, attrs) {
   const optionElements = options.map(function (option) {
     return el('option', { value: option[0] }, option[1]);
   });
-  return el('select', { class: 'input', name: name, ...attrs }, optionElements);
+  return el('select', { class: 'field__select', name: name, ...attrs }, optionElements);
 }
 
 // A label with a control inside.
 export function field(key, control) {
-  return el('label', { class: 'retail-field' }, el('span', {}, text(key)), control);
+  return el('label', { class: 'field retail-field' }, el('span', { class: 'field__label' }, text(key)), control);
 }
 
 // A card with a title and some content.

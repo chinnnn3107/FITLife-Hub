@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="staff.occupancy.pageTitle">Mật độ &amp; lịch sử check-in · FITLife Staff</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/member-home.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <!-- "Mật độ & lịch sử check-in" of the UI/UX Prototype (Receptionist, UC 2.22) -->
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title" data-i18n="staff.occupancy.title">Mật độ &amp; lịch sử check-in</h1>
+          <p data-i18n="staff.occupancy.subtitle">Số người đang trong phòng và nhật ký ra vào của chi nhánh.</p>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="occ-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="occ-title" data-i18n="member.home.occupancy">Mật độ hiện tại</h2>
+            <p class="u-muted" data-i18n="member.home.occupancySub">Tỷ lệ lấp đầy theo lượt vào và ra</p>
+          </div>
+        </header>
+        <div id="occupancy"></div>
+      </section>
+
+      <section class="card" aria-labelledby="log-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="log-title" data-i18n="staff.occupancy.log">Lịch sử ra vào</h2>
+            <p class="u-muted" id="log-sub"></p>
+          </div>
+          <div class="card__filters">
+            <input class="field__input" id="date" type="date" data-i18n-attr="aria-label:staff.occupancy.date">
+            <select class="field__select" id="status" data-i18n-attr="aria-label:staff.occupancy.status">
+              <option value="" data-i18n="staff.occupancy.allStatus">Tất cả trạng thái</option>
+              <option value="IN_GYM" data-i18n="status.IN_GYM">Đang tập</option>
+              <option value="CHECKED_OUT" data-i18n="status.CHECKED_OUT">Đã ra</option>
+            </select>
+          </div>
+        </header>
+        <div class="table-wrap"><table class="table" id="log"></table></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/staff/occupancy.js"></script>
+</body>
+</html>

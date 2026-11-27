@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="memberData.progress.pageTitle">Tiến độ cơ thể · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/group-classes.css">
+  <link rel="stylesheet" href="../../css/pages/member-data.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="memberData.progress.eyebrow">Hội viên · Tiến độ</span>
+          <h1 class="page__title" data-i18n="memberData.progress.title">Chỉ số cơ thể của tôi</h1>
+          <p data-i18n="memberData.progress.subtitle"></p>
+        </div>
+      </header>
+
+      <section aria-labelledby="latest-title" class="u-stack" aria-live="polite">
+        <p class="u-muted u-small" id="latest-title"></p>
+        <div class="page__metrics" id="stats"></div>
+      </section>
+
+      <section class="card" aria-labelledby="trend-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="trend-title" data-i18n="memberData.progress.trendTitle">Xu hướng cân nặng</h2>
+            <p class="u-muted" data-i18n="memberData.progress.trendSub">Các lần đo gần nhất</p>
+          </div>
+        </header>
+        <div class="dist" id="trend"></div>
+      </section>
+
+      <section class="card" aria-labelledby="history-title">
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="history-title" data-i18n="memberData.progress.historyCard">Lịch sử số đo</h2>
+            <p class="u-muted u-small" data-i18n="memberData.progress.historySub"></p>
+          </div>
+        </header>
+        <form class="mdata-bar" id="period">
+          <div class="field">
+            <label class="field__label" for="from" data-i18n="memberData.progress.filter.from">Từ ngày</label>
+            <input class="field__input" id="from" name="from" type="date">
+          </div>
+          <div class="field">
+            <label class="field__label" for="to" data-i18n="memberData.progress.filter.to">Đến ngày</label>
+            <input class="field__input" id="to" name="to" type="date">
+          </div>
+          <button class="btn btn--primary btn--sm" type="submit" data-i18n="memberData.progress.filter.apply">Lọc</button>
+          <button class="btn btn--outline btn--sm" type="button" id="reset" data-i18n="memberData.progress.filter.reset">Xóa lọc</button>
+        </form>
+        <div class="table-wrap">
+          <table class="table" id="history"></table>
+        </div>
+        <p class="u-muted u-small" data-i18n="memberData.progress.bmiNote"></p>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/member/progress.js"></script>
+</body>
+</html>

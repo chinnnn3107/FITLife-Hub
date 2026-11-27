@@ -18,5 +18,7 @@
 @import url("./components/card.css");
 @import url("./components/feedback.css");
 @import url("./components/chat.css");
+@import url("./components/tiles.css");
+@import url("./components/scope.css");
 
 @import url("./layout.css");

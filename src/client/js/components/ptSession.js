@@ -5,6 +5,7 @@
  *   sessionItem(appointment, { title, lines: [...], actions: [...] })   one row of the timeline
  *   choiceDialog({ title, text, label, options: [{ value, label }], confirmText })  -> value | null
  *   completeDialog({ title, text, plan, needsPlan, confirmText, onOpenPlan })        -> { note, file } | null
+ *   planDialog({ title, text, current })                                            -> file | null
  */
 import { el } from '../utils/dom.js';
 import { formatDate, formatDateTime } from '../utils/format.js';
@@ -155,5 +156,56 @@ export function completeDialog({ title, text, plan, needsPlan, confirmText, onOp
     document.body.append(dialog);
     dialog.showModal();
     note.focus();
+  });
+}
+
+/**
+ * Upload or replace the training plan of a PT package (UC 2.49, PLN-01, PLN-04): one PDF file.
+ * text: "member · package", current: "Giáo án hiện tại: ...". Resolves the chosen file, or null when cancelled.
+ */
+export function planDialog({ title, text, current }) {
+  return new Promise((done) => {
+    const id = `plan-${Date.now()}`;
+    const file = el('input', { class: 'field__input', id: `${id}-file`, type: 'file', accept: 'application/pdf', required: true });
+    const dialog = el(
+      'dialog',
+      { class: 'modal', 'aria-labelledby': `${id}-title` },
+      el(
+        'form',
+        { method: 'dialog', class: 'modal__panel' },
+        el(
+          'header',
+          { class: 'modal__header' },
+          el('h2', { class: 'modal__title', id: `${id}-title` }, title),
+          el('button', { class: 'btn btn--ghost btn--icon modal__close', value: 'cancel', formnovalidate: true, 'aria-label': t('common.close') }, icon('close')),
+        ),
+        el(
+          'div',
+          { class: 'modal__body u-stack' },
+          el('p', {}, el('b', {}, text)),
+          el('p', { class: 'u-muted u-small' }, current),
+          el('div', { class: 'field' }, el('label', { class: 'field__label', for: `${id}-file` }, t('staff.sessions.planFile')), file),
+          el('p', { class: 'alert alert--info' }, t('staff.sessions.planVersionNote')),
+        ),
+        el(
+          'footer',
+          { class: 'modal__footer' },
+          el('button', { class: 'btn btn--outline', value: 'cancel', formnovalidate: true }, t('common.cancel')),
+          el('button', { class: 'btn btn--primary', value: 'confirm' }, t('staff.sessions.planUpload')),
+        ),
+      ),
+    );
+    dialog.addEventListener('close', () => {
+      let chosen = null;
+      if (dialog.returnValue === 'confirm') {
+        chosen = file.files[0] || null;
+      }
+      dialog.remove();
+      done(chosen);
+    });
+    dialog.addEventListener('click', (e) => e.target === dialog && dialog.close('cancel'));
+    document.body.append(dialog);
+    dialog.showModal();
+    file.focus();
   });
 }

@@ -12,12 +12,13 @@
   --color-surface-muted: #F1F5F6; /* stat tiles, table header, read-only fields */
   --color-border: #E3E9EB;        /* card borders, dividers */
   --color-border-strong: #D9E1E4; /* input borders */
-  --color-line: #C9D3D7;          /* chart axes, outline buttons */
+  --color-line: #C9D3D7;          /* chart axes, decorative dividers */
+  --color-control-border: #7E8B92; /* inputs, outline buttons, toggles: 3.5:1 on white (WCAG 1.4.11) */
 
   --color-text: #0E1B22;          /* primary text, dark buttons */
   --color-text-secondary: #3B4A52;
-  --color-text-muted: #66757D;    /* labels, captions (4.6:1 on bg) */
-  --color-text-subtle: #7A8890;   /* disabled, footnotes */
+  --color-text-muted: #5A6870;    /* labels, captions: 5.3:1 on bg, 5.2:1 on surface-muted (was #66757D, 4.3:1) */
+  --color-text-subtle: #5F6D75;   /* placeholder, disabled, footnotes: 5.3:1 on white (was #7A8890, 3.6:1) */
   --color-text-inverse: #F3F6F7;
   --color-dark-hover: #22343D;    /* hover of dark buttons */
   --color-row-hover: #FAFCFC;     /* table row hover */
@@ -31,7 +32,8 @@
   --color-primary-soft: #E6F6FA;
   --color-primary-tint: #CDEFF5;
   --color-on-primary: #FFFFFF;
-  --gradient-primary: linear-gradient(135deg, #22C3D6 0%, #0E7490 60%, #0E6A85 100%);
+  /* Darkest-to-darker teal so white text keeps 5.4:1 or more everywhere (the old #22C3D6 start gave 2.1:1). */
+  --gradient-primary: linear-gradient(135deg, #0E7490 0%, #0E6A85 55%, #0B4F63 100%);
   --color-on-gradient: #FFFFFF;          /* text on --gradient-primary */
   --color-on-gradient-muted: #E0F7FA;    /* labels on --gradient-primary */
   --color-on-gradient-ring: rgba(255, 255, 255, 0.10);

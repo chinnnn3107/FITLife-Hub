@@ -3,69 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="management.dashboard.pageTitle">Bảng điều khiển · FITLife Quản lý</title>
+  <title data-i18n="management.dashboard.pageTitle">Doanh thu &amp; tài chính · FITLife Quản lý</title>
   <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/management-dashboard.css">
 </head>
 <body>
   <main id="main" class="shell__main">
+    <!-- "Doanh thu & tài chính" of the UI/UX Prototype (Branch Manager and Admin, UC 2.33, 2.34) -->
     <div class="page">
       <header class="page__header">
         <div class="page__heading">
-          <span class="u-label" data-i18n="management.dashboard.section">Tổng quan</span>
-          <h1 class="page__title u-display" data-i18n="management.dashboard.title">Bảng điều khiển</h1>
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title" data-i18n="management.dashboard.title">Doanh thu &amp; tài chính</h1>
+          <p data-i18n="management.dashboard.subtitle"></p>
         </div>
-        <form class="page__actions" id="filters">
-          <div class="field">
-            <label class="field__label" for="f-branch" data-i18n="management.dashboard.branch">Chi nhánh</label>
-            <select class="field__select" id="f-branch" name="branch">
-              <option value="" data-i18n="management.dashboard.allBranches">Tất cả chi nhánh</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field__label" for="f-range" data-i18n="management.dashboard.dateRange">Khoảng thời gian</label>
-            <select class="field__select" id="f-range" name="range">
-              <option value="30d" data-i18n="management.dashboard.last30">30 ngày qua</option>
-              <option value="7d" data-i18n="management.dashboard.last7">7 ngày qua</option>
-              <option value="month" data-i18n="management.dashboard.thisMonth">Tháng này</option>
-            </select>
-          </div>
-        </form>
+        <div class="page__actions">
+          <span class="badge badge--info" id="scope-badge"></span>
+        </div>
       </header>
 
-      <section class="u-grid" data-i18n-attr="aria-label:management.dashboard.kpis" id="kpis">
-        <div class="stat stat--highlight">
-          <span class="stat__label" data-i18n="management.dashboard.revenue">Doanh thu đã thu</span>
-          <strong class="stat__value" data-kpi="revenue">—</strong>
-          <span class="stat__meta" data-kpi-meta="revenue"></span>
-        </div>
-        <div class="stat">
-          <span class="stat__label" data-i18n="management.dashboard.members">Hội viên đang hoạt động</span>
-          <strong class="stat__value" data-kpi="members">—</strong>
-          <span class="stat__meta" data-kpi-meta="members"></span>
-        </div>
-        <div class="stat">
-          <span class="stat__label" data-i18n="management.dashboard.bookings">Lượt đặt PT</span>
-          <strong class="stat__value" data-kpi="bookings">—</strong>
-          <span class="stat__meta" data-kpi-meta="bookings"></span>
-        </div>
-        <div class="stat">
-          <span class="stat__label" data-i18n="management.dashboard.checkins">Lượt check-in</span>
-          <strong class="stat__value" data-kpi="checkins">—</strong>
-          <span class="stat__meta" data-kpi-meta="checkins"></span>
-        </div>
+      <form class="scope-bar" id="scope"></form>
+
+      <div class="busy-banner" id="busy" hidden>
+        <span class="busy-banner__dot" aria-hidden="true"></span>
+        <div class="busy-banner__text"><b id="busy-title"></b><span id="busy-text"></span></div>
+      </div>
+
+      <section class="page__metrics" id="kpis" data-i18n-attr="aria-label:management.dashboard.kpis"></section>
+
+      <section class="card" aria-labelledby="trend-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="trend-title" data-i18n="management.dashboard.trend">Xu hướng doanh thu</h2>
+            <p class="u-muted" data-i18n="management.dashboard.trendSub">Tổng hợp từ hóa đơn trong kỳ đang chọn</p>
+          </div>
+        </header>
+        <div class="chart" id="chart" role="img" data-i18n-attr="aria-label:management.dashboard.trend"></div>
       </section>
 
-      <section class="card" aria-labelledby="inv-title">
+      <section class="card" aria-labelledby="best-title">
         <header class="card__header">
-          <h2 class="card__title" id="inv-title" data-i18n="management.dashboard.latestInvoices">Hóa đơn mới nhất</h2>
-          <a href="invoices.html" data-i18n="common.viewAll">Xem tất cả →</a>
+          <div>
+            <h2 class="card__title" id="best-title" data-i18n="management.dashboard.bestSellers">Gói &amp; sản phẩm bán chạy</h2>
+            <p class="u-muted" data-i18n="management.dashboard.bestSellersSub">Xếp theo doanh thu của các hóa đơn trong kỳ đã chọn.</p>
+          </div>
         </header>
         <div class="table-wrap">
-          <table class="table" id="invoice-table"></table>
+          <table class="table" id="best-table"></table>
         </div>
       </section>
-
-      <p class="u-muted u-small" data-i18n="management.dashboard.note"></p>
     </div>
   </main>
 

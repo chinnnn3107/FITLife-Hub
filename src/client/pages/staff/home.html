@@ -8,42 +8,19 @@
 </head>
 <body>
   <main id="main" class="shell__main">
+    <!-- Role overview of the UI/UX Prototype: Receptionist desk, PT or Instructor. Filled by home.js. -->
     <div class="page">
       <header class="page__header">
         <div class="page__heading">
-          <span class="u-label" id="today-label"></span>
-          <h1 class="page__title u-display" id="greeting"></h1>
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title" id="title"></h1>
+          <p id="subtitle"></p>
         </div>
-        <div class="page__actions" id="quick-actions"></div>
+        <div class="page__actions" id="actions"></div>
       </header>
 
-      <div class="page__split">
-        <section class="card" aria-labelledby="sched-title">
-          <header class="card__header">
-            <h2 class="card__title" id="sched-title" data-i18n="staff.home.schedTitle">Lịch làm việc &amp; buổi tập hôm nay</h2>
-            <a href="schedule.html" data-i18n="staff.home.fullSchedule">Xem lịch đầy đủ →</a>
-          </header>
-          <div class="table-wrap">
-            <table class="table" id="schedule-table"></table>
-          </div>
-        </section>
-
-        <aside class="u-stack" data-i18n-attr="aria-label:staff.home.branchToday">
-          <div class="stat stat--highlight">
-            <span class="stat__label" data-i18n="staff.home.insideNow">Đang trong phòng tập</span>
-            <strong class="stat__value" id="kpi-inside">—</strong>
-            <span class="stat__meta" id="kpi-branch"></span>
-          </div>
-          <div class="stat">
-            <span class="stat__label" data-i18n="staff.home.checkinsToday">Lượt check-in hôm nay</span>
-            <strong class="stat__value" id="kpi-checkins">—</strong>
-          </div>
-          <div class="alert alert--info">
-            <strong class="alert__title" data-i18n="staff.home.templateTitle">Layout mẫu</strong>
-            <p class="alert__text" data-i18n="staff.home.templateText"></p>
-          </div>
-        </aside>
-      </div>
+      <section class="page__metrics" id="metrics"></section>
+      <div id="content" class="page__content"></div>
     </div>
   </main>
 

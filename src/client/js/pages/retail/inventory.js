@@ -1,15 +1,27 @@
 // Branch stock (UC 2.30). Everybody sees the stock; the Branch Manager and the Admin restock or correct it.
 import { start, api, el, replaceChildren, text, input, select, field, section, button, table, branchSelector, all, showError, action, variantName } from './ui.js';
+import { badge } from '../../components/badge.js';
 
-const page = start('inventory', ['ADMIN', 'BRANCH_MANAGER', 'RECEPTIONIST']);
-if (page) {
-  setUpInventoryPage(page);
+// On its own page the module mounts the shell itself; the merged screen
+// "Gói, sản phẩm & kho" (pages/management/catalog.html, <body data-retail-hub>) calls setUpInventoryPage() with its own section.
+if (!document.body.hasAttribute('data-retail-hub')) {
+  const page = start('inventory', ['ADMIN', 'BRANCH_MANAGER', 'RECEPTIONIST']);
+  if (page) {
+    setUpInventoryPage(page);
+  }
 }
 
-function setUpInventoryPage(page) {
+export function setUpInventoryPage(page) {
   const canChangeStock = page.user.role === 'BRANCH_MANAGER' || page.user.role === 'ADMIN';
   const toolbar = el('div', { class: 'retail-toolbar' });
   const list = el('div', {});
+  const listCard = el(
+    'section',
+    { class: 'card' },
+    el('header', { class: 'card__header' }, el('div', {}, el('h2', { class: 'card__title' }, text('stockTable')), el('p', { class: 'u-muted' }, text('stockTableSub')))),
+    toolbar,
+    list,
+  );
   const editor = el('div', {});
   const search = input('q');
   const onlyLow = input('belowMinimum', 'checkbox');
@@ -18,17 +30,18 @@ function setUpInventoryPage(page) {
   });
   let branchSelect;
 
-  page.root.append(toolbar, list, editor);
+  page.root.append(listCard, editor);
 
   async function loadStock() {
     const rows = await all('/branches/' + branchSelect.value + '/inventory', { q: search.value, belowMinimum: onlyLow.checked });
 
     const columns = [
-      ['name', function (row) { return variantName(row.productName, row); }],
-      ['quantity', function (row) { return row.quantityOnHand; }],
-      ['minimum', function (row) { return row.minimumQuantity; }],
-      ['lowStock', function (row) {
-        return el('span', { class: row.isBelowMinimum ? 'retail-low' : '' }, row.isBelowMinimum ? '●' : '');
+      ['variant', function (row) { return el('b', {}, variantName(row.productName, row)); }],
+      ['quantity', function (row) { return String(row.quantityOnHand); }],
+      ['minimum', function (row) { return String(row.minimumQuantity); }],
+      ['state', function (row) {
+        if (row.quantityOnHand <= 0) return badge(text('outOfStock'), 'danger');
+        return row.isBelowMinimum ? badge(text('lowStockShort'), 'warning') : badge(text('stock'), 'success');
       }],
     ];
     if (canChangeStock) {

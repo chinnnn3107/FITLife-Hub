@@ -31,7 +31,9 @@ import { navFor } from './navConfig.js';
 import { el, initials } from '../utils/dom.js';
 import { icon } from '../components/icons.js';
 import { mountChatWidget } from '../components/chatWidget.js';
-import { t, applyTranslations, setLang, otherLang, LANGUAGES } from '../i18n/index.js';
+import { publicFooter } from './publicFooter.js';
+import { watchStatValues } from '../utils/fitStatValues.js';
+import { t, applyTranslations, setLang, getLang, otherLang, LANGUAGES } from '../i18n/index.js';
 
 function resolveSession(portal) {
   let session = getSession();
@@ -66,10 +68,10 @@ function navLink(item, active, className, { showIcon = true } = {}) {
   );
 }
 
-function brand(portalLabel) {
+function brand(portalLabel, href = 'index.html') {
   return el(
     'a',
-    { class: 'brand', href: appUrl('index.html'), 'aria-label': t('common.home') },
+    { class: 'brand', href: appUrl(href), 'aria-label': t('common.home') },
     el('span', { class: 'brand__name' }, 'FIT', el('span', {}, 'LIFE')),
     portalLabel ? el('span', { class: 'u-label' }, portalLabel) : null,
   );
@@ -103,46 +105,50 @@ export function languageItem(className = 'btn btn--ghost btn--sm') {
   );
 }
 
-function userMenu(user, session) {
+/** VI / EN segmented toggle of the UI/UX Prototype (.langtog). */
+export function languageToggle(extraClass = '') {
+  const current = getLang();
   return el(
-    'details',
-    { class: 'user-menu' },
-    el(
-      'summary',
-      { 'aria-label': t('userMenu.accountOf', { name: user.fullName }) },
-      el('span', { class: 'user-menu__avatar', 'aria-hidden': 'true' }, initials(user.fullName)),
-      el('span', { class: 'user-menu__role' }, roleLabel(user.role)),
-      el('span', { class: 'user-menu__chevron' }, icon('chevronDown')),
-    ),
-    el(
-      'div',
-      { class: 'user-menu__panel' },
+    'div',
+    { class: `langtog ${extraClass}`.trim(), role: 'group', 'aria-label': t('common.switchLanguage') },
+    Object.keys(LANGUAGES).map((code) =>
       el(
-        'div',
-        { class: 'user-menu__header' },
-        el('strong', {}, user.fullName),
-        el('span', { class: 'u-muted' }, `${roleLabel(user.role)} · ${user.branchName || '—'}`),
+        'button',
+        {
+          type: 'button',
+          class: code === current ? 'is-active' : null,
+          lang: code,
+          'aria-pressed': String(code === current),
+          'aria-label': LANGUAGES[code].label,
+          onClick: () => setLang(code),
+        },
+        code.toUpperCase(),
       ),
-      el('a', { class: 'user-menu__item', href: appUrl('pages/account/profile.html') }, icon('user'), t('userMenu.profile')),
-      el('a', { class: 'user-menu__item', href: appUrl('pages/account/change-password.html') }, icon('key'), t('userMenu.changePassword')),
-      languageItem('user-menu__item'),
-      DEV_MODE
-        ? el('a', { class: 'user-menu__item', href: appUrl('index.html#dev-preview') }, icon('settings'), t('userMenu.switchRole'))
-        : null,
-      el('button', { class: 'user-menu__item', type: 'button', onClick: logout }, icon('logout'), session.mock ? t('userMenu.endPreview') : t('userMenu.logout')),
     ),
   );
 }
 
-function closeMenusOnOutsideClick() {
-  document.addEventListener('click', (event) => {
-    document.querySelectorAll('.user-menu[open]').forEach((menu) => {
-      if (!menu.contains(event.target)) menu.removeAttribute('open');
-    });
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') document.querySelectorAll('.user-menu[open]').forEach((m) => m.removeAttribute('open'));
-  });
+/** Avatar + name + role, followed by the round log-out button (prototype .profile + .iconbtn). */
+function profileBlock(user, session, subline, href) {
+  return [
+    el(
+      href ? 'a' : 'div',
+      { class: 'profile', href: href ? appUrl(href) : null },
+      el('span', { class: 'profile__avatar', 'aria-hidden': 'true' }, initials(user.fullName)),
+      el('div', { class: 'profile__text' }, el('b', {}, user.fullName), el('small', {}, subline)),
+    ),
+    el(
+      'button',
+      {
+        class: 'iconbtn',
+        type: 'button',
+        title: session.mock ? t('userMenu.endPreview') : t('userMenu.logout'),
+        'aria-label': session.mock ? t('userMenu.endPreview') : t('userMenu.logout'),
+        onClick: logout,
+      },
+      icon('logout'),
+    ),
+  ];
 }
 
 function previewBanner(session) {
@@ -155,23 +161,30 @@ function previewBanner(session) {
 
 /** Management + Staff: sidebar on desktop, drawer behind a menu button below 64rem. */
 function buildSidebar(portal, items, active, user, session) {
-  const sidebar = el('nav', { class: 'sidebar', id: 'app-sidebar', 'aria-label': t('nav.menuOf', { portal: portalLabel(portal) }) });
-  sidebar.append(el('div', { class: 'sidebar__brand' }, brand(portalLabel(portal))));
-  if (portal === 'staff') {
+  const sidebar = el('aside', { class: 'sidebar', id: 'app-sidebar' });
+  sidebar.append(
+    el('div', { class: 'sidebar__brand' }, brand()),
+    el('div', { class: 'sidebar__label u-label' }, t(`sideLabels.${portal}`)),
+    languageToggle('sidebar__lang'),
+  );
+  if (user.branchName) {
     sidebar.append(
-      el('div', { class: 'sidebar__context' }, el('span', { class: 'u-label' }, t('common.branch')), el('strong', {}, user.branchName || '—')),
+      el('div', { class: 'sidebar__context' }, el('small', { class: 'u-label' }, t('common.branch')), el('b', {}, user.branchName)),
     );
   }
 
-  let currentGroup = null;
+  // Prototype: grouped menus (management) are text only, the flat staff menu has icons.
+  const nav = el('nav', { class: 'sidebar__nav', 'aria-label': t('nav.menuOf', { portal: portalLabel(portal) }) });
+  let group = null;
   items.forEach((item) => {
-    if (item.group && item.group !== currentGroup) {
-      currentGroup = item.group;
-      sidebar.append(el('span', { class: 'sidebar__group u-label' }, item.groupLabel));
+    if (item.group && group?.dataset.group !== item.group) {
+      group = el('div', { class: 'sidebar__group', 'data-group': item.group }, el('div', { class: 'sidebar__group-label' }, item.groupLabel));
+      nav.append(group);
     }
-    sidebar.append(navLink(item, active, 'sidebar__link'));
+    const link = navLink(item, active, 'sidebar__link', { showIcon: !item.group });
+    (item.group ? group : nav).append(link);
   });
-  sidebar.append(el('div', { class: 'sidebar__footer' }, userMenu(user, session)));
+  sidebar.append(nav, el('div', { class: 'sidebar__footer' }, ...profileBlock(user, session, roleLabel(user.role))));
 
   const menuBtn = el(
     'button',
@@ -191,18 +204,17 @@ function buildSidebar(portal, items, active, user, session) {
 }
 
 function buildMember(items, active, user, session) {
-  const topNav = el('nav', { class: 'pill-nav', 'aria-label': t('nav.menuOf', { portal: portalLabel('member') }) }, items.map((i) => navLink(i, active, 'pill-nav__link')));
+  const topNav = el(
+    'nav',
+    { class: 'pill-nav', 'aria-label': t('nav.menuOf', { portal: portalLabel('member') }) },
+    items.filter((i) => i.topbar !== false).map((i) => navLink(i, active, 'pill-nav__link', { showIcon: false })),
+  );
   const topbar = el(
     'header',
     { class: 'topbar' },
     brand(),
     topNav,
-    el(
-      'div',
-      { class: 'topbar__end' },
-      el('a', { class: 'btn btn--outline btn--icon', href: appUrl('pages/member/notifications.html'), 'aria-label': t('common.notifications') }, icon('bell')),
-      userMenu(user, session),
-    ),
+    el('div', { class: 'topbar__end' }, languageToggle(), ...profileBlock(user, session, roleLabel(user.role), 'pages/member/profile.html')),
   );
   const bottomNav = el(
     'nav',
@@ -217,17 +229,18 @@ function buildPublic(items, active, user, session) {
   const own = user ? portalForRole(user.role) : null;
   const action = own
     ? el('a', { class: 'btn btn--dark', href: appUrl(PORTALS[own].home) }, t('nav.public.enterPortal'))
-    : el('a', { class: 'btn btn--dark', href: appUrl('index.html') }, icon('user'), t('nav.public.login'));
+    : el('a', { class: 'btn btn--dark', href: appUrl('index.html') }, t('nav.public.login'));
   const menuLabel = t('nav.menuOf', { portal: portalLabel('public') });
+  const announcement = el('div', { class: 'announcement' }, t('nav.public.announcement'));
   const topbar = el(
     'header',
-    { class: 'topbar' },
-    brand(),
-    el('nav', { class: 'pill-nav', 'aria-label': menuLabel }, items.map((i) => navLink(i, active, 'pill-nav__link'))),
-    el('div', { class: 'topbar__end' }, languageItem(), action),
+    { class: 'topbar topbar--public' },
+    brand(null, 'pages/public/home.html'),
+    el('nav', { class: 'pill-nav', 'aria-label': menuLabel }, items.map((i) => navLink(i, active, 'pill-nav__link', { showIcon: false }))),
+    el('div', { class: 'topbar__end' }, languageToggle(), action),
   );
   const bottomNav = el('nav', { class: 'bottom-nav', 'aria-label': menuLabel }, items.map((i) => navLink(i, active, 'bottom-nav__link')));
-  return { parts: [session ? previewBanner(session) : null, topbar], after: bottomNav };
+  return { parts: [session ? previewBanner(session) : null, announcement, topbar], after: [publicFooter(), bottomNav] };
 }
 
 const BUILDERS = {
@@ -245,10 +258,14 @@ const SIDEBAR_PORTALS = ['management', 'staff'];
  * @returns {{ user: object|null, session: object|null } | null}  null while redirecting.
  *          On 'public' it never redirects; user/session are null for visitors.
  */
-export function mountShell({ portal, active } = {}) {
+export function mountShell({ portal, active, chatWidget = true } = {}) {
   if (!BUILDERS[portal]) throw new Error(`mountShell: unknown portal "${portal}"`);
 
   applyTranslations(); // page's own [data-i18n] texts + <html lang>
+  // Static pages mark icon slots with data-icon="name" (KPI tiles of the prototype).
+  document.querySelectorAll('[data-icon]').forEach((slot) => {
+    if (!slot.firstChild) slot.append(icon(slot.dataset.icon));
+  });
 
   const isPublic = portal === 'public';
   const session = isPublic ? getSession() : resolveSession(portal);
@@ -265,7 +282,7 @@ export function mountShell({ portal, active } = {}) {
   const skip = el('a', { class: 'skip-link', href: '#main' }, t('common.skipToContent'));
   main.replaceWith(shell);
   shell.append(skip, ...built.parts.filter(Boolean), main);
-  if (built.after) shell.append(built.after);
+  if (built.after) shell.append(...[].concat(built.after));
 
   if (built.menuBtn) {
     const setOpen = (open) => {
@@ -278,9 +295,10 @@ export function mountShell({ portal, active } = {}) {
   }
 
   // SAD 4.7: the AI chat widget belongs to the Member portal only.
-  if (portal === 'member') mountChatWidget({ mock: Boolean(session.mock) });
+  // The full-page assistant (pages/member/assistant.html) passes chatWidget: false.
+  if (portal === 'member' && chatWidget) mountChatWidget({ mock: Boolean(session.mock) });
 
-  closeMenusOnOutsideClick();
   document.body.dataset.portal = portal;
+  watchStatValues(); // long KPI values stay on one line
   return { user, session };
 }

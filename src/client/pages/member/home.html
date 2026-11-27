@@ -5,48 +5,96 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="member.home.pageTitle">Trang chủ · FITLife</title>
   <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/member-home.css">
 </head>
 <body>
   <main id="main" class="shell__main">
-    <div class="page">
-      <header class="page__header">
-        <div class="page__heading">
-          <span class="u-label" id="greeting-time"></span>
-          <h1 class="page__title u-display" id="greeting-name"></h1>
+    <!-- Member dashboard, Option B of the UI/UX Prototype: check-in pass + agenda -->
+    <div class="page mbd">
+      <div>
+        <div class="mb-mono" id="today"></div>
+        <h1 class="mb-h1" data-i18n="member.home.title">Hôm nay bạn muốn làm gì?</h1>
+      </div>
+
+      <div class="mb-cols">
+        <div class="mb-stack">
+          <section class="mb-pass" data-i18n-attr="aria-label:member.home.pass">
+            <div class="mb-mono" data-i18n="member.home.pass">Thẻ vào cửa</div>
+            <div class="qr-box" id="qr" role="img" data-i18n-attr="aria-label:member.home.qr"></div>
+            <div class="mb-id" id="member-code">—</div>
+            <div class="mb-passnote" data-i18n="member.home.passNote">Xuất trình mã QR này tại quầy lễ tân của bất kỳ chi nhánh nào để check-in.</div>
+            <div class="mb-passbadge" id="pass-badge"></div>
+          </section>
+
+          <section class="card mb-rewards" aria-labelledby="rw-title">
+            <div class="mb-between">
+              <h2 id="rw-title" data-i18n="member.home.rewards">Điểm thưởng FITLife</h2>
+            </div>
+            <div class="rw-row">
+              <div>
+                <div class="mb-mono" data-i18n="member.home.tier">Hạng thành viên</div>
+                <div class="rw-tier" id="tier">—</div>
+                <div class="rw-sub" id="tier-sub"></div>
+              </div>
+              <span class="rw-star" id="tier-star" aria-hidden="true">★</span>
+            </div>
+            <div class="mb-bar rw-bar"><i id="tier-bar" style="width:0%"></i></div>
+            <p class="rw-note" id="tier-note"></p>
+          </section>
+
+          <section class="card" aria-labelledby="occ-title">
+            <div class="cardhead">
+              <div>
+                <h2 id="occ-title" data-i18n="member.home.occupancy">Mật độ hiện tại</h2>
+                <p class="sub" data-i18n="member.home.occupancySub">Tỷ lệ lấp đầy theo lượt vào và ra</p>
+              </div>
+            </div>
+            <div id="occupancy"></div>
+          </section>
         </div>
-      </header>
 
-      <section class="stat stat--highlight" data-i18n-attr="aria-label:member.home.packageStatus">
-        <span class="stat__label" id="pkg-label"></span>
-        <strong class="stat__value" id="pkg-pt">—</strong>
-        <span class="stat__meta"><span data-i18n="member.home.ptLeft">buổi PT còn lại · hạn đến</span> <span id="pkg-until">—</span></span>
-      </section>
+        <div class="mb-stack">
+          <div class="mb-quick" id="quick"></div>
 
-      <section class="u-grid u-grid--2" data-i18n-attr="aria-label:member.home.loyalty">
-        <div class="stat">
-          <span class="stat__label" data-i18n="member.home.points">Điểm tích lũy</span>
-          <strong class="stat__value" id="pts">—</strong>
+          <section class="card" aria-labelledby="nt-title">
+            <div class="mb-between">
+              <h2 id="nt-title" data-i18n="member.home.notices">Thông báo</h2>
+              <a class="mb-link" href="book-pt.html" data-i18n="member.home.bookMore">Đặt lịch PT →</a>
+            </div>
+            <div class="ag-list" id="notices"></div>
+          </section>
+
+          <section class="card mb-agenda" aria-labelledby="pt-title">
+            <div class="mb-between">
+              <h2 id="pt-title" data-i18n="member.home.myPt">Lịch PT của tôi</h2>
+              <a class="mb-link" href="bookings.html" data-i18n="member.home.allBookings">Tất cả lịch hẹn →</a>
+            </div>
+            <div class="ag-list" id="pt-list"></div>
+          </section>
+
+          <section class="card" aria-labelledby="gc-title">
+            <div class="mb-between">
+              <h2 id="gc-title" data-i18n="member.home.myClasses">Lớp nhóm sắp tới</h2>
+              <a class="mb-link" href="group-classes.html" data-i18n="member.home.timetable">Lịch lớp →</a>
+            </div>
+            <div class="ag-list" id="gc-list"></div>
+          </section>
+
+          <section class="card mb-pk-wide" aria-labelledby="pk-title">
+            <div class="mb-between">
+              <h2 id="pk-title" data-i18n="member.home.myPackages">Gói của tôi</h2>
+            </div>
+            <div class="mb-pks" id="packages"></div>
+          </section>
+
+          <section class="card" aria-labelledby="history-title">
+            <div class="mb-between">
+              <h2 id="history-title" data-i18n="member.home.purchaseHistory">Lịch sử gói đã mua</h2>
+            </div>
+            <div id="package-history"></div>
+          </section>
         </div>
-        <div class="stat">
-          <span class="stat__label" data-i18n="member.home.tier">Hạng</span>
-          <strong class="stat__value" id="tier">—</strong>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="purchase-history-title">
-        <header class="card__header">
-          <h2 class="card__title" id="purchase-history-title" data-i18n="member.home.purchaseHistory">Gói đã mua</h2>
-        </header>
-        <div id="package-history"></div>
-      </section>
-
-      <section class="card" aria-labelledby="up-title">
-        <header class="card__header">
-          <h2 class="card__title" id="up-title" data-i18n="member.home.upcoming">Buổi tập sắp tới</h2>
-          <a href="bookings.html" data-i18n="member.home.allBookings">Tất cả lịch hẹn →</a>
-        </header>
-        <div id="upcoming"></div>
-      </section>
+      </div>
     </div>
   </main>
 

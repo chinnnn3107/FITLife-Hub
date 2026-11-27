@@ -8,6 +8,8 @@
  *   POST /check-ins/check-out  { memberId }           record the exit
  *   GET  /branches/{branchId}/occupancy               people inside now / capacity
  *   GET  /check-ins?date=today&pageSize=8             today's entries and exits at this branch
+ *   GET  /members/{id}/purchased-packages?packageType=SPA, POST /purchased-packages/{id}/spa-visits
+ *                                                     Spa visit of the member on screen (one session used)
  *
  * A USB QR scanner types the member code (FL-00128) followed by Enter, so the scan box is a normal input.
  * In a developer preview without backend (mock session, no 'fitlife.apiBaseUrl'), MOCK data is used.
@@ -18,6 +20,8 @@ import { PUBLIC_MOCK_DATA } from '../../config.js';
 import { badge } from '../../components/badge.js';
 import { icon } from '../../components/icons.js';
 import { toast } from '../../components/toast.js';
+import { confirmDialog } from '../../components/modal.js';
+import { statusBadge } from '../../components/badge.js';
 import { $, el, initials, replaceChildren } from '../../utils/dom.js';
 import { formatDate, formatTime, toIsoDate } from '../../utils/format.js';
 import { formatMemberCode, parseScan } from '../../utils/memberCode.js';
@@ -27,7 +31,6 @@ import { t } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'staff', active: 'checkin' });
 const REFRESH_MS = 30000;
-const LEVEL_VARIANT = { LOW: 'success', MEDIUM: 'info', HIGH: 'warning', FULL: 'danger' };
 
 // ---------------------------------------------------------------------------
 // Data access: real API, or an in-memory copy of the same answers for the dev preview
@@ -35,6 +38,7 @@ const LEVEL_VARIANT = { LOW: 'success', MEDIUM: 'info', HIGH: 'warning', FULL: '
 function createMockApi(user) {
   const now = () => new Date().toISOString();
   const pkg = (name, endDate) => [{ purchasedPackageId: 1, packageName: name, endDate, state: 'VALID' }];
+  const spa = [{ purchasedPackageId: 9, package: { packageName: 'Spa Relax · 5 buổi', packageType: 'SPA' }, startDate: '2026-10-05', endDate: '2026-12-03', totalSessions: 5, remainingSessions: 3, state: 'VALID' }];
   const members = [
     {
       memberId: 128,
@@ -150,6 +154,15 @@ function createMockApi(user) {
     async feed() {
       return feed.slice(0, 8);
     },
+    async spaPackages(memberId) {
+      return memberId === 128 ? spa : [];
+    },
+    async confirmSpa(id) {
+      const p = spa.find((x) => x.purchasedPackageId === id);
+      p.remainingSessions -= 1;
+      if (p.remainingSessions === 0) p.state = 'USED_UP';
+      return { purchasedPackageId: id, remainingSessions: p.remainingSessions };
+    },
   };
 }
 
@@ -160,6 +173,8 @@ function createRealApi(user) {
     checkOut: (memberId) => api.post('/check-ins/check-out', { body: { memberId } }),
     occupancy: () => api.get(`/branches/${user.branchId}/occupancy`),
     feed: () => api.get('/check-ins', { query: { date: toIsoDate(), pageSize: 8 } }),
+    spaPackages: (memberId) => api.get(`/members/${memberId}/purchased-packages`, { query: { packageType: 'SPA', pageSize: 100 } }),
+    confirmSpa: (purchasedPackageId) => api.post(`/purchased-packages/${purchasedPackageId}/spa-visits`),
   };
 }
 
@@ -212,7 +227,7 @@ function renderResult(data, handlers) {
       el(
         'li',
         { class: `checkin-checks__item ${c.passed ? 'is-ok' : 'is-failed'}` },
-        el('span', { class: 'checkin-checks__mark', 'aria-hidden': 'true' }, c.passed ? '✓' : '✕'),
+        el('span', { class: `dot ${c.passed ? 'ok' : 'no'}`, 'aria-hidden': 'true' }, c.passed ? '✓' : '✕'),
         el(
           'div',
           {},
@@ -287,7 +302,7 @@ function renderResult(data, handlers) {
         'div',
         {},
         el('span', { class: 'u-label' }, t('staff.checkin.step2')),
-        el('h2', { class: 'checkin-result__name u-display' }, member.fullName),
+        el('h2', { class: 'checkin-result__name' }, member.fullName),
         el(
           'p',
           { class: 'u-muted' },
@@ -328,13 +343,46 @@ function renderResult(data, handlers) {
   (ready || inside ? primaryBtn : $('#scan-input')).focus();
 }
 
-function renderOccupancy(o) {
-  $('#occ-count').textContent = `${o.currentCount} / ${o.maxCapacity}`;
-  $('#occ-text').textContent = t('staff.checkin.inGym');
+/** Spa packages of the member on screen; each valid one with sessions left can be used once now. */
+function renderSpa(member, accountActive, packages, onConfirm) {
+  const box = $('#spa');
+  if (!packages.length) {
+    box.hidden = true;
+    replaceChildren(box);
+    return;
+  }
+  const sp = (key, values) => t(`staff.checkin.spa.${key}`, values);
   replaceChildren(
-    $('#occ-level'),
-    o.crowdLevel ? badge(t(`staff.checkin.levels.${o.crowdLevel}`), LEVEL_VARIANT[o.crowdLevel]) : null,
+    box,
+    el('header', { class: 'card__header' }, el('div', {}, el('h2', { class: 'card__title' }, sp('title')), el('p', { class: 'u-muted' }, sp('note')))),
+    el(
+      'div',
+      { class: 'checkin-spa__list' },
+      packages.map((pkg) => {
+        const left = pkg.remainingSessions ?? 0;
+        const total = pkg.totalSessions ?? 0;
+        const usable = accountActive && pkg.state === 'VALID' && left > 0;
+        return el(
+          'div',
+          { class: 'checkin-spa__item' },
+          el(
+            'div',
+            {},
+            el('b', {}, pkg.package?.packageName || '—'),
+            el('span', { class: 'u-small u-muted' }, `${formatDate(pkg.startDate)} – ${formatDate(pkg.endDate)} · ${sp('counts', { total, used: total - left, count: left })}`),
+          ),
+          usable
+            ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', onClick: (e) => onConfirm(pkg, e.currentTarget) }, sp('confirm'))
+            : statusBadge(accountActive ? pkg.state : 'DISABLED'),
+        );
+      }),
+    ),
   );
+  box.hidden = false;
+}
+
+function renderOccupancy(o) {
+  $('#occupancy').textContent = `${o.currentCount} / ${o.maxCapacity} ${t('staff.checkin.inGym')}`;
 }
 
 function renderFeed(rows) {
@@ -350,14 +398,14 @@ function renderFeed(rows) {
       return el(
         'li',
         { class: 'checkin-feed__item' },
-        badge(out ? 'OUT' : 'IN', out ? 'neutral' : 'success'),
+        el('span', { class: `io ${out ? 'out' : 'in'}` }, out ? 'OUT' : 'IN'),
         el(
           'div',
           {},
-          el('strong', {}, r.member.fullName),
+          el('b', {}, r.member.fullName),
           el('span', { class: 'u-small u-muted' }, formatMemberCode(r.member.memberId)),
         ),
-        el('span', { class: 'u-mono u-small' }, formatTime(out ? r.checkOutTime : r.checkInTime)),
+        el('span', { class: 'u-small u-muted' }, formatTime(out ? r.checkOutTime : r.checkInTime)),
       );
     }),
   );
@@ -372,13 +420,16 @@ if (ctx) {
   const input = $('#scan-input');
   let current = null; // last eligibility answer
   let busy = false;
+  let spaRequest = 0; // ignores a late Spa answer for a member no longer on screen
 
   replaceChildren($('#scan-icon'), icon('qr'));
   $('#scan-hint').textContent = t('staff.checkin.scanHint', { example: formatMemberCode(128) });
 
   const reset = () => {
     current = null;
+    spaRequest += 1;
     $('#result').hidden = true;
+    $('#spa').hidden = true;
     $('#idle').hidden = false;
     input.value = '';
     input.focus();
@@ -423,7 +474,48 @@ if (ctx) {
       if (!query) return;
       current = await source.eligibility(query);
       renderResult(current, handlers());
+      loadSpa(current);
     });
+
+  async function loadSpa(data) {
+    const request = ++spaRequest;
+    $('#spa').hidden = true;
+    try {
+      const packages = await source.spaPackages(data.member.memberId);
+      if (request !== spaRequest) return;
+      const show = () => renderSpa(data.member, data.accountStatus === 'ACTIVE', packages, confirmSpa);
+      async function confirmSpa(pkg, button) {
+        const left = pkg.remainingSessions ?? 0;
+        const sp = (key, values) => t(`staff.checkin.spa.${key}`, values);
+        const ok = await confirmDialog({
+          title: sp('confirm'),
+          confirmText: sp('confirm'),
+          content: el(
+            'dl',
+            { class: 'checkin-spa__summary' },
+            el('dt', {}, sp('member')), el('dd', {}, `${data.member.fullName} · ${formatMemberCode(data.member.memberId)}`),
+            el('dt', {}, sp('package')), el('dd', {}, pkg.package?.packageName || '—'),
+            el('dt', {}, sp('remaining')), el('dd', {}, `${left} → `, el('strong', {}, String(left - 1))),
+          ),
+        });
+        if (!ok) return;
+        button.disabled = true;
+        try {
+          const result = await source.confirmSpa(pkg.purchasedPackageId);
+          pkg.remainingSessions = result.remainingSessions;
+          if (result.remainingSessions === 0) pkg.state = 'USED_UP';
+          toast.success(sp('done', { count: result.remainingSessions }));
+        } catch (err) {
+          showError(err);
+        } finally {
+          if (request === spaRequest) show();
+        }
+      }
+      show();
+    } catch (err) {
+      showError(err);
+    }
+  }
 
   const confirm = () =>
     run(async () => {
@@ -439,6 +531,7 @@ if (ctx) {
         if (err.status === 409) {
           current = await source.eligibility({ memberId: member.memberId });
           renderResult(current, handlers());
+          loadSpa(current);
         }
       }
       refreshSide();

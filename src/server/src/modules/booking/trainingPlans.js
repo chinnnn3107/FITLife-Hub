@@ -21,15 +21,20 @@ function invalidFile() {
   return new AppError(422, 'INVALID_FILE', msg('Hãy chọn một file PDF tối đa 10 MB.', 'Choose one PDF file of at most 10 MB.'));
 }
 
+// Multer rejects a file that REACHES its limit, so the limit is one byte above 10 MB: a file of exactly
+// 10 MB is accepted (TC-UC2.49-04) and the size is checked again below.
 const readOneFile = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_PLAN_SIZE, files: 1, fields: 0 },
+  limits: { fileSize: MAX_PLAN_SIZE + 1, files: 1, fields: 0 },
 }).single('file');
 
 // Express middleware: reads the uploaded file into req.file.
 function receive(req, res, next) {
   readOneFile(req, res, function (err) {
     if (err) {
+      return next(invalidFile());
+    }
+    if (req.file && req.file.size > MAX_PLAN_SIZE) {
       return next(invalidFile());
     }
     next();

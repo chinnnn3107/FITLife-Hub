@@ -96,25 +96,33 @@ async function sendPasswordReset(email) {
 }
 
 // UC 2.48 (REQ-05): a PT slot that the member asked for has become free. Nothing is booked automatically.
-// slot: { to, fullName, date, startTime, endTime }
+// slot: { to, fullName, date, startTime, endTime, trainerName, branchName }
 async function sendFreedSlot(slot) {
   const when = slot.date + " " + slot.startTime + " - " + slot.endTime;
   const body =
     "Xin chào " +
     slot.fullName +
-    ",\n\nĐã có PT trống vào " +
+    ",\n\nPT " +
+    slot.trainerName +
+    " đã trống vào " +
     when +
+    " tại chi nhánh " +
+    slot.branchName +
     ", khung giờ bạn đã yêu cầu. " +
     "Hãy vào FITLife để đặt lịch; người đặt trước sẽ giữ được chỗ.\n\n" +
     "Hello " +
     slot.fullName +
-    ",\n\nA trainer is now free on " +
+    ",\n\nTrainer " +
+    slot.trainerName +
+    " is now free on " +
     when +
+    " at " +
+    slot.branchName +
     ", the time you asked for. " +
     "Open FITLife to book it; the first member to book gets the slot.\n\nFITLife";
   if (!transporter) {
     logger.warn(
-      { to: slot.to, when: when },
+      { to: slot.to, when: when, trainer: slot.trainerName, branch: slot.branchName },
       "SMTP_HOST is empty: freed PT slot email (development only, nothing was sent)",
     );
     return;

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="people.exercises.pageTitle">Thư viện bài tập · FITLife Quản lý</title>
+  <link rel="stylesheet" href="../../css/main.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <!-- UI/UX Prototype, management tab "Thư viện bài tập" (exercisesAdmin). Admin only. -->
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="people.staff.eyebrow">Quản lý / Admin · Toàn hệ thống</span>
+          <h1 class="page__title u-display" data-i18n="people.exercises.title">Thư viện bài tập</h1>
+          <p class="u-muted" data-i18n="people.staff.intro"></p>
+        </div>
+      </header>
+
+      <section class="u-grid" data-i18n-attr="aria-label:people.exercises.kpis">
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.exercises.kpiTotal">Bài tập</span>
+          <strong class="stat__value" id="kpi-total">—</strong>
+          <span class="stat__meta" data-i18n="people.exercises.kpiTotalMeta">Trong thư viện</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Gym</span>
+          <strong class="stat__value" id="kpi-gym">—</strong>
+          <span class="stat__meta" data-i18n="people.exercises.kpiGroup">Nhóm</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Yoga · Cardio · Stretching</span>
+          <strong class="stat__value" id="kpi-others">—</strong>
+          <span class="stat__meta" data-i18n="people.exercises.kpiGroup">Nhóm</span>
+        </div>
+        <div class="stat">
+          <span class="stat__label" data-i18n="people.exercises.kpiAdvanced">Cấp độ nâng cao</span>
+          <strong class="stat__value" id="kpi-advanced">—</strong>
+          <span class="stat__meta">Advanced</span>
+        </div>
+      </section>
+
+      <!-- Card "Thư viện bài tập" (UC 2.52) -->
+      <section class="card u-stack" aria-labelledby="library-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="library-title" data-i18n="people.exercises.title">Thư viện bài tập</h2>
+            <p class="u-muted u-small" data-i18n="people.exercises.adminSub"></p>
+          </div>
+          <div class="u-row">
+            <span class="badge badge--neutral">UC 2.52</span>
+            <button class="btn btn--primary btn--sm" type="button" id="add-btn" data-i18n="people.exercises.add">+ Thêm bài tập</button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="exercises"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/exercises.js"></script>
+</body>
+</html>

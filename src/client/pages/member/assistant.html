@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="member.assistant.pageTitle">Hỏi đáp AI · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/member-assistant.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <!-- "Hỏi đáp AI" of the UI/UX Prototype (UC 2.38, 2.39): conversation on the left, member card and help on the right -->
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="member.assistant.eyebrow">Trợ lý / Quyền hội viên</span>
+          <h1 class="page__title" data-i18n="member.assistant.title">Hỏi một chút, tập tự tin hơn.</h1>
+          <p data-i18n="member.assistant.subtitle">Thông tin phòng tập và dữ liệu của riêng bạn, trong phạm vi được phép.</p>
+        </div>
+        <div class="page__actions">
+          <span class="badge badge--info" data-i18n="member.assistant.readOnlyBadge">Chỉ đọc</span>
+        </div>
+      </header>
+
+      <div class="ai-layout">
+        <section class="card ai-conversation" aria-labelledby="ai-title">
+          <header class="card__header">
+            <div>
+              <h2 class="card__title" id="ai-title"><span aria-hidden="true">✧ </span><span data-i18n="chat.title">Trợ lý FITLife</span></h2>
+              <p class="u-muted" data-i18n="member.assistant.cardSub">Trả lời dựa trên dữ liệu FITLife (gói, sản phẩm, chi nhánh, tiện ích, hạng) và dữ liệu của bạn, qua công cụ chỉ đọc.</p>
+            </div>
+            <button class="btn btn--outline btn--sm" type="button" id="clear" data-i18n="chat.clear">Xóa hội thoại</button>
+          </header>
+
+          <div class="chat" id="chat" role="log" aria-live="polite"></div>
+          <p class="chat-status" id="status" role="status" hidden data-i18n="chat.loading">Đang chuẩn bị câu trả lời…</p>
+
+          <div class="u-label" data-i18n="member.assistant.youCanAsk">Bạn có thể hỏi</div>
+          <div class="prompts" id="prompts"></div>
+
+          <form class="chat-form" id="ask" novalidate>
+            <div class="field">
+              <label class="field__label" for="question" data-i18n="chat.inputLabel">Câu hỏi của bạn</label>
+              <input class="field__input" id="question" name="message" type="text" maxlength="500" autocomplete="off" data-i18n-attr="placeholder:member.assistant.placeholder">
+            </div>
+            <button class="btn btn--primary" type="submit" id="send" data-i18n="member.assistant.send">Gửi ↗</button>
+          </form>
+
+          <div class="alert" data-i18n="member.assistant.notice">Trợ lý chỉ đọc thông tin và hướng dẫn. Bạn tự đặt/hủy lịch; mua hoặc gia hạn gói được xử lý tại quầy.</div>
+        </section>
+
+        <div class="ai-side">
+          <section class="card" aria-labelledby="me-title">
+            <header class="card__header">
+              <div>
+                <h2 class="card__title" id="me-title" data-i18n="member.assistant.profile">Hồ sơ hội viên</h2>
+                <p class="u-muted" data-i18n="member.assistant.profileSub">Thông tin của bạn</p>
+              </div>
+              <span class="badge badge--info" id="member-code"></span>
+            </header>
+            <div class="coach">
+              <span class="profile__avatar coach__avatar" id="me-avatar" aria-hidden="true"></span>
+              <div><h3 id="me-name"></h3><small class="u-muted u-small" id="me-sub"></small></div>
+            </div>
+            <dl class="summary-list" id="me-facts"></dl>
+          </section>
+
+          <section class="card dark-panel">
+            <div>
+              <h2 data-i18n="member.assistant.helpTitle">Nhân viên có thể hỗ trợ</h2>
+              <p data-i18n="member.assistant.helpText">Mua hoặc gia hạn gói tại quầy lễ tân. Khi cần giờ tập khác, hủy lịch cũ rồi chọn giờ mới còn trống.</p>
+            </div>
+            <a class="btn btn--light" href="membership.html" data-i18n="member.assistant.helpCta">Xem gói &amp; quyền lợi ↗</a>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/member/assistant.js"></script>
+</body>
+</html>

@@ -6,10 +6,16 @@
 const bookingRepository = require('./booking.repository');
 const mailService = require('../identity/mailService');
 
-const queue = []; // [{ date, timeSlotId, branchId }]
+const queue = []; // [{ date, timeSlotId, branchId, trainerName, branchName }]
 
 function queueFreedSlot(slot) {
-  queue.push({ date: slot.date, timeSlotId: slot.timeSlotId, branchId: slot.branchId });
+  queue.push({
+    date: slot.date,
+    timeSlotId: slot.timeSlotId,
+    branchId: slot.branchId,
+    trainerName: slot.trainerName,
+    branchName: slot.branchName,
+  });
 }
 
 // Sends every queued slot. Returns the number of emails sent.
@@ -18,7 +24,11 @@ async function sendQueuedSlots(logger) {
   let sent = 0;
   for (const slot of slots) {
     try {
-      const requests = await bookingRepository.findRequestsToNotify(null, slot);
+      const requests = await bookingRepository.findRequestsToNotify(null, {
+        date: slot.date,
+        timeSlotId: slot.timeSlotId,
+        branchId: slot.branchId,
+      });
       for (const request of requests) {
         await mailService.sendFreedSlot({
           to: request.email,
@@ -26,6 +36,8 @@ async function sendQueuedSlots(logger) {
           date: request.date,
           startTime: request.startTime,
           endTime: request.endTime,
+          trainerName: slot.trainerName,
+          branchName: slot.branchName,
         });
         sent = sent + 1;
       }
