@@ -36,6 +36,18 @@ test('a merged package row still passes the package rules', () => {
   );
 });
 
+test('a new member born in the future is refused on the dateOfBirth field (B009)', () => {
+  const newMember = { fullName: 'Future Baby', phoneNumber: '0977200002', nationalId: '079300200002', gender: 'MALE', dateOfBirth: '2999-01-01', email: 'future@example.test' };
+  const cart = { newMember: newMember, lines: [{ type: 'PACKAGE', packageId: 1 }] };
+
+  const result = s.preview.safeParse(cart);
+  assert.equal(result.success, false);
+  assert.deepEqual(result.error.issues.map((issue) => issue.path.join('.')), ['newMember.dateOfBirth']);
+
+  newMember.dateOfBirth = '1999-05-05';
+  assert.equal(s.preview.safeParse(cart).success, true);
+});
+
 test('another branch is 403 BRANCH_SCOPE_VIOLATION', () => {
   assert.throws(() => scope({ role: 'BRANCH_MANAGER', branchId: 1 }, 2), (e) => e.status === 403 && e.code === 'BRANCH_SCOPE_VIOLATION');
   assert.equal(scope({ role: 'ADMIN', branchId: null }, 2), 2);
