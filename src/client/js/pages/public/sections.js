@@ -163,6 +163,12 @@ export function mountPackages() {
 /* ---------- Products ---------- */
 
 const CATEGORIES = ['WHEY_PROTEIN', 'WATER_BOTTLE', 'YOGA_MAT'];
+// Product photos of the prototype landing (landingPhotos), one per category.
+const PRODUCT_PHOTOS = {
+  WHEY_PROTEIN: 'assets/images/landing/whey-protein.webp',
+  WATER_BOTTLE: 'assets/images/landing/water-bottle.webp',
+  YOGA_MAT: 'assets/images/landing/yoga-mat.webp',
+};
 
 export function mountProducts(branches) {
   const tx = (key, values) => t(`public.products.${key}`, values);
@@ -175,6 +181,8 @@ export function mountProducts(branches) {
     if (!state.chosen.has(product.productId)) state.chosen.set(product.productId, (variants.find((v) => v.isInStock) || variants[0])?.variantId);
     const variant = variants.find((v) => v.variantId === state.chosen.get(product.productId));
     if (!variant) return null;
+    // The landing shows the prototype photo of the category; the variant image is the fallback.
+    const photo = PRODUCT_PHOTOS[product.productType] ? appUrl(PRODUCT_PHOTOS[product.productType]) : variant.imageUrl;
     let stock;
     if (variant.isInStock) stock = badge(tx('inStock', { branch: state.branchName }), 'success');
     else if (variant.isStocked) stock = badge(tx('outOfStock'), 'danger');
@@ -182,7 +190,7 @@ export function mountProducts(branches) {
     return el(
       'article',
       { class: 'lp-prod' },
-      variant.imageUrl ? el('img', { class: 'lp-prod__art', src: variant.imageUrl, alt: '', loading: 'lazy', onError: (e) => e.currentTarget.remove() }) : null,
+      photo ? el('img', { class: 'lp-prod__art', src: photo, alt: '', loading: 'lazy', onError: (e) => e.currentTarget.remove() }) : null,
       el('span', { class: 'lp-plan__tag' }, typeLabel(product.productType)),
       el('h3', {}, product.productName),
       product.description ? el('p', { class: 'lp-plan__desc' }, product.description) : null,
