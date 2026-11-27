@@ -7,8 +7,8 @@ Updated **15 November 2026** for review 2: CLD v1.0, API Contract v1.2, SAD v1.0
 From the repository root, with Python 3.10+ and Node.js 18+:
 
 ```powershell
-python -B -m unittest discover -s src/server/assistant/tests -p test_demo.py -v
-node --experimental-vm-modules src/server/assistant/tests/test_widget.mjs
+python -B -m unittest discover -s src/server/assistant/tests -p test_assistant_api.py -v
+node --experimental-vm-modules src/server/assistant/tests/assistant-widget.test.mjs
 git diff --check
 ```
 
@@ -18,17 +18,26 @@ By default, Python sends raw requests through the actual HTTP parser and Handler
 
 ## Latest results
 
-Environment: **Python 3.13.7**, **Node.js 24.11.0**, 15 November 2026.
+SCRUM-109 review rerun on **28 November 2026**, compared with commit `ea010c5`.
 
 | Check | Result |
 | --- | --- |
-| Domain and HTTP parser/handler, in-memory transport | **24/24 passed** |
-| Widget/ApiClient and member home, DOM/fetch harness | **12/12 passed** |
-| `git diff --check` | Passed |
-| Real TCP mode | Attempted; connections blocked with `PermissionError: [WinError 10013]`. Nine domain tests passed; fifteen HTTP tests errored during socket connection |
-| Visual browser / real login-to-chat E2E | Not performed in this update |
+| Python domain and HTTP parser/handler, in-memory transport | **20/24 passed** (3 failures, 1 error) |
+| Widget/ApiClient and member home, DOM/fetch harness | **12/12 reported passing**. The minimal DOM logged `table.querySelector is not a function` while rendering Member-home history. |
+| Real browser and Gemini/SQL Server integration | Outside this rerun |
 
-The 36 passing test methods include multiple regression cases. They establish fixture/contract/UI-module behavior, not Gemini/SQL Server integration, real browser layout or successful TCP connectivity. The frontend LLM-mode test checks display of an API response marked LLM; no provider is called.
+The 15 November run documented 24/24 Python and 12/12 widget checks. The results above reflect the branch tested for the S4-19 review. The widget check for LLM mode uses a synthetic response.
+
+### Open Python test follow-up
+
+| Check in `test_demo.py` | Result | Observation |
+| --- | --- | --- |
+| `DomainTests.test_fixture_schema_keys_and_references` | Failure | The purchased-package fixture contains `PlanURL`, while the test expects `TrainerID` and `StartDate`. |
+| `DomainTests.test_member_isolation_and_historical_trainer` | Error | The test accesses `trainer` on a purchased package and raises `KeyError`. |
+| `DomainTests.test_purchased_packages_stored_sessions_and_derived_dates` | Failure | The Spa record returns `remainingSessions=2`, while the test expects null. |
+| `HttpTests.test_member_filters_and_pagination` | Failure | The Spa-filtered API response returns `remainingSessions=2`, while the test expects null. |
+
+Track alignment of the test fixtures and assertions with the current package contract as a separate follow-up. Re-run the Python suite after the fixtures and expectations are aligned.
 
 ## Coverage
 
@@ -60,7 +69,7 @@ On a machine that permits loopback connections:
 ```powershell
 $env:FITLIFE_HTTP_TESTS = '1'
 try {
-    python -B -m unittest discover -s src/server/assistant/tests -p test_demo.py -v
+    python -B -m unittest discover -s src/server/assistant/tests -p test_assistant_api.py -v
 } finally {
     Remove-Item Env:FITLIFE_HTTP_TESTS -ErrorAction SilentlyContinue
 }
