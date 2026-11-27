@@ -29,7 +29,9 @@ function setup({ root }) {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const scannedCode = search.value.trim();
-    const query = parseScan(scannedCode);
+    let query = parseScan(scannedCode);
+    // UC 2.5: a short number is the member ID (3 = FL-00003).
+    if (!query && /^\d{1,8}$/.test(scannedCode)) query = { memberId: Number(scannedCode) };
     if (!query) {
       toast.warning(t('staff.checkin.badScan'));
       return;
