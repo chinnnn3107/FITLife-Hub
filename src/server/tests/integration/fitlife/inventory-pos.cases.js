@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const identity = require("../../../src/modules/identity/identity.repository");
 const { today } = require("../../../src/shared/salesUtils");
 
 const bottle = (quantity = 1) => ({ type: "PRODUCT", variantId: 5, quantity });
