@@ -3,6 +3,7 @@
 // The middleware validate() checks a request with these rules and answers 422 when a field is wrong.
 const { z } = require("zod");
 const { ProductType, PackageType, PaymentMethod, Gender } = require("./enums");
+const { today } = require("./salesUtils");
 
 // ---------- Basic values ----------
 
@@ -123,9 +124,13 @@ const packagePatch = notEmpty(z.object(packageFields).partial());
 const newMember = z.object({
   fullName: z.string().trim().min(1).max(100),
   phoneNumber: z.string().regex(/^\+?\d{9,15}$/),
-  nationalId: z.string().regex(/^\d{9,20}$/),
+  nationalId: z.string().regex(/^\d{12}$/, "National ID (CCCD) must have 12 digits."),
   gender: z.enum(Gender.values),
-  dateOfBirth: date,
+  // Checked here (not only in the service) so the 422 names the field and the counter can highlight it.
+  dateOfBirth: date.refine(
+    (day) => day >= "1900-01-01" && day <= today(),
+    "Date of birth must be a past date.",
+  ),
   email: z.email().max(100),
 });
 

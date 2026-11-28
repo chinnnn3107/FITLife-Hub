@@ -68,6 +68,26 @@ function setUpCheckoutPage(page) {
   }
   newMemberFields.append(field('gender', select('gender', [['MALE', text('MALE')], ['FEMALE', text('FEMALE')]])));
 
+  // UC 2.1 alt. flows 1 and 2: highlight the new-member values the API refuses, already used (409) or
+  // invalid (422) (details field "newMember.phoneNumber", ...). Typing in a field clears its mark.
+  function markUsedValues(err, moveFocus = true) {
+    let first = null;
+    for (const detail of err.details || []) {
+      const name = String(detail.field || '').replace('newMember.', '');
+      const control = newMemberFields.querySelector('[name="' + name + '"]');
+      if (control) {
+        control.setAttribute('aria-invalid', 'true');
+        control.closest('.field')?.classList.add('is-invalid');
+        if (!first) first = control;
+      }
+    }
+    if (first && moveFocus) first.focus();
+  }
+  newMemberFields.addEventListener('input', function (event) {
+    event.target.removeAttribute('aria-invalid');
+    event.target.closest('.field')?.classList.remove('is-invalid');
+  });
+
   async function findMembers() {
     const value = lookup.value.trim();
     if (!value) return;
@@ -322,6 +342,7 @@ function setUpCheckoutPage(page) {
       state.draft = null;
       renderTotals(null);
       statusText.textContent = err.message;
+      markUsedValues(err, false);
     }
   }
 
@@ -402,6 +423,7 @@ function setUpCheckoutPage(page) {
         paidCheckbox.checked = false;
         renderTotals(null);
       }
+      markUsedValues(err);
       showError(err);
     } finally {
       // While a request is pending, the cart must not change.

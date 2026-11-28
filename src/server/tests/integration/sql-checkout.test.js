@@ -23,7 +23,8 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
     const dbRoot=path.resolve(__dirname,'../../../database');
     for(const folder of ['schema','triggers','views','procedures','seed']) {
       for(const file of (await fs.readdir(path.join(dbRoot,folder))).filter(x=>x.endsWith('.sql')).sort()) {
-        const source=(await fs.readFile(path.join(dbRoot,folder,file),'utf8')).replace(/USE FITLifeDB;/g,`USE [${database}];`);
+        // Some scripts start with a UTF-8 BOM; sqlcmd skips it, SQL Server does not.
+        const source=(await fs.readFile(path.join(dbRoot,folder,file),'utf8')).replace(/^﻿/,'').replace(/USE FITLifeDB;/g,`USE [${database}];`);
         for(const batch of source.split(/^\s*GO\s*$/gmi))if(batch.trim())await pool.request().batch(batch);
       }
     }

@@ -5,6 +5,7 @@
  *   container.append(passwordCard({ mock }));
  */
 import { api } from '../api/apiClient.js';
+import { getSession, setSession } from '../core/session.js';
 import { el } from '../utils/dom.js';
 import { setLoading } from '../utils/form.js';
 import { toast } from './toast.js';
@@ -36,7 +37,11 @@ export function passwordCard({ mock = false } = {}) {
     if (error.textContent) return;
     setLoading(submit, true);
     try {
-      if (!mock) await api.post('/auth/password/change', { body: { currentPassword: current.input.value, newPassword }, redirectOn401: false });
+      if (!mock) {
+        const data = await api.post('/auth/password/change', { body: { currentPassword: current.input.value, newPassword }, redirectOn401: false });
+        // The old token stops working with the old password: keep this tab logged in with the new one (UC 2.4).
+        setSession({ ...getSession(), token: data.accessToken });
+      }
       form.reset();
       toast.success(tx('done'));
     } catch (err) {

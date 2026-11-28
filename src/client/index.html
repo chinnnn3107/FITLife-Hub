@@ -56,7 +56,7 @@
             <p class="field__error"></p>
           </div>
           <button class="btn btn--primary btn--block" type="submit" data-i18n="login.submitArrow" disabled>Đăng nhập ↗</button>
-          <a class="login-form__forgot" href="pages/account/forgot-password.html" data-i18n="login.forgot">Quên mật khẩu?</a>
+          <a class="login-form__forgot" id="forgot-link" href="#recover" data-i18n="login.forgot">Quên mật khẩu?</a>
         </form>
 
         <section id="dev-preview" class="login-demo" hidden aria-labelledby="dev-title">
@@ -67,6 +67,26 @@
         </section>
       </section>
     </div>
+    <!-- UC 2.3: "Forgot password?" (prototype recoverModal) -->
+    <dialog id="recover-dialog" class="modal" aria-labelledby="recover-title">
+      <form id="recover-form" class="modal__panel form" novalidate>
+        <header class="modal__header">
+          <h2 class="modal__title" id="recover-title" data-i18n="login.recoverTitle">Khôi phục mật khẩu</h2>
+        </header>
+        <div class="modal__body">
+          <p class="u-muted" data-i18n="login.recoverText">Nhập email đã đăng ký. Hệ thống gửi liên kết đặt lại có thời hạn.</p>
+          <div class="field">
+            <label class="field__label" for="recover-email" data-i18n="login.recoverEmail">Email đã đăng ký</label>
+            <input class="field__input" id="recover-email" name="email" type="email" autocomplete="email" required>
+            <p class="field__error"></p>
+          </div>
+        </div>
+        <footer class="modal__footer">
+          <button class="btn btn--outline" type="button" id="recover-cancel" data-i18n="common.cancel">Hủy</button>
+          <button class="btn btn--primary" type="submit" data-i18n="login.recoverSend">Gửi liên kết</button>
+        </footer>
+      </form>
+    </dialog>
   </main>
 
   <script type="module" src="js/pages/login.js"></script>

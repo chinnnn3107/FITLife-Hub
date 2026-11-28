@@ -52,6 +52,16 @@ export default {
     bmiNote: 'BMI = cân nặng (kg) / (chiều cao (m))². Chỉ số này mang tính tham khảo.',
   },
 
+  // pages/staff/members.html (UC 2.5, prototype tab lễ tân "Tra cứu hội viên")
+  members: {
+    createWithPackage: 'Tạo tài khoản khi khách mua gói',
+    nationalId: 'Số CCCD',
+    email: 'Email (tên đăng nhập)',
+    edit: 'Cập nhật hồ sơ hội viên',
+    editTitle: 'Hồ sơ hội viên',
+    editNote: 'Nhân viên có thể sửa họ tên, CCCD, giới tính, ngày sinh. Lưu vào cơ sở dữ liệu tập trung dùng chung mọi chi nhánh.',
+  },
+
   body: {
     pageTitle: 'Số đo cơ thể · FITLife Staff',
     eyebrow: 'Lễ tân / Số đo cơ thể',

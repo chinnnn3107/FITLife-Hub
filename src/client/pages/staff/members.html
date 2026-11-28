@@ -6,9 +6,62 @@
   <title>Hội viên · FITLife</title>
   <link rel="stylesheet" href="../../css/main.css">
   <link rel="stylesheet" href="../../css/pages/retail.css">
+  <link rel="stylesheet" href="../../css/pages/member-data.css">
 </head>
 <body>
-  <main id="main" class="shell__main"><div id="retail" class="page"></div></main>
+  <main id="main" class="shell__main">
+    <div id="retail" class="page"></div>
+
+    <!-- UC 2.5, prototype profileModal: staff can also correct full name, national ID, gender and date of birth -->
+    <dialog id="profile-dialog" class="modal" aria-labelledby="profile-title">
+      <form id="profile-form" class="modal__panel form" novalidate>
+        <header class="modal__header">
+          <h2 class="modal__title" id="profile-title" data-i18n="memberData.members.editTitle">Hồ sơ hội viên</h2>
+        </header>
+        <div class="modal__body u-stack">
+          <div class="field">
+            <label class="field__label field__label--required" for="fullName" data-i18n="memberData.profile.fields.fullName">Họ tên</label>
+            <input class="field__input" id="fullName" name="fullName" maxlength="100" required>
+            <p class="field__error"></p>
+          </div>
+          <div class="field">
+            <label class="field__label field__label--required" for="phoneNumber" data-i18n="memberData.profile.fields.phoneNumber">Số điện thoại</label>
+            <input class="field__input" id="phoneNumber" name="phoneNumber" type="tel" inputmode="tel" maxlength="16" required>
+            <p class="field__error"></p>
+          </div>
+          <div class="field">
+            <label class="field__label field__label--required" for="email" data-i18n="memberData.members.email">Email (tên đăng nhập)</label>
+            <input class="field__input" id="email" name="email" type="email" maxlength="100" required>
+            <p class="field__error"></p>
+          </div>
+          <div class="field">
+            <label class="field__label field__label--required" for="nationalId" data-i18n="memberData.members.nationalId">Số CCCD</label>
+            <input class="field__input" id="nationalId" name="nationalId" inputmode="numeric" maxlength="12" required>
+            <p class="field__error"></p>
+          </div>
+          <div class="mdata-row">
+            <div class="field">
+              <label class="field__label" for="gender" data-i18n="memberData.profile.fields.gender">Giới tính</label>
+              <select class="field__select" id="gender" name="gender">
+                <option value="FEMALE" data-i18n="memberData.gender.FEMALE">Nữ</option>
+                <option value="MALE" data-i18n="memberData.gender.MALE">Nam</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label field__label--required" for="dateOfBirth" data-i18n="memberData.profile.fields.dateOfBirth">Ngày sinh</label>
+              <input class="field__input" id="dateOfBirth" name="dateOfBirth" type="date" required>
+              <p class="field__error"></p>
+            </div>
+          </div>
+          <p class="u-muted u-small" data-i18n="memberData.members.editNote">Nhân viên có thể sửa họ tên, CCCD, giới tính, ngày sinh. Lưu vào cơ sở dữ liệu tập trung dùng chung mọi chi nhánh.</p>
+        </div>
+        <footer class="modal__footer">
+          <button class="btn btn--outline" type="button" id="profile-cancel" data-i18n="common.cancel">Hủy</button>
+          <button class="btn btn--primary" type="submit" id="profile-save" data-i18n="memberData.profile.save">Lưu thay đổi</button>
+        </footer>
+      </form>
+    </dialog>
+  </main>
   <script type="module" src="../../js/pages/staff/members.js"></script>
 </body>
 </html>

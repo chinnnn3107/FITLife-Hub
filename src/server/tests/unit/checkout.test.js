@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 Object.assign(process.env, { NODE_ENV: 'test', DB_SERVER: 'unused', DB_USER: 'unused', DB_PASSWORD: 'unused', JWT_SECRET: 'checkout-test-secret-'.repeat(3), LOG_LEVEL: 'silent' });
 const salesService = require('../../src/modules/sales/sales.service');
 const salesRepository = require('../../src/modules/sales/sales.repository');
+const memberRepository = require('../../src/modules/member/member.repository');
 const passwordHasher = require('../../src/modules/identity/passwordHasher');
 const unitOfWork = require('../../src/db/unitOfWork');
 const salesUtils = require('../../src/shared/salesUtils');
@@ -41,6 +42,7 @@ function fixture(t, options = {}) {
   });
 
   t.mock.method(salesRepository, 'assignment', async () => true);
+  t.mock.method(memberRepository, 'findProfileDuplicates', async () => options.duplicates ?? { phone: false, nationalId: false, email: false });
   t.mock.method(salesRepository, 'member', async (tx, id) => structuredClone((tx || db).members.find((m) => m.memberId === id)));
   t.mock.method(salesRepository, 'cart', async (tx) => ({
     packages: [
@@ -112,6 +114,24 @@ for (const failure of ['package', 'loyalty']) {
     assert.deepEqual(f.state(), before);
   });
 }
+
+test('a new member with a used phone and email is rejected with those fields (UC 2.1 alt. flow 1)', async (t) => {
+  const f = fixture(t, { duplicates: { phone: true, nationalId: false, email: true } });
+  const before = f.state();
+  const body = {
+    ...checkout,
+    memberId: undefined,
+    newMember: { fullName: 'New member', phoneNumber: '0901234567', email: 'adam.nelson@gmail.com', dateOfBirth: '2000-01-01', gender: 'MALE' },
+    lines: [{ type: 'PACKAGE', packageId: 1 }],
+    expectedTotalAmount: 100000,
+  };
+  await assert.rejects(salesService.checkout(user, body), (err) => {
+    assert.equal(err.code, 'DUPLICATE_VALUE');
+    assert.deepEqual(err.details.map((d) => d.field), ['newMember.phoneNumber', 'newMember.email']);
+    return true;
+  });
+  assert.deepEqual(f.state(), before);
+});
 
 test('price change is rejected before any data is written', async (t) => {
   const f = fixture(t);

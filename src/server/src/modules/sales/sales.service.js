@@ -7,11 +7,12 @@
 //                  If any step fails, nothing is saved (no member, no invoice, no stock change, no points).
 const { randomBytes } = require("node:crypto");
 const salesRepository = require("./sales.repository");
+const memberRepository = require("../member/member.repository");
 const pricing = require("./pricing");
 const passwordHasher = require("../identity/passwordHasher");
 const unitOfWork = require("../../db/unitOfWork");
 const salesUtils = require("../../shared/salesUtils");
-const { notFound } = require("../../shared/errors");
+const { AppError, msg, notFound } = require("../../shared/errors");
 
 const fail = salesUtils.fail;
 
@@ -173,6 +174,27 @@ async function prepareInvoice(tx, user, input, lockedMember) {
       "Ngày sinh không hợp lệ.",
       "Date of birth cannot be in the future.",
     );
+  }
+
+  // UC 2.1 alt. flow 1: name the value of the new member that is already used (ACC-01, ACC-05),
+  // so the counter can highlight it. Ids 0 match no member and no account.
+  if (body.newMember) {
+    const used = await memberRepository.findProfileDuplicates(tx, body.newMember, 0, 0);
+    const details = [];
+    if (used.phone) details.push({ field: "newMember.phoneNumber", code: "DUPLICATE_VALUE" });
+    if (used.nationalId) details.push({ field: "newMember.nationalId", code: "DUPLICATE_VALUE" });
+    if (used.email) details.push({ field: "newMember.email", code: "DUPLICATE_VALUE" });
+    if (details.length > 0) {
+      throw new AppError(
+        409,
+        "DUPLICATE_VALUE",
+        msg(
+          "Số điện thoại, CCCD hoặc email đã thuộc hồ sơ hoặc tài khoản khác.",
+          "The phone number, national ID or email already belongs to another profile or account.",
+        ),
+        details,
+      );
+    }
   }
 
   const isMember = Boolean(member || body.newMember);

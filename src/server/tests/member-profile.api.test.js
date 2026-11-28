@@ -52,6 +52,12 @@ describe('Member profile endpoints: login, role and validation (no database need
     assert.equal((await call('GET', '/members/0', { headers: h })).status, 422);
   });
 
+  it('a national ID (CCCD) must have exactly 12 digits: 9 digits is refused (422)', async () => {
+    const r = await call('PATCH', '/members/1', { headers: user('RECEPTIONIST'), body: { nationalId: '079300025' } });
+    assert.equal(r.status, 422);
+    assert.deepEqual(fields(r), ['nationalId']);
+  });
+
   it('TC-MEM-13 the profile router does not take over /members/{id}/purchased-packages or the desk search', async () => {
     assert.equal((await call('GET', '/members/1/purchased-packages')).code, 'UNAUTHENTICATED');
     assert.equal((await call('GET', '/members')).code, 'UNAUTHENTICATED');

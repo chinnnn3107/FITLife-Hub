@@ -28,14 +28,26 @@ function text(key, params) {
   return t('people.payroll.' + key, params);
 }
 
-// The last 6 months, newest first: [{ value: '2026-11', label: 'Tháng 11/2026' }, ...]
-function lastMonths() {
-  const months = [];
+// Every month from the month before the earliest hire date to this month, newest first, so any
+// month of the company can be reported (UC 2.29), and the oldest one shows the empty report
+// (alt. flow 2 "No data"): [{ value: '2026-11', label: 'Tháng 11/2026' }, ...]
+function reportMonths() {
   const now = new Date();
-  for (let i = 0; i < 6; i = i + 1) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+  let first = new Date(now.getFullYear(), now.getMonth(), 1);
+  for (const employee of employees) {
+    const hired = new Date(employee.hireDate + 'T00:00:00');
+    if (hired < first) {
+      first = new Date(hired.getFullYear(), hired.getMonth(), 1);
+    }
+  }
+  first = new Date(first.getFullYear(), first.getMonth() - 1, 1);
+
+  const months = [];
+  let d = new Date(now.getFullYear(), now.getMonth(), 1);
+  while (d >= first) {
     const mm = String(d.getMonth() + 1).padStart(2, '0');
     months.push({ value: d.getFullYear() + '-' + mm, label: text('monthLabel', { month: mm + '/' + d.getFullYear() }) });
+    d = new Date(d.getFullYear(), d.getMonth() - 1, 1);
   }
   return months;
 }
@@ -310,11 +322,11 @@ async function setup() {
     goTo(PORTALS.management.home);
     return;
   }
-  const months = lastMonths();
+  await loadEmployees();
+
+  const months = reportMonths(); // needs the hire dates of the employees
   fillSelect(document.getElementById('report-month'), months);
   fillSelect(document.getElementById('commission-month'), months);
-
-  await loadEmployees();
 
   const trainers = [];
   for (const employee of employees) {
