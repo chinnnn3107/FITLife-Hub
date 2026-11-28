@@ -31,11 +31,21 @@
               <label class="checkin-scan__title" for="scan-input" data-i18n="staff.checkin.scanTitle">Quét QR hoặc nhập số điện thoại</label>
               <p class="checkin-scan__hint" id="scan-hint"></p>
             </div>
+            <button class="btn btn--outline" type="button" id="camera-btn" aria-pressed="false" aria-controls="camera" data-i18n="staff.checkin.camera.turnOn">Bật camera</button>
             <button class="btn btn--outline" type="button" id="exit-btn" data-i18n="staff.checkin.recordExit">Ghi nhận ra</button>
             <input class="field__input checkin-scan__input" id="scan-input" name="scan" type="text" inputmode="text"
                    data-i18n-attr="placeholder:staff.checkin.scanPlaceholder" aria-describedby="scan-hint">
             <button class="u-sr-only" type="submit" data-i18n="staff.checkin.lookup">Tra cứu</button>
           </form>
+
+          <!-- Camera mode (cameraScan.js): the webcam reads member QR codes one after another -->
+          <section class="card checkin-camera" id="camera" aria-labelledby="camera-title" hidden>
+            <video class="checkin-camera__video" id="camera-video" aria-hidden="true"></video>
+            <div>
+              <h2 class="checkin-camera__title" id="camera-title" data-i18n="staff.checkin.camera.title">Camera quét QR</h2>
+              <p class="u-muted u-small" id="camera-status" aria-live="polite"></p>
+            </div>
+          </section>
 
           <section class="card checkin-result" id="result" aria-live="polite" hidden></section>
 
@@ -67,6 +77,7 @@
     </div>
   </main>
 
+  <script src="../../js/vendor/jsQR.js"></script>
   <script type="module" src="../../js/pages/staff/checkin.js"></script>
 </body>
 </html>

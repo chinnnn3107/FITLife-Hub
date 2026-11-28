@@ -12,6 +12,9 @@
  *                                                     Spa visit of the member on screen (one session used)
  *
  * A USB QR scanner types the member code (FL-00128) followed by Enter, so the scan box is a normal input.
+ * Without a scanner, "Bật camera" turns on camera mode (cameraScan.js): the webcam reads QR codes one after
+ * another. It pauses while a member is on screen, ignores the same code for 3 seconds, turns itself on again
+ * when the page opens (if the browser already allows the camera) and is off while the tab is hidden.
  * In a developer preview without backend (mock session, no 'fitlife.apiBaseUrl'), MOCK data is used.
  */
 import { mountShell } from '../../layout/shell.js';
@@ -28,6 +31,7 @@ import { formatMemberCode, parseScan } from '../../utils/memberCode.js';
 import { appUrl } from '../../core/paths.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { t } from '../../i18n/index.js';
+import { createCameraScanner, cameraAlreadyAllowed } from './cameraScan.js';
 
 const ctx = mountShell({ portal: 'staff', active: 'checkin' });
 const REFRESH_MS = 30000;
@@ -244,6 +248,7 @@ function renderResult(data, handlers) {
 
   // Three outcomes, as in the prototype: ready / already inside / refused (renew at the counter, UC 2.31)
   const inside = data.reason === 'ALREADY_CHECKED_IN';
+  const locked = data.accountStatus !== 'ACTIVE';
   const cancelBtn = el(
     'button',
     { class: 'btn btn--outline btn--lg', type: 'button', onClick: handlers.cancel },
@@ -276,21 +281,24 @@ function renderResult(data, handlers) {
     );
     actions = [primaryBtn, cancelBtn];
   } else {
-    primaryBtn = el(
-      'a',
-      { class: 'btn btn--dark btn--lg', href: appUrl('pages/staff/checkout.html') },
-      t('staff.checkin.renew'),
-    );
     notice = el(
       'div',
       { class: 'alert alert--danger' },
       el('strong', { class: 'alert__title' }, t('staff.checkin.refusedTitle')),
       el('p', { class: 'alert__text' }, t(`staff.checkin.reasonText.${data.reason}`)),
     );
-    actions = [
-      el('button', { class: 'btn btn--lg', type: 'button', disabled: true }, t('staff.checkin.notEligible')),
-      primaryBtn,
-    ];
+    const notEligibleBtn = el('button', { class: 'btn btn--lg', type: 'button', disabled: true }, t('staff.checkin.notEligible'));
+    if (locked) {
+      // A locked member cannot buy or renew a package (the counter refuses it): only Cancel, no renew link.
+      actions = [notEligibleBtn, cancelBtn];
+    } else {
+      primaryBtn = el(
+        'a',
+        { class: 'btn btn--dark btn--lg', href: appUrl('pages/staff/checkout.html') },
+        t('staff.checkin.renew'),
+      );
+      actions = [notEligibleBtn, primaryBtn];
+    }
   }
 
   replaceChildren(
@@ -331,7 +339,7 @@ function renderResult(data, handlers) {
         checks,
         notice,
         el('div', { class: 'checkin-result__actions' }, actions),
-        !ready && !inside
+        !ready && !inside && !locked
           ? el('p', { class: 'u-small u-muted' }, el('kbd', {}, 'Esc'), ' ', t('staff.checkin.backToScan'))
           : null,
       ),
@@ -563,6 +571,72 @@ if (ctx) {
     current = null;
     exit();
   });
+  // ---- Camera mode ----
+  // The camera gives the same text as the USB scanner, so the rest of the check-in is unchanged.
+  const CAMERA_KEY = 'fitlife.checkin.camera'; // 'on' when the Receptionist left the camera on
+  const SAME_CODE_MS = 3000;
+  const cameraButton = $('#camera-btn');
+  let cameraOn = false;
+  let lastCode = '';
+  let lastSeenAt = 0;
+
+  function onCameraCode(code) {
+    const now = Date.now();
+    // A phone held in front of the camera is read again and again: only the first reading counts.
+    const sameAsBefore = code === lastCode && now - lastSeenAt < SAME_CODE_MS;
+    lastCode = code;
+    lastSeenAt = now;
+    // Paused while a member is on screen: the Receptionist checks them in (Enter) or cancels (Esc) first.
+    if (sameAsBefore || busy || current) {
+      return;
+    }
+    input.value = code;
+    lookup();
+  }
+
+  const scanner = createCameraScanner({
+    video: $('#camera-video'),
+    onCode: onCameraCode,
+    onStatus: (key) => {
+      $('#camera-status').textContent = t(`staff.checkin.camera.${key}`);
+    },
+  });
+
+  function setCamera(on) {
+    cameraOn = on;
+    localStorage.setItem(CAMERA_KEY, on ? 'on' : 'off');
+    $('#camera').hidden = !on;
+    cameraButton.setAttribute('aria-pressed', String(on));
+    if (on) {
+      cameraButton.textContent = t('staff.checkin.camera.turnOff');
+      scanner.start();
+    } else {
+      cameraButton.textContent = t('staff.checkin.camera.turnOn');
+      scanner.stop();
+      input.focus();
+    }
+  }
+
+  cameraButton.addEventListener('click', () => setCamera(!cameraOn));
+  // The webcam is free while the page is in a hidden tab.
+  document.addEventListener('visibilitychange', () => {
+    if (!cameraOn) {
+      return;
+    }
+    if (document.hidden) {
+      scanner.stop();
+    } else {
+      scanner.start();
+    }
+  });
+  // Turn the camera on again without a permission prompt when it was left on and is already allowed.
+  if (localStorage.getItem(CAMERA_KEY) === 'on') {
+    cameraAlreadyAllowed().then((allowed) => {
+      if (allowed) {
+        setCamera(true);
+      }
+    });
+  }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'F2') {
       e.preventDefault();
