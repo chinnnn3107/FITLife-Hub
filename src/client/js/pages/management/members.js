@@ -5,10 +5,13 @@
  *   GET /members?q&page&pageSize           -> [{ memberId, fullName, phoneNumber, accountStatus, tier }]
  *   GET /members/{id}, PATCH /members/{id}  -> profile (fullName, phoneNumber, email, nationalId, gender, dateOfBirth)
  *   GET /pt-appointments?memberId           -> PT history (Branch Manager: own branch)
+ *   PATCH /accounts/{accountId}/status      -> the Admin locks or unlocks the account (UC 2.5, alt. flow 4)
  * Members belong to the whole chain; the branch select only scopes the PT history.
  */
 import { mountShell } from '../../layout/shell.js';
+import { ROLES } from '../../config.js';
 import { api } from '../../api/apiClient.js';
+import { confirmDialog } from '../../components/modal.js';
 import { mountScopeBar, downloadCsv } from '../../components/scopeBar.js';
 import { renderTable, renderTableLoading } from '../../components/table.js';
 import { badge, statusBadge } from '../../components/badge.js';
@@ -27,9 +30,9 @@ const $ = (id) => document.getElementById(id);
 const tx = (key, values) => t(`management.members.${key}`, values);
 
 const MOCK = [
-  { memberId: 1, fullName: 'Adam Nelson', phoneNumber: '0901234567', accountStatus: 'ACTIVE', tier: { tierName: 'PLATINUM' } },
-  { memberId: 2, fullName: 'Betty Thompson', phoneNumber: '0912345678', accountStatus: 'ACTIVE', tier: { tierName: 'GOLD' } },
-  { memberId: 3, fullName: 'Peter Lewis', phoneNumber: '0987654321', accountStatus: 'LOCKED', tier: { tierName: 'SILVER' } },
+  { memberId: 1, accountId: 11, fullName: 'Adam Nelson', phoneNumber: '0901234567', accountStatus: 'ACTIVE', tier: { tierName: 'PLATINUM' } },
+  { memberId: 2, accountId: 12, fullName: 'Betty Thompson', phoneNumber: '0912345678', accountStatus: 'ACTIVE', tier: { tierName: 'GOLD' } },
+  { memberId: 3, accountId: 13, fullName: 'Peter Lewis', phoneNumber: '0987654321', accountStatus: 'DISABLED', tier: { tierName: 'SILVER' } },
 ];
 
 const TIER_VARIANT = { GOLD: 'warning', PLATINUM: 'info' };
@@ -128,21 +131,63 @@ async function showHistory(member) {
   }
 }
 
+// UC 2.5 alt. flow 4: "Khóa tài khoản hội viên" / "Mở khóa tài khoản" -> PATCH /accounts/{accountId}/status
+// The purchased packages and appointments of the member are not changed.
+async function toggleMember(member) {
+  let newStatus = 'ACTIVE';
+  let title = tx('unlockTitle');
+  let note = tx('unlockNote');
+  if (String(member.accountStatus).toUpperCase() === 'ACTIVE') {
+    newStatus = 'DISABLED';
+    title = tx('lockTitle');
+    note = tx('lockNote');
+  }
+  const ok = await confirmDialog({
+    title: title,
+    message: member.fullName + ' · ' + formatMemberCode(member.memberId) + '. ' + note,
+    confirmText: t('common.confirm'),
+  });
+  if (!ok) {
+    return;
+  }
+  try {
+    if (ctx.session.mock) {
+      member.accountStatus = newStatus;
+    } else {
+      await api.patch('/accounts/' + member.accountId + '/status', { body: { status: newStatus } });
+    }
+    toast.success(tx('accountSaved'));
+    load();
+    loadKpis();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+function actionsCell(member) {
+  const buttons = [
+    el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => editProfile(member) }, tx('edit')),
+    ' ',
+    el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => showHistory(member) }, tx('history')),
+  ];
+  // Only the Admin locks or unlocks a member account (prototype: "Khóa" / "Mở khóa").
+  if (ctx.user.role === ROLES.ADMIN) {
+    let label = tx('unlock');
+    if (String(member.accountStatus).toUpperCase() === 'ACTIVE') {
+      label = tx('lock');
+    }
+    buttons.push(' ');
+    buttons.push(el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => toggleMember(member) }, label));
+  }
+  return buttons;
+}
+
 const columns = [
   { key: 'account', label: tx('cols.account'), render: (m) => [el('b', {}, m.fullName), el('small', {}, `${formatMemberCode(m.memberId)} · ${m.phoneNumber || '—'}`)] },
   { key: 'role', label: tx('cols.role'), render: () => badge(t('roles.MEMBER'), 'info') },
   { key: 'tier', label: tx('cols.tier'), render: (m) => badge(tierLabel(m.tier), TIER_VARIANT[tierKey(m)] || 'neutral') },
   { key: 'status', label: tx('cols.status'), render: (m) => statusBadge(String(m.accountStatus || '').toUpperCase()) },
-  {
-    key: 'actions',
-    label: tx('cols.actions'),
-    align: 'actions',
-    render: (m) => [
-      el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => editProfile(m) }, tx('edit')),
-      ' ',
-      el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: () => showHistory(m) }, tx('history')),
-    ],
-  },
+  { key: 'actions', label: tx('cols.actions'), align: 'actions', render: actionsCell },
 ];
 
 /** The whole member list, for the KPI tiles (pages of 100). */
@@ -214,7 +259,18 @@ function exportCsv() {
   ]);
 }
 
+function loadKpis() {
+  if (ctx.session.mock) {
+    renderKpis(MOCK);
+    return;
+  }
+  allMembers().then(renderKpis).catch(showError);
+}
+
 if (ctx) {
+  if (ctx.user.role === ROLES.ADMIN) {
+    $('accounts-sub').textContent = tx('accountsSubAdmin');
+  }
   let started = false;
   scope = mountScopeBar({
     user: ctx.user,
@@ -226,7 +282,7 @@ if (ctx) {
       if (started) return;
       started = true;
       load();
-      (ctx.session.mock ? Promise.resolve(MOCK) : allMembers()).then(renderKpis).catch(showError);
+      loadKpis();
     },
   });
   let timer;

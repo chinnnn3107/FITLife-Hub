@@ -16,6 +16,7 @@ import { appUrl } from '../../core/paths.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { formatCurrency, formatDate, formatNumber, toIsoDate } from '../../utils/format.js';
 import { formatMemberCode } from '../../utils/memberCode.js';
+import { qrcode } from '../../vendor/qrcode.js';
 import { badge, statusBadge } from '../../components/badge.js';
 import { icon } from '../../components/icons.js';
 import { renderTable } from '../../components/table.js';
@@ -46,20 +47,27 @@ const MOCK = {
 };
 
 
-/** Decorative 21x21 pattern of the prototype; the readable member code is printed under it. */
+/**
+ * The member's check-in QR code (UC 2.20, CHK-02): it holds the member code (FL-00128), is made when
+ * shown and never stored. The Receptionist's scanner types this code into the check-in page (parseScan).
+ * A member code fits a version 1 QR code, which is 21 x 21 cells like the grid of .qr-box.
+ */
 function renderQr(memberId) {
-  let seed = Number(memberId) || 1;
-  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const qr = qrcode(0, 'M'); // 0: the library picks the smallest version
+  qr.addData(formatMemberCode(memberId), 'Alphanumeric');
+  qr.make();
+  const size = qr.getModuleCount();
   const cells = [];
-  for (let y = 0; y < 21; y += 1) {
-    for (let x = 0; x < 21; x += 1) {
-      const finder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
-      const on = finder
-        ? x % 14 === 0 || x % 14 === 6 || y % 14 === 0 || y % 14 === 6 || (x % 14 >= 2 && x % 14 <= 4 && y % 14 >= 2 && y % 14 <= 4)
-        : rnd() > 0.5;
-      cells.push(el('i', { class: on ? 'on' : null }));
+  for (let row = 0; row < size; row += 1) {
+    for (let col = 0; col < size; col += 1) {
+      let cls = null;
+      if (qr.isDark(row, col)) {
+        cls = 'on';
+      }
+      cells.push(el('i', { class: cls }));
     }
   }
+  $('qr').style.gridTemplateColumns = 'repeat(' + size + ', 1fr)';
   replaceChildren($('qr'), cells);
 }
 

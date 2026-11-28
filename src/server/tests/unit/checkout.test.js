@@ -24,7 +24,7 @@ function fixture(t, options = {}) {
   let db = {
     invoices: [],
     packages: [],
-    members: [{ memberId: 1, tierId: 1, loyaltyPoints: options.memberPoints ?? 99, pointsYear: options.pointsYear ?? 2026 }],
+    members: [{ memberId: 1, tierId: 1, loyaltyPoints: options.memberPoints ?? 99, pointsYear: options.pointsYear ?? 2026, accountStatus: options.accountStatus ?? 'ACTIVE' }],
     stock: quantity,
   };
   const hashedValues = [];
@@ -172,6 +172,31 @@ test('a PT package is sold without a trainer (PKG-07)', async (t) => {
   fixture(t);
   const body = { ...cart, lines: [{ type: 'PACKAGE', packageId: 2 }] };
   assert.equal((await salesService.preview(user, body)).totalAmount, 100000);
+});
+
+test('a locked member cannot buy a package (UC 2.5)', async (t) => {
+  fixture(t, { accountStatus: 'DISABLED' });
+  const body = { ...cart, lines: [{ type: 'PACKAGE', packageId: 1 }] };
+
+  await assert.rejects(salesService.preview(user, body), { status: 409, code: 'MEMBER_ACCOUNT_DISABLED' });
+});
+
+test('a locked member cannot renew a package at checkout, and nothing is saved', async (t) => {
+  const db = fixture(t, { accountStatus: 'DISABLED' });
+  const body = { ...checkout, lines: [{ type: 'PACKAGE', packageId: 1 }] };
+
+  await assert.rejects(salesService.checkout(user, body), { code: 'MEMBER_ACCOUNT_DISABLED' });
+
+  assert.equal(db.state().invoices.length, 0);
+  assert.equal(db.state().packages.length, 0);
+});
+
+test('a locked member can still buy products', async (t) => {
+  fixture(t, { accountStatus: 'DISABLED' });
+
+  const draft = await salesService.preview(user, cart);
+
+  assert.equal(draft.totalAmount, 100000);
 });
 
 test('assignment revoked between login and checkout is rejected', async (t) => {

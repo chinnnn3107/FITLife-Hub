@@ -150,6 +150,18 @@ async function prepareInvoice(tx, user, input, lockedMember) {
 
   if (body.memberId && !member) throw notFound("member");
 
+  // A locked member cannot buy a new package or renew one until the Admin unlocks the account (UC 2.5).
+  // Retail products are still sold, like to a walk-in customer.
+  // salesRepository.member returns API values (camel + ENUM_COLUMNS): 'ACTIVE' or 'DISABLED'.
+  if (member && hasPackage && member.accountStatus !== "ACTIVE") {
+    fail(
+      409,
+      "MEMBER_ACCOUNT_DISABLED",
+      "Tài khoản hội viên đã bị khóa, không thể mua hoặc gia hạn gói tập.",
+      "The member account is disabled and cannot buy or renew a package.",
+    );
+  }
+
   const cartData = await salesRepository.cart(tx, user.branchId, body);
 
   // A walk-in customer or a new member gets the lowest tier (no discount).

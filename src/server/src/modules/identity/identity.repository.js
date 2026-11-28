@@ -52,13 +52,41 @@ async function updatePasswordHash(accountId, oldHash, newHash) {
  * The trigger TR_Account_Guard also refuses to unlock the account of an employee who has left (50003).
  * Returns true when the row was updated.
  */
-async function updateAccountStatus(accountId, status) {
+async function updateAccountStatus(accountId, status, tx = null) {
   const r = await query(
-    null,
+    tx,
     'UPDATE dbo.ACCOUNT SET Status = @status WHERE AccountID = @accountId',
     { accountId, status },
   );
   return r.rowsAffected[0] === 1;
 }
 
-module.exports = { findAccountByEmail, findAccountById, updatePasswordHash, updateAccountStatus };
+/**
+ * Cancels the Booked PT appointments of a member that have not started yet (CancelledBy = System).
+ * The trigger TR_PTAppointment_Rules gives each session back to its purchased package.
+ * Appointments that have already started stay Booked: the PT or the Receptionist records them.
+ * Returns the number of cancelled appointments.
+ */
+async function cancelUpcomingAppointmentsOfMember(tx, memberId) {
+  const r = await query(
+    tx,
+    `UPDATE a SET Status = 'Cancelled', CancelledBy = 'System', CancelledAt = GETDATE()
+       FROM dbo.PT_APPOINTMENT a
+       JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = a.PurchasedPackageID
+       JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
+       JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = a.WorkScheduleID
+       JOIN dbo.TIME_SLOT t          ON t.TimeSlotID = a.TimeSlotID
+      WHERE v.MemberID = @memberId AND a.Status = 'Booked'
+        AND CAST(ws.WorkDate AS DATETIME) + CAST(t.StartTime AS DATETIME) > GETDATE()`,
+    { memberId },
+  );
+  return r.rowsAffected[0];
+}
+
+module.exports = {
+  findAccountByEmail,
+  findAccountById,
+  updatePasswordHash,
+  updateAccountStatus,
+  cancelUpcomingAppointmentsOfMember,
+};

@@ -25,6 +25,7 @@
 /* Scan bar (prototype .ck-scan) */
 .checkin-scan {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-5);
   padding: var(--space-5) var(--space-6);
@@ -44,8 +45,9 @@
   height: 32px;
 }
 
+/* Keep the title readable: the buttons and the input go to the next line instead */
 .checkin-scan__text {
-  flex: 1;
+  flex: 1 1 14rem;
   min-width: 0;
 }
 
@@ -278,10 +280,6 @@
   .checkin {
     padding: 0;
   }
-
-  .checkin-scan {
-    flex-wrap: wrap;
-  }
 }
 
 @media (max-width: 40rem) {
@@ -323,4 +321,40 @@
 
 .checkin-spa__summary dt {
   color: var(--color-text-muted);
+}
+
+/* Camera mode (cameraScan.js): the webcam picture, shown like a mirror, with its status */
+.checkin-camera {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+
+.checkin-camera__video {
+  display: block;
+  flex: 0 0 auto;
+  width: 240px;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+  background: #000;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.checkin-camera__title {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .checkin-camera {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .checkin-camera__video {
+    width: 100%;
+  }
 }
