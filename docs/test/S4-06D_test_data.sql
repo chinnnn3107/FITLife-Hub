@@ -14,13 +14,17 @@
 -- WHAT IT CREATES (codes = "Test data" sheet of the workbook):
 --   2  INS-2 (Noah Fischer, branch 1) and an instructor of branch 2 (Lucas Hart, for GS-E)
 --   3  M-Exp, M-New, M-Body, M-Tier, M-Dis, LY-1..LY-10 (members)
---   4  M-Exp expired GroupClass package, PP-M (GroupClass package of M-Mia, valid today), PP-Dis (GroupClass package of M-Dis)
---   5  GS-A, GS-B, GS-C, GS-E, GS-F, GS-X + M-Mia PT appointment on D 17:00-18:00
+--   4  M-Exp expired GroupClass package, PP-M (GroupClass package of M-Mia, valid today), PP-Dis (GroupClass package of M-Dis),
+--      CR-1..CR-4 (four members with a valid package: the people who stay checked in at branch 2)
+--   5  GS-A, GS-B, GS-C, GS-E, GS-F, GS-X, GS-P (past session, Scheduled, slot ended) + M-Mia PT appointment on D 17:00-18:00
 --   6  BODY-H (3 measurements of M-Body) and one measurement of M-Betty
+--   8  (separate batch at the end) the 4 open check-ins of CR-1..CR-4 at branch 2 and the closing of CI4: the crowd of branch 2 is
+--      exactly 4 people. Run it on the day of the UC 2.22 / UC 2.6-02 cases (see the note in section 8).
 --   UC 2.40 and UC 2.23 need no extra rows: they use the seed tiers / branches / amenities and create their own
 --   rows (Diamond tier, test branch, Massage Room). Section 7 only CHECKS that those names are free.
 --
 -- NOT CREATED HERE (done by the cases themselves): BR-T, AM-T, TIER-T, new registrations.
+-- GS-S1 (seed) is already Completed (06-demo-seed.sql calls sp_CompleteGroupSession); GS-S2 and GS-S3 are Scheduled and ended.
 -- All demo accounts use the seed password hash (abc123, dev only).
 -- =========================================================================
 USE FITLifeDB;          -- change if your test database has another name
@@ -132,9 +136,28 @@ EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = 4, @Paymen
 EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = @MDis, @PaymentMethod = 'Cash',
      @Packages = N'[{"packageId":3}]', @InvoiceID = @inv OUTPUT;
 
+-- CR-1..CR-4: members who stay checked in at branch 2 (section 8). Each one gets a GroupClass package today because the
+-- check-in trigger needs a package valid on the check-in date (CHK-03). Their loyalty year is 2026 like every other member.
+DECLARE @c INT = 1, @crId INT, @crMail VARCHAR(100), @crPhone VARCHAR(15), @crNid VARCHAR(20), @crName NVARCHAR(100);
+WHILE @c <= 4
+BEGIN
+    SET @crMail  = 'crowd' + RIGHT('0' + CAST(@c AS VARCHAR(2)), 2) + '@gmail.com';
+    SET @crPhone = '09770000' + RIGHT('0' + CAST(@c AS VARCHAR(2)), 2);
+    SET @crNid   = '0792000200' + RIGHT('0' + CAST(@c AS VARCHAR(2)), 2);
+    SET @crName  = N'Crowd Test ' + RIGHT('0' + CAST(@c AS NVARCHAR(2)), 2);
+    EXEC dbo.sp_CreateMember @Email = @crMail, @PasswordHash = @hash, @FullName = @crName,
+         @PhoneNumber = @crPhone, @NationalID = @crNid, @Gender = 'Female', @DateOfBirth = '1999-01-01',
+         @RegisteredDate = '2026-06-01', @MemberID = @crId OUTPUT;
+    EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = @crId, @PaymentMethod = 'Cash',
+         @Packages = N'[{"packageId":3}]', @InvoiceID = @inv OUTPUT;
+    SET @c = @c + 1;
+END;
+
 -- -------------------------------------------------------------------------
 -- 5. GROUP SESSIONS (direct insert; TR_GroupSession_Rules checks instructor, branch hours, capacity)
 --    TimeSlotID = start hour - 5: 09:00 = 4, 10:00 = 5, 17:00 = 12, 18:00 = 13.
+--    GS-P is dated T-3 (already ended) and stays Scheduled: UC 2.44 cases 05-09 need an ended Scheduled session that
+--    the earlier cases have not completed (GS-S2 and GS-S3 become Completed in TC-UC2.44-01 and 02).
 --    GroupClassID: 1 Morning Hatha Yoga, 2 Evening Vinyasa Flow, 3 Zumba Party. INS-1 = EmployeeID 11.
 -- -------------------------------------------------------------------------
 INSERT INTO dbo.GROUP_SESSION (SessionDate, GroupClassID, EmployeeID, TimeSlotID, Capacity, Status) VALUES
@@ -147,6 +170,9 @@ INSERT INTO dbo.GROUP_SESSION (SessionDate, GroupClassID, EmployeeID, TimeSlotID
 
 UPDATE dbo.GROUP_SESSION SET Status = 'Cancelled'
 WHERE SessionDate = DATEADD(DAY, 2, @D) AND GroupClassID = 2 AND EmployeeID = 11 AND TimeSlotID = 13;
+
+INSERT INTO dbo.GROUP_SESSION (SessionDate, GroupClassID, EmployeeID, TimeSlotID, Capacity, Status) VALUES
+(DATEADD(DAY, -3, @T), 3, 11, 5, 20, 'Scheduled');   -- GS-P  Zumba Party, T-3 10:00-11:00, INS-1, branch 1, slot ended, still Scheduled
 
 -- M-Mia (MemberID 4, PT package PurchasedPackageID 7) books James Parker (EmployeeID 3, evening shift 3) on D 17:00-18:00,
 -- the same slot as GS-F (case TC-UC2.43 overlap). James has no schedule row for D unless the seed loop reached it.
@@ -184,13 +210,13 @@ SELECT t.TierID, t.TierName, t.TierRank, t.MinYearlyPoints, t.DiscountPercent, C
 FROM dbo.MEMBER_TIER t LEFT JOIN dbo.MEMBER m ON m.TierID = t.TierID
 GROUP BY t.TierID, t.TierName, t.TierRank, t.MinYearlyPoints, t.DiscountPercent ORDER BY t.TierRank;
 
-PRINT '--- 7.3 Members of the script: expect LY-1..10 with the points of section 3 and M-Tier with 40 points, PointsYear 2026';
+PRINT '--- 7.3 Members of the script: expect LY-1..10 with the points of section 3, M-Tier with 40 points, CR-1..4 with 36 points (GroupClass package), all PointsYear 2026';
 SELECT m.MemberID, m.FullName, m.PhoneNumber, m.LoyaltyPoints, m.PointsYear, t.TierName
 FROM dbo.MEMBER m JOIN dbo.MEMBER_TIER t ON t.TierID = m.TierID
-WHERE m.MemberID <= 4 OR m.FullName LIKE N'Loyalty Test %' OR m.FullName IN (N'Edward Cole', N'Nora Hill', N'Brian Walker', N'Tyler Brooks', N'Dana Price')
+WHERE m.MemberID <= 4 OR m.FullName LIKE N'Loyalty Test %' OR m.FullName LIKE N'Crowd Test %' OR m.FullName IN (N'Edward Cole', N'Nora Hill', N'Brian Walker', N'Tyler Brooks', N'Dana Price')
 ORDER BY m.MemberID;
 
-PRINT '--- 7.4 Group sessions: expect GS-S1..S3 (seed) + 6 new rows, one Cancelled (GS-X)';
+PRINT '--- 7.4 Group sessions: expect GS-S1 (Completed) and GS-S2, GS-S3 (Scheduled) from the seed + 7 new rows (GS-A, B, C, E, F, X Cancelled, P Scheduled in the past)';
 SELECT gs.GroupSessionID, gs.SessionDate, c.ClassName, e.FullName AS Instructor, ts.StartTime, gs.Capacity, gs.Status
 FROM dbo.GROUP_SESSION gs
 JOIN dbo.GROUP_CLASS c ON c.GroupClassID = gs.GroupClassID
@@ -218,4 +244,39 @@ JOIN dbo.ACCOUNT a ON a.AccountID = m.AccountID
 JOIN dbo.INVOICE v ON v.MemberID = m.MemberID
 JOIN dbo.PURCHASED_PACKAGE pp ON pp.InvoiceID = v.InvoiceID
 WHERE m.FullName = N'Dana Price';
+
+PRINT '--- 7.8 Members still in loyalty year 2026: expect 23 (4 seed + M-Exp, M-New, M-Body, M-Tier, M-Dis + LY-1..10 + CR-1..4)';
+SELECT COUNT(*) AS MembersPointsYear2026 FROM dbo.MEMBER WHERE PointsYear < 2027;
+GO
+
+-- -------------------------------------------------------------------------
+-- 8. OPEN CHECK-INS AT BRANCH 2 (UC 2.22 cases 01-04, UC 2.6 case 02): the crowd of branch 2 must be exactly 4 people.
+--    WHY A SEPARATE BATCH: the auto check-out job of UC 2.21 closes every open check-in of a branch at its closing time (22:00)
+--    and once at API start-up, so open check-ins of an earlier day do not survive; the seed check-in CI4 (04/11/2026) is closed
+--    by that job as soon as the API starts. This batch closes CI4 the same way and opens one check-in per CR member.
+--    WHEN: on the day of the UC 2.22 cases, between 06:10 and 21:30 (branch hours 06:00-22:00; the check-in time is the
+--    current time minus 1..4 minutes). It can be run again: it only opens a check-in for a CR member who has no open one.
+-- -------------------------------------------------------------------------
+USE FITLifeDB;          -- change if your test database has another name
+GO
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+DECLARE @now DATETIME = GETDATE();
+IF CAST(DATEADD(MINUTE, -4, @now) AS TIME) < '06:00' OR CAST(@now AS TIME) >= '21:30'
+    PRINT 'SKIPPED: run section 8 between 06:10 and 21:30 (the check-in time must be inside the opening hours of branch 2).';
+ELSE
+BEGIN
+    BEGIN TRANSACTION;
+    UPDATE dbo.CHECK_IN SET CheckOutTime = '2026-11-04T22:00:00' WHERE CheckInID = 4 AND CheckOutTime IS NULL;   -- CI4, as the job does
+    INSERT INTO dbo.CHECK_IN (MemberID, BranchID, CheckInTime)
+    SELECT m.MemberID, 2, DATEADD(MINUTE, -CAST(ROW_NUMBER() OVER (ORDER BY m.MemberID) AS INT), @now)
+    FROM dbo.MEMBER m
+    WHERE m.FullName LIKE N'Crowd Test %'
+      AND NOT EXISTS (SELECT 1 FROM dbo.CHECK_IN c WHERE c.MemberID = m.MemberID AND c.CheckOutTime IS NULL);
+    COMMIT TRANSACTION;
+END;
+
+PRINT '--- 8.1 Open check-ins now: expect branch 2 = 4 (CR-1..CR-4) and no row for branch 1';
+SELECT c.BranchID, COUNT(*) AS OpenCheckIns
+FROM dbo.CHECK_IN c WHERE c.CheckOutTime IS NULL AND c.CheckInTime <= GETDATE() GROUP BY c.BranchID;
 GO
