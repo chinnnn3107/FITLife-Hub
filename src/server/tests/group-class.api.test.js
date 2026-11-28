@@ -243,6 +243,10 @@ test('a member registers with a valid GroupClass package, once, and can cancel a
   assert.equal(cancelled.data.freePlaces, 5);
   assert.equal((await call('mia', 'POST', `${path}/cancel-registration`, { purchasedPackageId: fx.miaPP })).code, 'NOT_REGISTERED');
 
+  const staffView = await call('rec1', 'GET', path);
+  assert.equal(staffView.status, 200);
+  assert.deepEqual(staffView.data.registrations, [], 'a Scheduled session lists only the Registered members (UC 2.45)');
+
   const again = await call('mia', 'POST', `${path}/registrations`, { purchasedPackageId: fx.miaPP });
   assert.equal(again.status, 201);
   const rows = await sqlOne('SELECT COUNT(*) AS N FROM dbo.GROUP_PARTICIPATION WHERE GroupSessionID = @id', { id: session.groupSessionId });

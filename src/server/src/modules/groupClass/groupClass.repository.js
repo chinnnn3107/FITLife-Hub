@@ -310,14 +310,16 @@ async function findSession(executor, groupSessionId, lock, memberId) {
 }
 
 // The registrations of a session (staff view), Registered first.
-async function findRegistrations(executor, groupSessionId) {
+// onlyRegistered = true: leave out the Cancelled participations (UC 2.45, step 5).
+async function findRegistrations(executor, groupSessionId, onlyRegistered = false) {
   const result = await query(
     executor,
     `SELECT p.PurchasedPackageID, p.MemberID, p.MemberName, p.Status
        FROM dbo.vw_GroupParticipation_Detail p
       WHERE p.GroupSessionID = @id
+        AND (@onlyRegistered = 0 OR p.Status = 'Registered')
       ORDER BY CASE WHEN p.Status = 'Registered' THEN 0 ELSE 1 END, p.MemberName`,
-    { id: int(groupSessionId) },
+    { id: int(groupSessionId), onlyRegistered: [sql.Bit, onlyRegistered ? 1 : 0] },
   );
   return result.recordset.map((row) => ({
     purchasedPackageId: row.PurchasedPackageID,
