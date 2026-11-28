@@ -1,5 +1,6 @@
 "use strict";
 const repo = require("./identity.repository");
+const unitOfWork = require("../../db/unitOfWork");
 const passwordHasher = require("./passwordHasher");
 const tokenService = require("./tokenService");
 const mailService = require("./mailService");
@@ -191,7 +192,8 @@ async function resetPassword({ resetToken, newPassword }) {
  * UC 2.5 alt. flow 4, UC 2.25 alt. flow 4: the Admin locks (DISABLED) or unlocks (ACTIVE) an account.
  * Nothing else is needed to end the sessions of a locked account: authenticate reads the account
  * on every request and answers 401 SESSION_REVOKED once it is Disabled.
- * The purchased packages and appointments of a locked member are not changed.
+ * Locking a member also cancels their PT appointments that have not started (the sessions are returned);
+ * the purchased packages themselves are not changed. Unlocking does not bring the appointments back.
  * `admin` is the user of the request (req.user).
  */
 async function setAccountStatus(accountId, status, admin) {
@@ -221,6 +223,16 @@ async function setAccountStatus(accountId, status, admin) {
         "The employee has left, the account cannot be unlocked.",
       ),
     );
+  }
+
+  // A locked member cannot log in to cancel, so their upcoming PT appointments are cancelled first
+  // and the sessions go back to the packages. Both changes are in one transaction.
+  if (status === "DISABLED" && row.MemberID) {
+    return unitOfWork.withTransaction(async function (tx) {
+      const cancelled = await repo.cancelUpcomingAppointmentsOfMember(tx, row.MemberID);
+      await repo.updateAccountStatus(accountId, AccountStatus.toDb(status), tx);
+      return { accountId: accountId, status: status, cancelledAppointments: cancelled };
+    });
   }
 
   await repo.updateAccountStatus(accountId, AccountStatus.toDb(status));

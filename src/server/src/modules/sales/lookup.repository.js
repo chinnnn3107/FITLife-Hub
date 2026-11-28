@@ -13,7 +13,7 @@ async function members(filters, { deskProfile = false } = {}) {
 
   const sql = `
     SELECT COUNT(*) AS Total FROM dbo.MEMBER m WHERE ${where};
-    SELECT m.MemberID, m.FullName, m.PhoneNumber, m.TierID, t.TierName, t.TierRank, t.DiscountPercent,
+    SELECT m.MemberID, m.AccountID, m.FullName, m.PhoneNumber, m.TierID, t.TierName, t.TierRank, t.DiscountPercent,
            a.Status AS AccountStatus${deskProfile ? `, a.Email,
            (SELECT COUNT(*) FROM dbo.vw_PurchasedPackage_Today p
             WHERE p.MemberID = m.MemberID AND p.State = 'Valid') AS ValidPackages` : ''}
@@ -37,6 +37,8 @@ async function members(filters, { deskProfile = false } = {}) {
   for (const row of result.recordsets[1].map(camel)) {
     data.push({
       memberId: row.memberId,
+      // The Admin locks or unlocks the member with PATCH /accounts/{accountId}/status (UC 2.5, alt. flow 4).
+      accountId: row.accountId,
       fullName: row.fullName,
       phoneNumber: row.phoneNumber,
       accountStatus: row.accountStatus,
