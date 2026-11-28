@@ -257,7 +257,9 @@ async function getSession(groupSessionId, user) {
   if (user.role === 'MEMBER') {
     return session;
   }
-  const registrations = await repository.findRegistrations(null, groupSessionId);
+  // UC 2.45, step 5: while the session is Scheduled the staff see only the Registered members;
+  // after it is Completed or Cancelled they see every participation with its status (attendance, UC 2.44).
+  const registrations = await repository.findRegistrations(null, groupSessionId, session.status === 'SCHEDULED');
   return { ...shapeFor(session, user), registrations: registrations };
 }
 
