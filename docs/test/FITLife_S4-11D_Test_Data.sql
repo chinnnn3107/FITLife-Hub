@@ -1,5 +1,5 @@
 -- =========================================================================
--- FITLife | docs/test/S4-06D_test_data.sql
+-- FITLife | docs/test/FITLife_S4-11D_Test_Data.sql
 -- SCRUM-99 (S4-06D): test data for the test cases in FITLife_S4-06D_Test_Cases.xlsx
 -- (UC 2.6, 2.22, 2.23, 2.40, 2.41, 2.42, 2.43, 2.44, 2.45, 2.46, 2.50, 2.51, 2.52, 2.53).
 --
