@@ -81,7 +81,7 @@ src/server/
 ├── .env.example
 ├── tests/                   unit, HTTP and opt-in SQL integration tests
 └── src/
-    ├── server.js            Starts the pool and HTTP server, graceful shutdown (Scheduler later)
+    ├── server.js            Starts the pool, the HTTP server and the scheduler; graceful shutdown
     ├── app.js               Express app: middleware order, /health, /api/v1, error handlers
     ├── routes.js            Registers each feature module's router under /api/v1
     ├── config/              env.js (validated settings)
@@ -89,11 +89,10 @@ src/server/
     ├── middleware/          requestId, language, security (CORS, Helmet, rate limits), validate, errorHandler,
     │                        auth (authenticate, requireRole, assertBranchScope)
     ├── shared/              errors, dbErrors, response, pagination, logger, enums (API <-> database values)
-    ├── modules/             one folder per feature module (identity, membership, booking, sales, staff,
-    │   │                    branch, reporting, assistant); health/ is the smallest example
+    ├── modules/             one folder per feature module (sections 7, 8 and 10); health/ is the smallest example
     │   ├── health/          health.routes.js / .controller.js / .service.js / .repository.js
     │   └── identity/        /auth endpoints: the four layers + schemas, passwordHasher, tokenService, mailService
-    └── jobs/                Scheduler jobs
+    └── jobs/                scheduler.js + auto-check-out, loyalty-cycle, freed-slot-notification (section 7.1)
 ```
 
 The folder layout follows Figure 28 of the Software Architecture Document. The database scripts are not here: they are the separate `src/database/` folder, next to `src/client/` and `src/server/`.
@@ -142,7 +141,23 @@ Endpoints of the identity module (`/api/v1/auth`, API Contract Table 13): `POST 
 - **Password recovery:** `forgot` always answers 202 with the same message. For an active account it sends a link `CLIENT_URL/pages/public/reset-password.html#token=...`, valid 30 minutes and usable once. Without `SMTP_HOST` the link appears in the server log.
 - **Password rules:** 8 to 72 characters with at least one letter and one digit. Never log or return a password or a hash.
 
-## 7. Modules, scheduled jobs and tests (S3-18, SCRUM-75)
+## 7. Modules, scheduled jobs and tests
+
+Every module is mounted under `/api/v1` in `src/routes.js`. Sections 7, 8 and 10 describe them; the full request and response bodies are in the API Contract v1.2.
+
+### Accounts, staff, schedules, members and exercise library (S3-15, S4-01, S4-04)
+
+| Module folder | Endpoints (API Contract v1.2) | Roles | Use cases |
+|---|---|---|---|
+| `modules/identity/` | `/auth/*` (section 6), `PATCH /accounts/{id}/status` (lock / unlock) | Admin for lock / unlock | UC 2.2 - 2.5, 2.25 |
+| `modules/staff/` | `GET/POST /employees`, `GET/PATCH /employees/{id}`, `GET/POST /employees/{id}/branch-assignments`, `POST /employees/{id}/terminate`, `PATCH /employees/{id}/salary`, `GET /salary-report`, `GET /pt-commissions` | Admin writes and reads the salary report; Branch Manager lists the employees of their branch; each staff member reads their own record; PT commissions: the PT (own) and Admin | UC 2.1, 2.25, 2.27 - 2.29, 2.37 |
+| `modules/workSchedule/` | `GET/POST /work-shifts`, `PATCH/DELETE /work-shifts/{id}`, `GET/POST /work-schedules`, `POST /work-schedules/{id}/cancel` | Shifts: Admin; work schedules: created and cancelled by the Branch Manager (own branch); read by staff | UC 2.16, 2.26 |
+| `modules/timeSlot/` | `POST /time-slots`, `PATCH/DELETE /time-slots/{id}` (`GET /time-slots` is in `booking`) | Admin | UC 2.24 |
+| `modules/member/` | `GET/PATCH /members/{id}` (profile) | The Member (own profile), Receptionist, Branch Manager, Admin | UC 2.5 |
+| `modules/bodyMeasurement/` | `GET/POST /members/{id}/body-measurements`, `PATCH /members/{id}/body-measurements/{date}` | Receptionist records and corrects; Member (own), Receptionist and PT read | UC 2.50, 2.51 |
+| `modules/exercise/` | `GET /exercises`, `GET /exercises/{id}`, `POST /exercises`, `DELETE /exercises/{id}` | Admin writes; Members read | UC 2.52, 2.53 |
+
+### Branches, check-in and loyalty (S3-18, SCRUM-75)
 
 | Module folder | Files | Endpoints (API Contract v1.2) | Use cases |
 |---|---|---|---|
@@ -157,8 +172,8 @@ Other modules call a feature only through its **service**:
   checkout `withTransaction`, call `prepareMemberForInvoice(tx, memberId, issuedAt)` before inserting the invoice
   (tier discount, INV-09) and `addInvoicePoints(tx, { memberId, totalAmount, issuedAt })` after it (points and tier
   upgrade, LOY-02/04/05). The year-start rule (LOY-06) is applied first when the member's points year is old.
-- `modules/membership/package-validity.js` is a temporary adapter for the purchased-package validity check of S3-16;
-  replace its body with a call to that service when it is merged.
+- `modules/membership/package-validity.js` gives check-in the valid purchased packages of a Member. It reads
+  `dbo.fn_PurchasedPackage_State`, the same rule as the check-in trigger and the `membership` service.
 
 ### 7.1 Scheduled jobs (`src/jobs/`, node-cron, time zone Asia/Ho_Chi_Minh)
 
@@ -166,28 +181,28 @@ Other modules call a feature only through its **service**:
 |---|---|---|
 | `auto-check-out` (UC 2.21, F1) | every minute, and at start-up | Closes every open check-in whose branch has closed, with the closing time as exit time (`sp_CloseOpenCheckIns`). Branches close at different times that the Admin can change, so one per-minute job replaces one schedule per branch |
 | `loyalty-cycle` (UC 2.41, F2) | 1 January 00:05, and at start-up | Tier from last year's points, points to 0, new points year (`sp_ApplyLoyaltyYearStart`). Members already processed are skipped; retried 3 times after a failure |
+| `freed-slot-notification` (UC 2.48, REQ-05) | every minute | Emails the Members with a matching Pending booking request when a PT slot is freed (queued by `booking/freedSlots.queueFreedSlot`, section 8) |
+
+Only one running API may have `SCHEDULER_ENABLED=true`.
 
 ### 7.2 Tests
 
 ```bash
-npm test          # node:test, no database needed (in-memory repositories + HTTP checks before the database)
+npm run test:unit   # no database
+npm test            # every test; the root-level *.api.test.js use the database of .env
 ```
 
-The tests cover the service rules (check-in checks, double check-in, 500 check-ins at peak, check-out, auto check-out,
-occupancy and scope, tier rules, points and upgrade, year-start rule) and the role and validation checks of every new
-endpoint. The test cases and results are listed in `docs/test/FITLife_S3-18_Module_Test_Cases.md`.
+Which tests need a database, and how to run the SQL integration suites, is explained in [tests/README.md](tests/README.md). For this module group the service tests cover check-in checks, double check-in, 500 check-ins at peak, check-out, auto check-out, occupancy and scope, tier rules, points and upgrade, and the year-start rule; the earlier test cases are in `docs/test/FITLife_S3-18_Module_Test_Cases.md`.
 
-### 7.3 Calling the API before the authentication task exists (`DEV_AUTH`)
+### 7.3 `DEV_AUTH` (development only, off by default)
 
-Until the JWT `AuthMiddleware` of S3-15 is merged, start the API with `DEV_AUTH=true` in `.env` and send the caller
-in a header (same fields as the JWT claims). Seed data: Receptionist Emily Carter = employee 2 at branch 1; Admin = employee 6.
+Real login exists (section 6), so `DEV_AUTH=false` is the normal setting and the only one allowed in production (the API refuses to start otherwise). For a quick local test without logging in, `DEV_AUTH=true` makes the API accept the caller in an `X-Dev-User` header when no Bearer token is sent:
 
 ```bash
 curl -H 'X-Dev-User: {"role":"RECEPTIONIST","personId":2,"branchId":1}' "http://localhost:3000/api/v1/check-ins/eligibility?phone=0901234567"
 ```
 
-The frontend sends this header automatically for a developer mock session (`js/core/devSession.js`).
-`middleware/rbac.js` (`requireRole`, branch scope) reads `req.user` and does not change when the real middleware arrives.
+Seed data: Receptionist Emily Carter = employee 2 at branch 1; Admin = employee 6. The frontend's *Developer preview* mock session sends this header (`js/core/devSession.js`). Role and branch checks (`middleware/rbac.js`) work the same way with either source of `req.user`.
 
 ## 8. Modules: packages, PT booking and group classes (S3-16, S4-02)
 
@@ -243,42 +258,34 @@ sqlcmd -S "localhost,1433" -U sa -P "<password>" -C -d FITLifeDB -Q "SELECT COUN
 
 If the first command fails, the problem is the SQL Server settings or the login, not the backend. If only the second fails, the database is missing (it should print `30`).
 
+## 10. Package sales, POS checkout, retail, inventory and reports (S3-17, S4-03)
 
-## Retail checkout
+| Module folder | Main endpoints | Use cases |
+|---|---|---|
+| `modules/catalog/` | Products, variants, product and package images | UC 2.30 |
+| `modules/inventory/` | Branch stock, restock, stock correction, low-stock list | UC 2.30 |
+| `modules/sales/` | POS lookups (member, products, packages), `POST /invoices`, invoice list and detail, `POST /purchased-packages/{id}/spa-visits` | UC 2.31, 2.32, 2.54 |
+| `modules/reporting/` | `/reports/revenue`, `/reports/best-sellers`, `/reports/top-packages`, `/branches/{id}/daily-revenue`, membership growth, peak hours, PT ratings | UC 2.32 - 2.36 |
 
-Retail follows API Contract v1.2 and INV-08: totalAmount = subtotal - round(subtotal * tierDiscountPercent / 100) - discountAmount. All amounts are whole VND. No VAT is added. Member points are floor(totalAmount / 100000); walk-in buyers have no discount, no points and cannot buy packages.
+### 10.1 Invoice rules
 
-### Database compatibility
+- `totalAmount = subtotal - round(subtotal * tierDiscountPercent / 100) - discountAmount`, in whole VND; **no VAT** (INV-08).
+- Points: `floor(totalAmount / 100000)` for a Member. A walk-in buyer gets no discount and no points and cannot buy packages.
+- `POST /invoices` needs an `Idempotency-Key` header and `expectedTotalAmount`, with `memberId`, `newMember` or neither (walk-in). The employee and branch come from the logged-in user and their active branch assignment. An identical retry within ten minutes returns the first result (kept in one API process).
+- One transaction: optional new Member (`sp_CreateMember`, with a random unknown password; the Member sets a password through password recovery), `sp_CreateInvoice` (purchased packages activated on the invoice date, stock decreased by trigger, points and tier upgrade), then a check of the saved total against `expectedTotalAmount`. Any failure or mismatch rolls everything back. Do not call a second package or loyalty writer for the same sale.
+- The response for a new Member holds only `memberId` and `accountId`; no password or hash is returned or logged.
 
-The four SQL scripts in schema/01, views/04, procedures/05 and seed/06 are restored to the approved SCRUM-68 baseline (44c3adb). The VAT migration is removed. The API works with that existing database: it does not read or write VAT columns and calls sp_CreateInvoice using its original parameters. expectedTotalAmount remains an API field, checked in the Node transaction, not a stored-procedure parameter. Node holds price/tier reads for the transaction and verifies the saved total before commit; a mismatch rolls everything back and requires payment reconfirmation. No change to the approved SQL procedure is required.
+### 10.2 Inventory, Spa visits and reports
 
-If the earlier VAT extension was already installed on a development database, stop the API and restore the approved views/04-derived-views.sql and procedures/05-business-procedures.sql through SSMS before using this version. Do not rebuild the database, rewrite immutable invoices, or drop columns containing historical data. Extra VAT columns can remain unused. Existing invoices keep their originally saved TotalAmount, and reports continue to use that historical total. An old VAT-adding procedure will be rejected by the transaction's final-total check rather than silently charging an extra amount. These notes do not run any database update.
+- Branch Managers restock and correct stock at their own branch, Admins at every branch; Receptionists only read stock. Roles are checked again against the database inside the transaction.
+- A Spa visit uses one session of a valid Spa package (`sp_ConfirmSpaVisit`); a package with no session left is rejected.
+- Revenue uses `INVOICE.TotalAmount` after discounts. Best-seller revenue spreads that amount over the invoice lines (rounding remainder on the first line). `GET /reports/top-packages` is Admin-only (`months=6`, `limit=10` by default) and is shown on the Admin dashboard.
+- The POS lookup field accepts `FITLIFE:MEMBER:<id>`, `member:<id>` or a Member ID typed or read by a barcode scanner, or an exact phone number. Camera QR scanning is available on the check-in page.
 
-### Local development and production
+### 10.3 Images and production notes
 
-For an existing v1.2 development database, apply the updated `sp_ConfirmSpaVisit` definition from `src/database/procedures/05-business-procedures.sql` in SSMS before testing Spa visits. Select the definition through its next `GO` in the correct database. This changes the procedure definition only.
+- Image uploads accept PNG, JPEG and WebP up to 3 MB. In development they are stored in a local folder and served at `/uploads`; in production `IMAGE_UPLOAD_DIR` must point to a persistent folder (the default folder is neither written nor served).
+- In production the API does not serve `src/client`: host the frontend separately and add its origin to `CORS_ORIGINS`.
+- A database built before the Spa change needs the current `sp_ConfirmSpaVisit` from `src/database/procedures/05-business-procedures.sql` (run that definition in SSMS), or a rebuild with `run-all.ps1`.
 
-- Configure the SQL login, JWT_SECRET and shared Auth/recovery settings in .env, install dependencies with npm install and start with npm start.
-- In development, the API serves the frontend at http://localhost:3000 and local uploaded images at /uploads. This is a local convenience, not production frontend hosting.
-- In production, the API does not serve the client directory. Host the client separately and allow its origin through CORS_ORIGINS.
-- Image uploads accept PNG/JPEG/WebP up to 3 MB. Production requires IMAGE_UPLOAD_DIR to point to a persistent mounted directory, or an external storage adapter. The default ephemeral upload directory is neither accepted for writes nor served in production.
-- Demo accounts use password abc123: emily.carter@gmail.com (Receptionist), michael.turner@gmail.com (Branch Manager), william.hayes@gmail.com (Admin).
-- A scanner can enter FITLIFE:MEMBER:1, member:1 or a numeric Member ID into the POS lookup field; phone lookup is exact. Camera scanning is not implemented.
-
-### Checkout and integrations
-
-POST /invoices requires Idempotency-Key and expectedTotalAmount, with either memberId, newMember or neither. The issuing employee and branch come from the authenticated identity and active database assignment. Identical retries share the first result for ten minutes in one API process; durable or multi-instance idempotency remains outside this foundation.
-
-The temporary Member/Purchased Package adapters still call sp_CreateMember and sp_CreateInvoice inside one shared SQL transaction. Member creation hashes an unknown random password; the response contains only newMember.memberId and newMember.accountId. No password or hash is returned or intentionally logged. The member sets their password through the shared S3-15 recovery flow; configure its mail delivery and recovery UI separately. Checkout does not send recovery emails itself.
-
-sp_CreateInvoice already creates purchased packages, decreases branch stock through the product-line trigger, adds points and raises the tier. Do not also call S3-16 createForInvoice or a second loyalty writer for the same sale. Replacing the foundation adapter with the shared service must keep every write in the same transaction and remove the corresponding SQL writes, not duplicate them.
-
-### Inventory and reports
-
-Branch Managers can restock and correct inventory at their assigned branch; Admins can do so across branches without a branch assignment. Both roles are rechecked against active database accounts inside the transaction. Receptionists have read-only stock access.
-
-Revenue is computed from INVOICE.TotalAmount after discounts. Best-seller revenue allocates that final amount proportionally across invoice lines and assigns the rounding remainder to the first line. GET /reports/top-packages is Admin-only, with months=6 and limit=10 by default, and ranks packages across all branches by allocated revenue over the rolling period. The Admin dashboard displays that six-month report independently of the main report's date filters.
-
-### Verification
-
-Run npm run check, npm run test:unit and npm run test:api. The SQL integration suite runs only when SQL_TEST_ENABLED=1 and needs a login permitted to CREATE DATABASE; it creates and removes its own uniquely named test database. It never rebuilds FITLifeDB. Real rollback/concurrency checks and the under-one-second HTTP timing gate remain unverified until that suite passes. Current evidence is recorded in tests/README.md.
+Tests of this part: `npm run test:unit` and `npm run test:api`; the real SQL checkout, concurrency and rollback suite runs with `SQL_TEST_ENABLED=1` (see [tests/README.md](tests/README.md)).

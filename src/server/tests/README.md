@@ -1,35 +1,44 @@
-# Retail verification
+# FITLife – Backend tests
 
-The reviewed implementation follows INV-08 without VAT. New-member responses contain account/member identifiers only. Stock writes allow Branch Manager and Admin, with branch scoping enforced for managers.
+Automated tests of the Express API in `src/server`, written with the built-in Node.js test runner (`node:test`). They complement the manual system tests of the [Test Plan](../../../docs/test/FITLife_Test_Plan_v1.1.docx), whose test cases and reports are in [`docs/test/`](../../../docs/test/).
 
-## Current results
+## 1. Run
 
-| Check | Result | Limit |
-| --- | --- | --- |
-| JavaScript syntax | Passed: 136 files | Includes frontend dictionaries repaired after merge |
-| Retail unit tests | Passed: 60 tests | Transaction adapters and repositories are simulated |
-| Existing Branch, Check-in and Loyalty service tests | Passed: 46 tests | No real SQL connection is used |
-| HTTP suite | Blocked: missing nodemailer | Merged Auth dependencies need npm install; not counted as passed |
-| Real SQL and timing | Not run | Requires SQL_TEST_ENABLED=1 and CREATE DATABASE permission |
-| Browser UI after this correction | Not rerun | Previous VAT-era fixture checks do not verify this version |
-
-Unit coverage includes no-tax invoice totals and rounding, point boundaries, duplicate-request handling, unchanged data after injected failures, password/hash exclusion from new-member responses, rollback when the database total differs, Admin stock writes without an assignment, manager branch boundaries, inactive accounts and rolling six-month reporting.
-
-The SQL suite bootstraps the approved schema without VAT columns and calls the original sp_CreateInvoice signature. It checks successful checkout, real rollback after an injected loyalty failure, simultaneous last-stock sales, immutable prices, new-member PT package creation, inventory correction and invoice/revenue reconciliation. It also measures full HTTP invoice creation with a warmed pool. No timing result or real-database atomicity claim is made until that suite runs successfully.
-
-## Run
-
-From src/server:
+From `src/server`, after `npm install`:
 
 ```powershell
-npm install
-npm run check
-npm run test:unit
-npm run test:api
-$env:SQL_TEST_ENABLED = '1'
-npm run test:sql
+npm run check       # syntax check of every source file (tests/check-syntax.js)
+npm run test:unit   # tests/unit: pure unit tests, no database
+npm run test:api    # tests/api: HTTP contract tests with stubbed repositories, no database
+npm test            # every *.test.js under tests/, including the root-level API tests that need the database
 ```
 
-The last suite uses a unique FITLifeRetail_Test_<pid>_<timestamp> database and removes only the database it created. It does not reset FITLifeDB. The shared root-level pt-booking.api.test.js separately targets the configured FITLifeDB and adds demo rows; run that broader suite only against an intended test database.
+The SQL integration suites are skipped unless they are switched on:
 
-No application database update, credentials change or commit was performed as part of this correction. See the backend README if the earlier VAT extension was already installed locally.
+```powershell
+$env:SQL_TEST_ENABLED = '1'
+npm run test:sql    # tests/integration
+```
+
+## 2. What needs a database
+
+| Group | Files | Database |
+| --- | --- | --- |
+| Unit tests | `tests/unit/*.test.js` (checkout, pricing, inventory, idempotency, permissions, reporting, CORS, freed PT slots, commission, contract values) | None |
+| Service tests | `tests/*.service.test.js` (account status, branches, check-in, loyalty, staff, salary, work schedules, time slots, exercises, body measurements, member profile, purchased-package scope) | None: in-memory repositories |
+| Route tests | `tests/api.routes.test.js`, `tests/rbac.routes.test.js` | None for the checks made before the database (authentication, roles, validation) |
+| HTTP contract tests | `tests/api/*.test.js` (retail, functional flows) | None: repositories are stubbed |
+| API tests | `tests/*.api.test.js` (PT booking, group classes, time slots, member profile, body measurements) | The `FITLifeDB` of `.env`, built and seeded with `src/database/run-all.ps1` |
+| SQL integration | `tests/integration/s3-15.db.test.js` | The `FITLifeDB` of `.env`; changes are rolled back |
+| SQL integration | `tests/integration/fitlife-sql.integration.test.js` (checkout, concurrency, rollback, snapshots, revenue) | Creates its own database `FITLifeRetail_Test_<pid>_<timestamp>` and drops it at the end; the login needs `CREATE DATABASE` |
+
+The API tests create their own rows (work schedules, packages, sessions, a second instructor `instructor.test@fitlife.test`, …) so they can be run again. They do add rows to the database of `.env`: point `DB_NAME` at a separate test database if you want to keep `FITLifeDB` unchanged. No test rebuilds or resets `FITLifeDB`.
+
+## 3. Writing a test
+
+- Put a pure function test in `tests/unit/`, a service test with in-memory repositories next to the others as `<module>.service.test.js`, and an HTTP test as `<module>.api.test.js`.
+- Shared helpers (`rejectsWith`, `useFakes` / `restoreFakes`, a fake transaction, SQL error builders) are in `tests/helpers.js`; the SQL integration fixtures are in `tests/integration/fitlife/`.
+- Name each test after the rule or use-case step it checks (for example `UC 2.11: rejects a second booking on the same slot`), so a failure can be traced to the Use-Case Specification.
+- Never log or assert on passwords or hashes; use the seed accounts (password `abc123`) only in API tests.
+
+Older module-level test cases are kept in [`docs/test/FITLife_S3-15_Module_Test_Cases.md`](../../../docs/test/FITLife_S3-15_Module_Test_Cases.md) and [`docs/test/FITLife_S3-18_Module_Test_Cases.md`](../../../docs/test/FITLife_S3-18_Module_Test_Cases.md).
