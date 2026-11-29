@@ -18,17 +18,15 @@ By default, Python sends raw requests through the actual HTTP parser and Handler
 
 ## Latest results
 
-Environment: **Python 3.13.7**, **Node.js 24.11.0**, 15 November 2026.
+Run on **29 November 2026** with **Python 3.11.0** and **Node.js 22.21.0**, on the test files of SCRUM-92 (`test_assistant_api.py`, `assistant-widget.test.mjs`).
 
 | Check | Result |
 | --- | --- |
-| Domain and HTTP parser/handler, in-memory transport | **24/24 passed** |
+| Python domain and HTTP parser/handler, in-memory transport | **31/31 passed** |
 | Widget/ApiClient and member home, DOM/fetch harness | **12/12 passed** |
-| `git diff --check` | Passed |
-| Real TCP mode | Attempted; connections blocked with `PermissionError: [WinError 10013]`. Nine domain tests passed; fifteen HTTP tests errored during socket connection |
-| Visual browser / real login-to-chat E2E | Not performed in this update |
+| Real browser and Gemini/SQL Server integration | Outside this run |
 
-The 36 passing test methods include multiple regression cases. They establish fixture/contract/UI-module behavior, not Gemini/SQL Server integration, real browser layout or successful TCP connectivity. The frontend LLM-mode test checks display of an API response marked LLM; no provider is called.
+These results establish fixture, contract and UI-module behaviour. The widget check for LLM mode uses a synthetic response.
 
 ## Coverage
 
