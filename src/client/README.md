@@ -3,13 +3,17 @@
 Vanilla **HTML + CSS + JavaScript (ES modules)**. No framework, no build step, no npm install.
 Visual direction follows the approved UI prototype (FITLife PA1 Wireframes): grey-white ground, white cards, one teal accent, lime for positive status, *Plus Jakarta Sans* + *IBM Plex Mono*.
 
-> Task: **SCRUM-69 / S3-07 – Set Up Frontend & Shared UI Components**
+> Started in SCRUM-69 / S3-07 (frontend shell and shared UI components); every module adds its own screens. Status: Sprint 4, Build 2.
 
 ---
 
 ## 1. Run it locally
 
-ES modules do **not** work from `file://`, so serve the folder over HTTP. Pick one:
+ES modules do **not** work from `file://`, so serve the folder over HTTP.
+
+**Recommended: through the API.** Outside production the Express API serves this folder, so start the backend ([backend README](../server/README.md)) and open http://localhost:3000. Then run `localStorage.setItem('fitlife.apiBaseUrl', '/api/v1')` once in the browser console so the public pages also use the real API (see below).
+
+**Frontend only** (UI work with mock data). Pick one:
 
 | Tool | Command |
 |---|---|
@@ -63,12 +67,14 @@ src/client/
 │   ├── layout/                 # shell.js (mountShell), navConfig.js (menus per portal/role)
 │   ├── components/             # toast, modal, table, badge, icons, chatWidget (Member AI assistant)
 │   ├── utils/                  # dom (el), format (VND, dates), form, errorDisplay (showError)
-│   └── pages/<portal>/<page>.js
+│   ├── vendor/                 # jsQR (camera QR scan) and qrcode (member QR code), with licences
+│   └── pages/<portal>/<page>.js  # plus pages/retail/ (checkout, invoices, inventory, products, packages, reports)
 └── pages/
     ├── public/                 # Public pages, NO login (visitors): packages, branches, products – UC 2.6
     ├── member/                 # Member portal       (role MEMBER)
-    ├── staff/                  # Staff portal        (RECEPTIONIST, PT, YOGA_COACH, SALES_STAFF, SPA_STAFF)
+    ├── staff/                  # Staff portal        (RECEPTIONIST, PT, INSTRUCTOR)
     ├── management/             # Management portal   (BRANCH_MANAGER, ADMIN)
+    ├── account/                # Account settings, every role (password change)
     ├── dev/components.html     # component gallery (living documentation)
     └── _template/              # copy this to start a new screen
 ```
@@ -133,18 +139,18 @@ Full live examples: **`pages/dev/components.html`**. Markup for each block is al
 
 ---
 
-## 6. API integration conventions (API Contract Specification v1.1)
+## 6. API integration conventions (API Contract Specification v1.2)
 
-The source of truth is `docs/analysis and design/FITLife_API_Contract_Specification_v1.1.docx` (Sections 2–4). This section is the short version for screen authors; `js/api/apiClient.js` already implements it.
+The source of truth is `docs/analysis and design/FITLife_API_Contract_Specification_v1.2.docx` (Sections 2–4). This section is the short version for screen authors; `js/api/apiClient.js` already implements it.
 
 **Base URL**: `/api/v1` (`API_BASE_URL` in `js/config.js`; development backend `http://localhost:3000/api/v1`, set it with `localStorage.setItem('fitlife.apiBaseUrl', …)`).
 **Paths**: plural kebab-case nouns (`/pt-appointments`), `me` for the logged-in person (`/members/me`), state changes as `POST /resource/{id}/action` (`/pt-appointments/{id}/cancel`). Fields are camelCase, enumerations UPPER_SNAKE_CASE (`BOOKED`, `ON_SALE`).
 
 **Auth**: log in with `POST /auth/login { email, password }` → `{ accessToken, tokenType, expiresIn, user: { accountId, role, personId, fullName, branchId } }`. `login.js` then calls `GET /auth/me` for `branchName` and stores `{ token, user }` in `sessionStorage` (the session ends when the tab closes, no "remember me", SAD 4.7). Every other call sends `Authorization: Bearer <JWT>`; public calls (`/branches`, `/packages`, `/products`, …) pass `{ auth: false }`. The token lives 8 hours, there is no refresh token. Logout calls `POST /auth/logout` (204) and clears the session.
 
-**Roles** (`ROLES` in `config.js`, same strings as the JWT `role` claim): `MEMBER, RECEPTIONIST, PT, YOGA_COACH, SALES_STAFF, SPA_STAFF, BRANCH_MANAGER, ADMIN`. Hiding a menu item is only a convenience: the API checks role and branch again (permission matrix: API Contract Table 11).
+**Roles** (`ROLES` in `config.js`, same strings as the JWT `role` claim): `MEMBER, RECEPTIONIST, PT, INSTRUCTOR, BRANCH_MANAGER, ADMIN`. Hiding a menu item is only a convenience: the API checks role and branch again (permission matrix: API Contract Table 11).
 
-**Headers** sent by `apiClient`: `Accept-Language: vi|en` (the user's language), `Authorization`, `Content-Type`. Pass `{ idempotencyKey: true }` on `POST /invoices` and `POST /subscriptions/{id}/spa-visits` (sends a new `Idempotency-Key`; pass the same string again to retry safely).
+**Headers** sent by `apiClient`: `Accept-Language: vi|en` (the user's language), `Authorization`, `Content-Type`. Pass `{ idempotencyKey: true }` on `POST /invoices` and `POST /purchased-packages/{id}/spa-visits` (sends a new `Idempotency-Key`; pass the same string again to retry safely).
 
 **Success** – `api.get()` returns `data`. Use `{ raw: true }` to also read `meta` (paging):
 ```json
@@ -152,7 +158,7 @@ The source of truth is `docs/analysis and design/FITLife_API_Contract_Specificat
 ```
 Lists take `page` (default 1) and `pageSize` (default 20, max 100), filters by field name (`status=BOOKED`, `branchId=3`, `from`/`to` = `yyyy-MM-dd`), `q` for text search, `sort=-field` for descending. Short lists (branches, packages, time slots, tiers) come without `meta`. To count rows, ask for `pageSize: 1` with `raw: true` and read `meta.totalItems`.
 
-**Data types**: ids are integers, dates `yyyy-MM-dd` (`toIsoDate()` in `utils/format.js`), times `HH:mm`, date-times ISO 8601 with `+07:00`, money is an integer number of VND. Derived values (subscription status, cycle points, invoice totals, net pay) come from the server – never compute or send them.
+**Data types**: ids are integers, dates `yyyy-MM-dd` (`toIsoDate()` in `utils/format.js`), times `HH:mm`, date-times ISO 8601 with `+07:00`, money is an integer number of VND. Derived values (purchased package state, points, invoice totals, net pay) come from the server – never compute or send them.
 
 **Error** – every failure becomes one `ApiError { status, code, message, details, requestId }`:
 ```json
@@ -170,11 +176,11 @@ Lists take `page` (default 1) and `pageSize` (default 20, max 100), filters by f
 | HTTP | `code` (API Contract Table 5) | Frontend behaviour |
 |---|---|---|
 | 400 | `BAD_REQUEST` | toast |
-| 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED` | `apiClient` clears the session → login page ("session expired"); `showError` stays silent |
+| 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `SESSION_REVOKED` | `apiClient` clears the session → login page ("session expired"); `showError` stays silent. `SESSION_REVOKED`: the account was locked, the employee left, or the role or password changed |
 | 401 | `INVALID_CREDENTIALS` | login page only: "wrong email or password" |
 | 403 | `FORBIDDEN`, `BRANCH_SCOPE_VIOLATION`, `ACCOUNT_DISABLED` | toast "no permission" / "account locked" |
 | 404 | `NOT_FOUND` | toast |
-| 409 | `DUPLICATE_VALUE`, `BRANCH_SUSPENDED`, `INSUFFICIENT_STOCK`, … + workflow codes (`PT_SLOT_TAKEN`, `YOGA_SESSION_FULL`, …) | toast with the server message |
+| 409 | `DUPLICATE_VALUE`, `BRANCH_SUSPENDED`, `INSUFFICIENT_STOCK`, … + workflow codes (`PT_SLOT_TAKEN`, `SESSION_FULL`, …) | toast with the server message |
 | 422 | `VALIDATION_ERROR` | inline field errors + toast |
 | 429 | `RATE_LIMITED` | toast "wait a moment" |
 | 500 / 503 | `INTERNAL_ERROR` / `SERVICE_UNAVAILABLE` | our own text + `requestId`; the server text is **never** shown |
@@ -205,7 +211,7 @@ form.addEventListener('submit', async (e) => {
 });
 ```
 
-The sample pages show the real endpoints: `member/home.js` (`/members/me/subscriptions`, `/members/me/loyalty`, `/pt-appointments`), `staff/home.js` (`/work-schedules`, `/pt-appointments`, `/yoga-sessions`, `/branches/{id}/occupancy`, `/check-ins`), `management/dashboard.js` (`/reports/revenue`, `/reports/membership-growth`, `/invoices`, `/branches`) and `public/packages.js` (`/packages`).
+The home pages show the real endpoints: `member/home.js` (`/members/me/loyalty`, `/pt-appointments`, `/pt-booking-requests`, `/group-sessions`, `/branches/{id}/occupancy`), `staff/home.js` (`/check-ins`, `/pt-appointments`, `/group-sessions`, `/pt-commissions`, `/branches/{id}/daily-revenue`, `/branches/{id}/occupancy`) and `management/dashboard.js` (`/reports/revenue`, `/reports/best-sellers`, `/branches/{id}/occupancy`). Public pages call `/packages`, `/branches` and `/products` with `{ auth: false }`.
 
 ---
 
@@ -251,14 +257,8 @@ Default language is **Vietnamese**. Users switch with the globe button (user men
 - Vietnamese is usually 20–40% longer. Buttons, menus, badges and table headers don't wrap (`nowrap`), so keep those labels short and test both languages at **390px** and **desktop** (Component gallery has a language switch for this).
 - Data from the API (member names, branch names, package names) is not translated.
 
-## 8. Screenshots
+## 8. Screens and design
 
-See `docs/analysis and design/FITLife_UI_UX_Initial_Prototype/` – files `desktop-*.png`, `mobile-*.png`, `interact-*.png` (desktop 1440px, mobile 390px).
+The target design of every screen is the interactive [UI/UX Prototype](../../docs/analysis%20and%20design/FITLife_UI_UX_Prototype.html). The [UI Design Document v1.1](../../docs/analysis%20and%20design/UI_Design/FITLife_UI_Design_v1.1.docx) records the chosen option of each screen; its screenshots are in [`UI_Design/screens/`](../../docs/analysis%20and%20design/UI_Design/screens/) and the compared options in [`UI_Design/mockups/`](../../docs/analysis%20and%20design/UI_Design/mockups/).
 
-| Screen | Files |
-|---|---|
-| Login (email only) | `desktop-login.png`, `mobile-login.png` |
-| Public portal, visitor / logged in | `desktop-public-packages.png`, `mobile-public-packages.png`, `desktop-public-packages-logged-in.png` |
-| Member portal menu + chat button | `desktop-member-home.png`, `mobile-member-home.png`, `interact-chat-widget.png` |
-| Staff portal menu (Receptionist / Personal Trainer) | `desktop-staff-home.png`, `mobile-staff-home.png`, `desktop-staff-home-trainer.png` |
-| Management portal menu (Branch Manager) | `desktop-management-dashboard.png`, `mobile-management-dashboard.png`, `mobile-management-drawer.png` |
+Before opening a PR for a screen, compare it with the prototype in both languages at **390px** and desktop width.
