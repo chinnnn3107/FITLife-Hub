@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="people.mySchedule.pageTitle">Lịch làm việc · FITLife Staff</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/schedule.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <!-- UI/UX Prototype, staff pages "Lịch làm việc" of the Receptionist (rshift) and the PT (ptschedule): weekScheduleView -->
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title u-display" data-i18n="people.mySchedule.title">Lịch làm việc</h1>
+          <p class="u-muted" data-i18n="people.mySchedule.subtitle">Ca làm việc được phân công dành cho bạn.</p>
+        </div>
+        <span class="badge badge--neutral">UC 2.16</span>
+      </header>
+
+      <div class="sch-bar">
+        <div class="sch-toggle" role="group">
+          <button class="btn btn--sm" type="button" id="view-day" data-i18n="people.schedule.byDay">Theo ngày</button>
+          <button class="btn btn--sm" type="button" id="view-week" data-i18n="people.schedule.byWeek">Theo tuần</button>
+        </div>
+        <div class="sch-nav">
+          <button class="btn btn--outline btn--sm" type="button" id="prev" aria-label="‹">‹</button>
+          <b id="period-label"></b>
+          <button class="btn btn--outline btn--sm" type="button" id="next" aria-label="›">›</button>
+          <button class="btn btn--outline btn--sm" type="button" id="today" data-i18n="people.schedule.today">Hôm nay</button>
+        </div>
+      </div>
+
+      <!-- Four numbers of the shown week -->
+      <div class="sch-stats" id="stats"></div>
+
+      <section class="card u-stack" aria-labelledby="week-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="week-title"></h2>
+            <p class="u-muted u-small" data-i18n="people.mySchedule.weekSub">Thứ Hai – Chủ Nhật · ca do Branch Manager phân công</p>
+          </div>
+        </header>
+        <div class="sch-legend">
+          <span><i class="lg morning"></i><span data-i18n="people.mySchedule.legendMorning">Ca sáng</span></span>
+          <span><i class="lg afternoon"></i><span data-i18n="people.mySchedule.legendAfternoon">Ca chiều / tối</span></span>
+          <span><i class="lg off"></i><span data-i18n="people.mySchedule.legendOff">Nghỉ / Chưa xếp ca</span></span>
+        </div>
+        <div id="calendar"></div>
+        <div class="sch-sum" id="summary"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/staff/schedule.js"></script>
+</body>
+</html>

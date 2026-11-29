@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="management.members.pageTitle">Hội viên · FITLife Quản lý</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/retail.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <!-- "Hội viên" of the UI/UX Prototype (Branch Manager and Admin, UC 2.1, 2.5, 2.14) -->
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="eyebrow"></span>
+          <h1 class="page__title" data-i18n="management.members.title">Hội viên</h1>
+          <p data-i18n="management.scope.sharedSub"></p>
+        </div>
+        <div class="page__actions"><span class="badge badge--info" id="scope-badge"></span></div>
+      </header>
+
+      <form class="scope-bar" id="scope"></form>
+
+      <section class="page__metrics" id="kpis"></section>
+
+      <section class="card" aria-labelledby="accounts-title">
+        <header class="card__header">
+          <div>
+            <h2 class="card__title" id="accounts-title" data-i18n="management.members.accounts">Tài khoản hội viên</h2>
+            <p class="u-muted" id="accounts-sub" data-i18n="management.members.accountsSub"></p>
+          </div>
+        </header>
+        <div class="field">
+          <label class="field__label" for="search" data-i18n="management.members.search">Tìm theo tên, SĐT hoặc mã</label>
+          <input class="field__input" id="search" type="search" autocomplete="off" data-i18n-attr="placeholder:management.members.searchPlaceholder">
+        </div>
+        <div class="table-wrap"><table class="table" id="members"></table></div>
+        <div class="retail-paging" id="paging"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/management/members.js"></script>
+</body>
+</html>

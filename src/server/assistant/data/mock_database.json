@@ -1,0 +1,444 @@
+{
+  "meta": {
+    "synthetic": true,
+    "asOf": "2026-11-15T09:30:00+07:00",
+    "schema": "CLD v1.0 fixture with v1.2 package rules"
+  },
+  "tables": {
+    "ACCOUNT": [
+      {
+        "AccountID": 1,
+        "Email": "an@fitlife.demo",
+        "PasswordHash": "demo-only-not-a-password-hash",
+        "Role": "Member",
+        "CreatedAt": "2026-01-01",
+        "Status": "Active"
+      },
+      {
+        "AccountID": 2,
+        "Email": "binh@fitlife.demo",
+        "PasswordHash": "demo-only-not-a-password-hash",
+        "Role": "Member",
+        "CreatedAt": "2026-01-01",
+        "Status": "Active"
+      },
+      {
+        "AccountID": 3,
+        "Email": "pt@fitlife.demo",
+        "PasswordHash": "demo-only-not-a-password-hash",
+        "Role": "PT",
+        "CreatedAt": "2026-01-01",
+        "Status": "Active"
+      },
+      {
+        "AccountID": 5,
+        "Email": "manager@fitlife.demo",
+        "PasswordHash": "demo-only-not-a-password-hash",
+        "Role": "BranchManager",
+        "CreatedAt": "2026-01-01",
+        "Status": "Active"
+      }
+    ],
+    "MEMBER_TIER": [
+      {
+        "TierID": 1,
+        "TierName": "Silver",
+        "TierRank": 1,
+        "DiscountPercent": 0,
+        "MinYearlyPoints": 0
+      },
+      {
+        "TierID": 2,
+        "TierName": "Gold",
+        "TierRank": 2,
+        "DiscountPercent": 5,
+        "MinYearlyPoints": 100
+      },
+      {
+        "TierID": 3,
+        "TierName": "Platinum",
+        "TierRank": 3,
+        "DiscountPercent": 10,
+        "MinYearlyPoints": 300
+      }
+    ],
+    "MEMBER": [
+      {
+        "MemberID": 1,
+        "FullName": "Sample Member An",
+        "NationalID": "000000000001",
+        "Gender": "Male",
+        "DateOfBirth": "2000-01-01",
+        "RegisteredDate": "2026-01-01",
+        "TierID": 1,
+        "AccountID": 1,
+        "PhoneNumber": "0900000001",
+        "LoyaltyPoints": 93,
+        "PointsYear": 2026
+      },
+      {
+        "MemberID": 2,
+        "FullName": "Sample Member Binh",
+        "NationalID": "000000000002",
+        "Gender": "Male",
+        "DateOfBirth": "2000-01-01",
+        "RegisteredDate": "2026-01-01",
+        "TierID": 1,
+        "AccountID": 2,
+        "PhoneNumber": "0900000002",
+        "LoyaltyPoints": 25,
+        "PointsYear": 2026
+      }
+    ],
+    "EMPLOYEE": [
+      {
+        "EmployeeID": 1,
+        "FullName": "Sample PT Minh",
+        "HireDate": "2026-01-01",
+        "Status": "Working",
+        "TerminationDate": null,
+        "AccountID": 3,
+        "PhoneNumber": "0910000001",
+        "Role": "PT",
+        "BaseSalary": 8000000,
+        "SessionCommission": 200000
+      },
+      {
+        "EmployeeID": 3,
+        "FullName": "Sample Manager",
+        "HireDate": "2026-01-01",
+        "Status": "Working",
+        "TerminationDate": null,
+        "AccountID": 5,
+        "PhoneNumber": "0910000003",
+        "Role": "BranchManager",
+        "BaseSalary": 8000000,
+        "SessionCommission": null
+      }
+    ],
+    "BRANCH": [
+      {
+        "BranchID": 1,
+        "BranchName": "FITLife Demo District 1",
+        "Address": "Demo address 1",
+        "OpenTime": "06:00",
+        "CloseTime": "22:00",
+        "MaxCapacity": 100,
+        "PhoneNumber": "0280000001"
+      },
+      {
+        "BranchID": 2,
+        "BranchName": "FITLife Demo District 7",
+        "Address": "Demo address 2",
+        "OpenTime": "07:00",
+        "CloseTime": "21:00",
+        "MaxCapacity": 100,
+        "PhoneNumber": "0280000002"
+      }
+    ],
+    "AMENITY": [
+      {
+        "AmenityID": 1,
+        "AmenityName": "Sauna",
+        "Description": "Demo sauna"
+      }
+    ],
+    "BRANCH_AMENITY": [
+      {
+        "BranchID": 1,
+        "AmenityID": 1
+      }
+    ],
+    "TIME_SLOT": [
+      {
+        "TimeSlotID": 1,
+        "StartTime": "09:00",
+        "EndTime": "10:00"
+      }
+    ],
+    "PACKAGE": [
+      {
+        "PackageID": 1,
+        "PackageName": "3-Month Gym",
+        "TotalSessions": null,
+        "Price": 1500000,
+        "ImageUrl": null,
+        "DurationDays": 90,
+        "PackageType": "Gym",
+        "IsOnSale": true
+      },
+      {
+        "PackageID": 2,
+        "PackageName": "10-Session PT",
+        "TotalSessions": 10,
+        "Price": 5000000,
+        "ImageUrl": null,
+        "DurationDays": 90,
+        "PackageType": "PT",
+        "IsOnSale": true
+      },
+      {
+        "PackageID": 3,
+        "PackageName": "3-Month Group Class",
+        "TotalSessions": null,
+        "Price": 1800000,
+        "ImageUrl": null,
+        "DurationDays": 90,
+        "PackageType": "GroupClass",
+        "IsOnSale": true
+      },
+      {
+        "PackageID": 4,
+        "PackageName": "90-Day Spa",
+        "TotalSessions": 3,
+        "Price": 1000000,
+        "ImageUrl": null,
+        "DurationDays": 90,
+        "PackageType": "Spa",
+        "IsOnSale": true
+      }
+    ],
+    "PRODUCT": [
+      {
+        "ProductID": 1,
+        "ProductName": "Water Bottle",
+        "ProductType": "WaterBottle",
+        "Description": "Demo bottle"
+      }
+    ],
+    "PRODUCT_VARIANT": [
+      {
+        "VariantID": 1,
+        "ProductID": 1,
+        "Size": "1L",
+        "Flavour": null,
+        "Colour": "Black",
+        "Price": 200000,
+        "ImageUrl": null,
+        "IsOnSale": true
+      }
+    ],
+    "INVOICE": [
+      {
+        "InvoiceID": 1,
+        "BranchID": 1,
+        "EmployeeID": 3,
+        "MemberID": 1,
+        "IssuedAt": "2026-11-01T08:00:00+07:00",
+        "TierDiscountPercent": 0,
+        "DiscountAmount": 0,
+        "TotalAmount": 3500000,
+        "PaymentMethod": "Cash"
+      },
+      {
+        "InvoiceID": 2,
+        "BranchID": 1,
+        "EmployeeID": 3,
+        "MemberID": 1,
+        "IssuedAt": "2026-11-01T08:00:00+07:00",
+        "TierDiscountPercent": 0,
+        "DiscountAmount": 0,
+        "TotalAmount": 5380000,
+        "PaymentMethod": "Cash"
+      },
+      {
+        "InvoiceID": 3,
+        "BranchID": 1,
+        "EmployeeID": 3,
+        "MemberID": 1,
+        "IssuedAt": "2026-11-01T08:00:00+07:00",
+        "TierDiscountPercent": 0,
+        "DiscountAmount": 0,
+        "TotalAmount": 1800000,
+        "PaymentMethod": "Cash"
+      },
+      {
+        "InvoiceID": 4,
+        "BranchID": 1,
+        "EmployeeID": 3,
+        "MemberID": 1,
+        "IssuedAt": "2026-11-01T08:00:00+07:00",
+        "TierDiscountPercent": 0,
+        "DiscountAmount": 0,
+        "TotalAmount": 1000000,
+        "PaymentMethod": "Cash"
+      },
+      {
+        "InvoiceID": 5,
+        "BranchID": 1,
+        "EmployeeID": 3,
+        "MemberID": 2,
+        "IssuedAt": "2026-06-30T08:00:00+07:00",
+        "TierDiscountPercent": 0,
+        "DiscountAmount": 0,
+        "TotalAmount": 5000000,
+        "PaymentMethod": "Cash"
+      },
+      {
+        "InvoiceID": 6,
+        "BranchID": 1,
+        "EmployeeID": 3,
+        "MemberID": 2,
+        "IssuedAt": "2026-06-30T08:00:00+07:00",
+        "TierDiscountPercent": 0,
+        "DiscountAmount": 0,
+        "TotalAmount": 1500000,
+        "PaymentMethod": "Cash"
+      }
+    ],
+    "PT_APPOINTMENT": [
+      {
+        "AppointmentID": 1,
+        "PurchasedPackageID": 2,
+        "WorkScheduleID": 1,
+        "TimeSlotID": 1,
+        "Status": "Completed",
+        "Rating": null,
+        "CancelledBy": null,
+        "CancelledAt": null,
+        "CommissionAmount": 200000
+      },
+      {
+        "AppointmentID": 2,
+        "PurchasedPackageID": 2,
+        "WorkScheduleID": 2,
+        "TimeSlotID": 1,
+        "Status": "Completed",
+        "Rating": null,
+        "CancelledBy": null,
+        "CancelledAt": null,
+        "CommissionAmount": 200000
+      },
+      {
+        "AppointmentID": 3,
+        "PurchasedPackageID": 2,
+        "WorkScheduleID": 3,
+        "TimeSlotID": 1,
+        "Status": "Booked",
+        "Rating": null,
+        "CancelledBy": null,
+        "CancelledAt": null,
+        "CommissionAmount": null
+      }
+    ],
+    "PURCHASED_PACKAGE": [
+      {
+        "PurchasedPackageID": 1,
+        "InvoiceID": 1,
+        "PackageID": 1,
+        "PricePaid": 1500000,
+        "RemainingSessions": null,
+        "PlanURL": null
+      },
+      {
+        "PurchasedPackageID": 2,
+        "InvoiceID": 2,
+        "PackageID": 2,
+        "PricePaid": 5000000,
+        "RemainingSessions": 7,
+        "PlanURL": null
+      },
+      {
+        "PurchasedPackageID": 3,
+        "InvoiceID": 3,
+        "PackageID": 3,
+        "PricePaid": 1800000,
+        "RemainingSessions": null,
+        "PlanURL": null
+      },
+      {
+        "PurchasedPackageID": 4,
+        "InvoiceID": 4,
+        "PackageID": 4,
+        "PricePaid": 1000000,
+        "RemainingSessions": 2,
+        "PlanURL": null
+      },
+      {
+        "PurchasedPackageID": 5,
+        "InvoiceID": 5,
+        "PackageID": 2,
+        "PricePaid": 5000000,
+        "RemainingSessions": 0,
+        "PlanURL": null
+      },
+      {
+        "PurchasedPackageID": 6,
+        "InvoiceID": 6,
+        "PackageID": 1,
+        "PricePaid": 1500000,
+        "RemainingSessions": null,
+        "PlanURL": null
+      },
+      {
+        "PurchasedPackageID": 7,
+        "InvoiceID": 1,
+        "PackageID": 3,
+        "PricePaid": 1800000,
+        "RemainingSessions": null,
+        "PlanURL": null
+      }
+    ],
+    "INVOICE_PRODUCT_LINE": [
+      {
+        "InvoiceID": 1,
+        "VariantID": 1,
+        "Quantity": 1,
+        "UnitPrice": 200000
+      },
+      {
+        "InvoiceID": 2,
+        "VariantID": 1,
+        "Quantity": 2,
+        "UnitPrice": 190000
+      }
+    ],
+    "BRANCH_ASSIGNMENT": [
+      {
+        "BranchAssignmentID": 1,
+        "EmployeeID": 1,
+        "BranchID": 1,
+        "StartDate": "2026-01-01",
+        "EndDate": null
+      },
+      {
+        "BranchAssignmentID": 2,
+        "EmployeeID": 3,
+        "BranchID": 1,
+        "StartDate": "2026-01-01",
+        "EndDate": null
+      }
+    ],
+    "WORK_SHIFT": [
+      {
+        "ShiftID": 1,
+        "ShiftName": "Morning",
+        "StartTime": "08:00",
+        "EndTime": "12:00"
+      }
+    ],
+    "WORK_SCHEDULE": [
+      {
+        "WorkScheduleID": 1,
+        "EmployeeID": 1,
+        "ShiftID": 1,
+        "WorkDate": "2026-11-05",
+        "Status": "Scheduled"
+      },
+      {
+        "WorkScheduleID": 2,
+        "EmployeeID": 1,
+        "ShiftID": 1,
+        "WorkDate": "2026-11-06",
+        "Status": "Scheduled"
+      },
+      {
+        "WorkScheduleID": 3,
+        "EmployeeID": 1,
+        "ShiftID": 1,
+        "WorkDate": "2026-11-16",
+        "Status": "Scheduled"
+      }
+    ]
+  }
+}

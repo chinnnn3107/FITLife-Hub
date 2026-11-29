@@ -1,0 +1,103 @@
+/* ==========================================================================
+   Table
+   <div class="table-wrap">               (scrolls horizontally on small screens)
+     <table class="table">
+       <thead><tr><th>Name</th>...</tr></thead>
+       <tbody>...</tbody>
+     </table>
+   </div>
+   Cell helpers: .table__cell--num (right aligned, tabular figures)
+                 .table__cell--actions (buttons, right aligned)
+   Empty/loading rows are rendered by js/components/table.js
+   ========================================================================== */
+
+.table-wrap {
+  width: 100%;
+  max-height: 560px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.table {
+  width: 100%;
+  min-width: 400px;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table td {
+  border-top: 1px solid var(--color-border);
+}
+
+.table td b {
+  display: block;
+  font-weight: var(--weight-semibold);
+}
+
+.table td small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px var(--space-4);
+  background: var(--color-surface-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.table tbody tr:hover td {
+  background: var(--color-row-hover);
+}
+
+.table__cell--num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.table__cell--actions {
+  text-align: right !important;
+  white-space: nowrap;
+  vertical-align: middle !important;
+}
+
+.table__cell--actions .btn + .btn {
+  margin-left: var(--space-2);
+}
+
+.table__empty td {
+  padding: var(--space-10) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.table__skeleton {
+  display: block;
+  height: 0.75rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--color-surface-muted) 0%, var(--color-border) 50%, var(--color-surface-muted) 100%);
+  background-size: 200% 100%;
+  animation: table-shimmer 1.2s linear infinite;
+}
+
+@keyframes table-shimmer {
+  to { background-position: -200% 0; }
+}

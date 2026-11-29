@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="memberData.profile.pageTitle">Hồ sơ của tôi · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/group-classes.css">
+  <link rel="stylesheet" href="../../css/pages/member-data.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="memberData.profile.eyebrow">Hội viên · Hồ sơ</span>
+          <h1 class="page__title" data-i18n="memberData.profile.title">Hồ sơ của tôi</h1>
+          <p data-i18n="memberData.profile.subtitle"></p>
+        </div>
+      </header>
+
+      <section class="card u-stack" aria-labelledby="facts-title" aria-live="polite">
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="facts-title" data-i18n="memberData.profile.factsCard">Thông tin hội viên</h2>
+            <p class="u-muted u-small" data-i18n="memberData.profile.factsSub"></p>
+          </div>
+        </header>
+        <dl class="mdata-facts" id="facts"></dl>
+      </section>
+
+      <section class="card u-stack" aria-labelledby="contact-title">
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="contact-title" data-i18n="memberData.profile.contactCard">Liên hệ</h2>
+            <p class="u-muted u-small" data-i18n="memberData.profile.contactSub"></p>
+          </div>
+        </header>
+        <form id="contact" class="u-stack" novalidate>
+          <div class="mdata-row">
+            <div class="field">
+              <label class="field__label field__label--required" for="phoneNumber" data-i18n="memberData.profile.fields.phoneNumber">Số điện thoại</label>
+              <input class="field__input" id="phoneNumber" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required>
+            </div>
+            <div class="field">
+              <label class="field__label field__label--required" for="email" data-i18n="memberData.profile.fields.email">Email</label>
+              <input class="field__input" id="email" name="email" type="email" autocomplete="email" maxlength="100" required>
+            </div>
+          </div>
+          <div>
+            <button class="btn btn--primary" type="submit" id="save" data-i18n="memberData.profile.save">Lưu thay đổi</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/member/profile.js"></script>
+</body>
+</html>

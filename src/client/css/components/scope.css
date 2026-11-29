@@ -1,0 +1,122 @@
+/* ==========================================================================
+   Management scope bar (js/components/scopeBar.js) - prototype .admin-bar,
+   segmented control .seg and the .busy-banner. Shared by the Revenue,
+   Members and PT & ratings screens.
+   ========================================================================== */
+
+.scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.scope-bar__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--color-border);
+}
+
+.scope-bar__group:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.scope-bar__label {
+  font: var(--weight-medium) var(--text-xs) var(--font-mono);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.scope-bar .field__select {
+  width: auto;
+  min-width: 150px;
+  height: 38px;
+}
+
+.scope-bar__spacer {
+  flex: 1;
+}
+
+/* Segmented control (prototype .seg) */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+
+.seg button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.seg button:hover {
+  color: var(--color-text);
+}
+
+.seg button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--color-text);
+  box-shadow: 0 1px 3px rgba(15, 23, 32, 0.14);
+}
+
+/* Busiest branch (prototype .busy-banner) */
+.busy-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-primary-tint);
+  border-radius: var(--radius-xl);
+  background: var(--color-primary-soft);
+}
+
+.busy-banner__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 4px var(--color-primary-tint);
+}
+
+.busy-banner__text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.busy-banner__text span {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 56.25rem) {
+  .scope-bar__group {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .scope-bar__spacer {
+    display: none;
+  }
+}

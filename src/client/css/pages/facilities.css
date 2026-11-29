@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Branch, amenity and time-slot screens (S4-04): pages/management/branches.html and time-slots.html.
+   Card headers, row actions and table cells come from css/pages/group-classes.css (group-head, group-actions,
+   group-cell, group-nowrap), which both pages link first. Tokens only (README rule 1).
+   ========================================================================== */
+
+/* Two fields side by side in the branch form (opening and closing time, phone and capacity) */
+.facility-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* The amenity checkboxes of the branch form */
+.facility-amenities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0 var(--space-4);
+}
+
+.facility-locked {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 30rem) {
+  .facility-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Receptionist check-in / check-out at the desk (UC 2.20, 2.22). Design: UI Design v1.0, screen 2B "Counter mode". -->
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="staff.checkin.pageTitle">Check-in · FITLife Nhân viên</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/staff-checkin.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" id="branch-label"></span>
+          <h1 class="page__title" data-i18n="staff.checkin.title">Vào / ra</h1>
+          <p data-i18n="staff.checkin.subtitle">Quét QR hoặc nhập số điện thoại để kiểm tra gói và ghi nhận giờ vào/ra.</p>
+        </div>
+        <div class="page__actions">
+          <span class="badge badge--info" id="occupancy" aria-live="polite">—</span>
+        </div>
+      </header>
+
+      <!-- Counter mode of the UI/UX Prototype (.ck-lay): scan bar + result on the left, live feed on the right -->
+      <div class="checkin">
+        <div class="checkin__main">
+          <form class="checkin-scan" id="scan-form" autocomplete="off" novalidate>
+            <span class="checkin-scan__icon" id="scan-icon" aria-hidden="true"></span>
+            <div class="checkin-scan__text">
+              <label class="checkin-scan__title" for="scan-input" data-i18n="staff.checkin.scanTitle">Quét QR hoặc nhập số điện thoại</label>
+              <p class="checkin-scan__hint" id="scan-hint"></p>
+            </div>
+            <button class="btn btn--outline" type="button" id="camera-btn" aria-pressed="false" aria-controls="camera" data-i18n="staff.checkin.camera.turnOn">Bật camera</button>
+            <button class="btn btn--outline" type="button" id="exit-btn" data-i18n="staff.checkin.recordExit">Ghi nhận ra</button>
+            <input class="field__input checkin-scan__input" id="scan-input" name="scan" type="text" inputmode="text"
+                   data-i18n-attr="placeholder:staff.checkin.scanPlaceholder" aria-describedby="scan-hint">
+            <button class="u-sr-only" type="submit" data-i18n="staff.checkin.lookup">Tra cứu</button>
+          </form>
+
+          <!-- Camera mode (cameraScan.js): the webcam reads member QR codes one after another -->
+          <section class="card checkin-camera" id="camera" aria-labelledby="camera-title" hidden>
+            <video class="checkin-camera__video" id="camera-video" aria-hidden="true"></video>
+            <div>
+              <h2 class="checkin-camera__title" id="camera-title" data-i18n="staff.checkin.camera.title">Camera quét QR</h2>
+              <p class="u-muted u-small" id="camera-status" aria-live="polite"></p>
+            </div>
+          </section>
+
+          <section class="card checkin-result" id="result" aria-live="polite" hidden></section>
+
+          <!-- Spa visit of the member on screen (one session of a valid Spa package) -->
+          <section class="card checkin-spa" id="spa" aria-live="polite" hidden></section>
+
+          <section class="card checkin-wait" id="idle">
+            <p class="checkin-wait__title" data-i18n="staff.checkin.idleTitle">Sẵn sàng quét mã</p>
+            <p class="u-muted" data-i18n="staff.checkin.idleText"></p>
+          </section>
+        </div>
+
+        <aside class="card checkin__side" data-i18n-attr="aria-label:staff.checkin.feedTitle">
+          <header class="checkin-feed__head">
+            <h2 class="card__title" data-i18n="staff.checkin.feedTitle">Luồng trực tiếp</h2>
+            <span class="u-small u-muted" data-i18n="staff.checkin.feedHint">lượt vào &amp; ra · mới nhất trước</span>
+          </header>
+          <ol class="checkin-feed" id="feed"></ol>
+          <div class="checkin-keys">
+            <span class="u-label" data-i18n="staff.checkin.shortcuts">Phím tắt</span>
+            <p class="u-small u-muted">
+              <kbd>Enter</kbd> <span data-i18n="staff.checkin.keyEnter">xác nhận</span> ·
+              <kbd>Esc</kbd> <span data-i18n="staff.checkin.keyEsc">hủy</span> ·
+              <kbd>F2</kbd> <span data-i18n="staff.checkin.keyF2">đặt con trỏ vào ô quét</span>
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script src="../../js/vendor/jsQR.js"></script>
+  <script type="module" src="../../js/pages/staff/checkin.js"></script>
+</body>
+</html>

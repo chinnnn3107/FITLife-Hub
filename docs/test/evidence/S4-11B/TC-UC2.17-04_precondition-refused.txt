@@ -1,0 +1,35 @@
+TC-UC2.17-04 (Blocked): the precondition 'PT with an empty session commission' cannot be set
+Build: commit ee4c88b (before the fixes of PR #78) - database FITLife_Evidence11B
+Captured: 28/11/2026 02:59
+------------------------------------------------------------------------------------------
+$ sqlcmd: UPDATE dbo.EMPLOYEE SET SessionCommission = NULL WHERE EmployeeID = 4   (PT Olivia Bennett)
+
+Msg 547, Level 16, State 1, Server LAPTOP-ON8IT0ID\SQLEXPRESS, Line 1
+The UPDATE statement conflicted with the CHECK constraint "CK_Employee_Commission". The conflict occurred in database "FITLife_Evidence11B", table "dbo.EMPLOYEE".
+The statement has been terminated.
+
+$ PATCH /api/v1/employees/4/salary  {"sessionCommission": null}   (Admin)
+
+HTTP 422
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Một số trường không hợp lệ.",
+    "details": [
+      {
+        "field": "sessionCommission",
+        "code": "INVALID_TYPE",
+        "message": "Invalid input: expected number, received null"
+      }
+    ],
+    "requestId": "07a5a8b3-510e-43e5-b5e3-e6d954f78d37"
+  }
+}
+
+$ Commission of EmployeeID 4 afterwards
+
+EmployeeID|Role|SessionCommission
+----------|----|-----------------
+4|PT|150000
+
+(1 rows affected)

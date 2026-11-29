@@ -1,0 +1,203 @@
+/* ==========================================================================
+   Feedback: badge, alert, toast
+   <span class="badge badge--success">Active</span>
+     variants: --success | --danger | --warning | --info | --neutral
+   <div class="alert alert--danger" role="alert">
+     <strong class="alert__title">Package expired</strong>
+     <p class="alert__text">Ask the member to renew.</p>
+   </div>
+   Toasts are created by js/components/toast.js - don't write them by hand.
+   ========================================================================== */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-success);
+  color: var(--color-on-success);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+
+.badge--success {
+  border-color: var(--color-success-border);
+  background: var(--color-success);
+  color: var(--color-on-success);
+}
+
+
+.badge--danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+
+.badge--warning {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
+}
+
+.badge--info {
+  border-color: var(--color-primary-tint);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+
+.badge--neutral {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+
+.alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-primary-tint);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: var(--text-sm);
+}
+
+
+.alert__title {
+  display: block;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+
+.alert__text {
+  color: inherit;
+}
+
+
+.alert--danger {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+
+.alert--danger .alert__title {
+  color: var(--color-danger);
+}
+
+.alert--warning {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+
+.alert--warning .alert__title {
+  color: var(--color-warning);
+}
+
+.alert--info {
+  border-color: var(--color-primary-tint);
+  background: var(--color-primary-soft);
+}
+
+.alert--success {
+  border-color: var(--color-success-border);
+  background: var(--color-success-soft);
+  color: var(--color-on-success);
+}
+
+
+/* ---- Toast ---- */
+
+.toast-region {
+  position: fixed;
+  z-index: var(--z-toast);
+  left: 50%;
+  bottom: var(--space-8);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: 90vw;
+  pointer-events: none;
+}
+
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 90vw;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-pop);
+  pointer-events: auto;
+  animation: toast-in var(--duration) var(--ease);
+}
+
+
+.toast__dot {
+  display: none;
+}
+
+
+.toast--success .toast__dot { background: var(--color-success); }
+.toast--error .toast__dot { background: var(--color-danger-border); }
+.toast--warning .toast__dot { background: var(--color-warning-border); }
+
+.toast__body {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+
+.toast__title {
+  font-weight: var(--weight-bold);
+}
+
+.toast__close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  padding: 0 var(--space-1);
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+
+.toast__close:hover {
+  opacity: 1;
+}
+
+.toast.is-leaving {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity var(--duration) var(--ease), transform var(--duration) var(--ease);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (max-width: 40rem) {
+  .toast-region {
+    bottom: 5.5rem; /* clear the member bottom nav */
+  }
+}

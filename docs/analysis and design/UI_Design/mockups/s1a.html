@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><script src="icons.js"></script>
+<style>
+.wrap{width:1440px;background:var(--color-bg)}
+.content{padding:var(--space-8) var(--space-10) 104px}
+.g-top{grid-template-columns:1.25fr 1fr 1fr}
+.g-mid{grid-template-columns:1.6fr 1fr;align-items:start}
+.pkg{display:grid;grid-template-columns:1fr 150px 90px;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--color-border)}
+.fab{position:absolute;right:40px;bottom:32px;width:56px;height:56px;border-radius:50%;background:var(--color-text);color:#fff;display:grid;place-items:center;box-shadow:var(--shadow-pop)}
+.fab .ico{width:24px;height:24px}
+</style></head><body>
+<div class="wrap" style="position:relative">
+ <div class="topbar">
+  <div class="logo">FIT<span>LIFE</span></div>
+  <nav class="tnav"><a class="on">Overview</a><a>Book PT</a><a>Group classes</a><a>My bookings</a><a>My packages</a><a>My progress</a><a>AI assistant</a></nav>
+  <div class="row" style="margin-left:auto"><div class="avatar">MA</div><div><div style="font-weight:700;font-size:14px">Nguyễn Minh Anh</div><div class="xs muted">Member · FL-00128</div></div></div>
+ </div>
+ <div class="content">
+  <div class="row between" style="margin-bottom:var(--space-6)">
+   <div><div class="mono">Member portal · Thu 12/11/2026</div><h1 style="margin-top:6px">Hello, Minh Anh</h1></div>
+   <div class="row"><button class="btn btn-outline" data-i="qr">Show check-in QR</button><button class="btn btn-primary btn-lg" data-i="cal">Book a PT session</button></div>
+  </div>
+
+  <div class="grid g-top">
+   <div class="hero" id="hero">
+    <div class="row between"><span class="mono">PT subscription</span><span class="badge b-ok">Valid</span></div>
+    <div style="font-size:24px;font-weight:800;margin-top:10px">PT Foundation · 12 sessions</div>
+    <div class="row" style="align-items:baseline;gap:8px;margin-top:14px"><span class="stat" style="font-size:52px">7</span><span>/ 12 sessions left</span></div>
+    <div class="bar" style="background:rgba(255,255,255,.25);margin:10px 0 16px"><i style="width:42%;background:var(--color-success)"></i></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px;font-size:14px">
+     <div><div class="mono">This week</div><b>2 of 3 sessions</b></div>
+     <div><div class="mono">Valid until</div><b>30/12/2026</b></div>
+     <div><div class="mono">Booked</div><b>3 sessions</b></div>
+     <div><div class="mono">Can still book</div><b>7 sessions</b></div>
+    </div>
+   </div>
+   <div class="grid" style="gap:var(--space-5)">
+    <div class="card"><div class="row between"><span class="mono">Loyalty points this year</span><span data-i="star" class="muted"></span></div><div class="stat" style="margin-top:8px">112</div><div class="row" style="gap:8px;margin-top:6px"><span class="badge b-info">Gold tier</span><span class="sm muted">5% off at the counter</span></div><div class="xs muted" style="margin-top:8px">188 more points to reach Platinum</div></div>
+    <div class="card"><div class="row between"><span class="mono">Upcoming sessions</span><span data-i="cal" class="muted"></span></div><div class="stat" style="margin-top:8px">3</div><div class="sm muted">2 PT sessions + 1 group class · next 14/11 07:00</div></div>
+   </div>
+   <div class="grid" style="gap:var(--space-5)">
+    <div class="card"><div class="mono">Branch crowd now</div>
+     <div class="stack" style="margin-top:10px">
+      <div><div class="row between sm"><b>Thảo Điền</b><span>43 / 80 · Moderate</span></div><div class="bar" style="margin-top:4px"><i style="width:54%"></i></div></div>
+      <div><div class="row between sm"><b>Phú Nhuận</b><span>28 / 70 · Quiet</span></div><div class="bar" style="margin-top:4px"><i style="width:40%"></i></div></div>
+      <div><div class="row between sm"><b>Quận 7</b><span>63 / 80 · Busy</span></div><div class="bar" style="margin-top:4px"><i style="width:79%;background:var(--color-warning-border)"></i></div></div>
+     </div></div>
+   </div>
+  </div>
+
+  <div class="alert a-info" style="margin-top:var(--space-5)"><span data-i="info"></span><div style="flex:1"><b>Notification · a PT slot has opened</b>PT Trần Quốc Bảo · 21/11/2026 · 15:00 · Thảo Điền (your booking request).</div><button class="btn btn-outline" style="height:36px">Book now</button></div>
+  <div class="grid g-mid" style="margin-top:var(--space-5)">
+   <div class="card">
+    <div class="row between"><h2>My packages</h2><div class="row" style="gap:16px"><span class="sm muted">Bought at the reception counter</span><a class="sm" style="color:var(--color-primary);font-weight:600">Purchase history →</a></div></div>
+    <div style="margin-top:12px" id="pkgs">
+     <div class="pkg"><div><b>GYM All Access · 180 days</b><div class="sm muted">01/10/2026 – 29/03/2027</div></div><span class="sm muted">Validity period only</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
+     <div class="pkg"><div><b>PT Foundation · 12 sessions</b><div class="sm muted">Training plan uploaded · 02/10/2026 – 30/12/2026</div></div><span class="sm">7 of 12 left</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
+     <div class="pkg"><div><b>Group Class Unlimited · 90 days</b><div class="sm muted">05/10/2026 – 02/01/2027</div></div><span class="sm muted">Validity period only</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
+     <div class="pkg"><div><b>Spa Relax · 5 sessions</b><div class="sm muted">05/10/2026 – 03/12/2026</div></div><span class="sm">3 of 5 left</span><span class="badge b-ok" style="justify-self:end">Valid</span></div>
+    </div>
+   </div>
+   <div class="card" id="next">
+    <div class="row between"><h2>Next session</h2><span class="badge b-info">Booked</span></div>
+    <div class="row" style="margin-top:14px"><div class="avatar">QB</div><div><b>PT Trần Quốc Bảo</b><div class="sm muted">PT Foundation · Thảo Điền</div></div></div>
+    <div class="tile" style="margin-top:14px"><div style="font-weight:800;font-size:18px">Sat 14/11/2026 · 07:00 – 08:00</div><div class="sm muted" style="margin-top:4px">Thảo Điền · time slot 07:00 – 08:00</div></div>
+    <div class="row" style="margin-top:14px"><button class="btn btn-danger-soft">Cancel booking</button><button class="btn btn-outline">Details</button></div>
+    <p class="xs muted" style="margin-top:10px">You can cancel until the session starts. Cancelling returns the session to your package.</p>
+   </div>
+  </div>
+ </div>
+ <div class="fab" data-i="chat"></div>
+</div>
+<script>
+if (STATE==='empty'){ // UC 2.8 alternative flow 1
+ document.getElementById('hero').outerHTML='<div class="card" style="display:grid;place-items:center;text-align:center;min-height:250px"><div><div class="mono">PT subscription</div><div style="font-size:22px;font-weight:800;margin-top:8px">No registered packages.</div></div></div>';
+ document.getElementById('pkgs').innerHTML='<div class="tile" style="text-align:center;padding:36px"><b>No registered packages.</b></div>';
+ document.getElementById('next').innerHTML='<div class="row between"><h2>Next session</h2></div><div class="tile" style="margin-top:14px;text-align:center;padding:36px"><b>No upcoming sessions</b></div>';
+ const st=document.querySelectorAll('.stat');st[0].textContent='0';st[1].textContent='0';
+ st[1].nextElementSibling.textContent='No sessions booked';
+ const lc=st[0].parentElement;lc.querySelector('.badge').textContent='Silver tier';lc.querySelector('.sm.muted').textContent='0% discount';lc.querySelector('.xs.muted').textContent='100 more points to reach Gold';
+}
+if (STATE==='started'){ // UC 2.12 alternative flow 1
+ const n=document.getElementById('next');
+ n.querySelector('.tile').innerHTML='<div style="font-weight:800;font-size:18px">Sat 14/11/2026 · 07:00 – 08:00</div><div class="sm muted" style="margin-top:4px">Thảo Điền · time slot 07:00 – 08:00</div>';
+ n.querySelector('p.xs').outerHTML='<div class="alert a-err" style="margin-top:12px">'+I('x')+'<div><b>Cancellation rejected</b>The scheduled start time (07:00) has been reached. Contact the Receptionist for a no-show cancellation.</div></div>';
+}
+</script></body></html>

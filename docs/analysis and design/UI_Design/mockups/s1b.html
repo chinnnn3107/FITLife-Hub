@@ -1,0 +1,111 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css"><script src="icons.js"></script>
+<style>
+.cols{display:grid;grid-template-columns:400px 1fr;gap:var(--space-6);margin-top:var(--space-6);align-items:start}
+.pass{background:var(--gradient-primary);color:var(--color-on-gradient);border-radius:var(--radius-xl);padding:var(--space-6);text-align:center}
+.qr{width:200px;height:200px;margin:18px auto;background:#fff;border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(21,1fr)}
+.qr i{display:block}
+.pk{padding:14px 0;border-top:1px solid var(--color-border)}
+.agenda .it{display:grid;grid-template-columns:96px 14px 1fr auto;gap:16px;align-items:start;padding:14px 0}
+.agenda .ln{width:2px;background:var(--color-border);height:100%;justify-self:center;position:relative}
+.agenda .ln:before{content:"";position:absolute;top:4px;left:-5px;width:12px;height:12px;border-radius:50%;background:var(--color-primary)}
+.agenda .it.y .ln:before{background:var(--color-success-border)}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-4)}
+.qa .tile{background:var(--color-surface);border:1px solid var(--color-border);padding:var(--space-5);border-radius:var(--radius-lg)}
+.qa .tile .ico{width:26px;height:26px;color:var(--color-primary)}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--color-border);background:var(--color-surface);border-radius:var(--radius-pill);padding:8px 14px;font-size:13px;display:flex;gap:8px;align-items:center}
+.chip i{width:8px;height:8px;border-radius:50%;display:block}
+</style></head><body>
+<div class="wrap" style="width:1440px;background:var(--color-bg)">
+ <div class="topbar">
+  <div class="logo">FIT<span>LIFE</span></div>
+  <nav class="tnav"><a class="on">Today</a><a>Book PT</a><a>Group classes</a><a>My bookings</a><a>My packages</a><a>My progress</a><a>AI assistant</a></nav>
+  <div class="row" style="margin-left:auto"><div class="avatar">MA</div><div><div style="font-weight:700;font-size:14px">Nguyễn Minh Anh</div><div class="xs muted" id="who">Gold · 112 pts · FL-00128</div></div></div>
+ </div>
+ <main class="main" style="padding:var(--space-8) var(--space-10) var(--space-10)">
+  <div class="mono">Thursday 12/11/2026 · Home branch Thảo Điền</div>
+  <h1 style="margin-top:6px">What would you like to do today?</h1>
+
+  <div class="cols">
+   <div>
+    <div class="pass">
+     <div class="mono" style="color:var(--color-on-gradient-muted)">Check-in pass</div>
+     <div class="qr" id="qr"></div>
+     <div style="font-weight:800;font-size:18px">FL-00128</div>
+     <div class="sm" style="color:var(--color-on-gradient-muted);margin-top:4px">Show this code at the reception desk<br>of any branch to check in.</div>
+     <div class="row" style="justify-content:center;margin-top:14px" id="entry"><span class="badge b-ok">Can enter today</span></div>
+    </div>
+    <div class="card" id="rw" style="margin-top:var(--space-5)">
+     <div class="row between"><h2>FITLife Rewards</h2><a class="sm" style="color:var(--color-primary)">Details →</a></div>
+     <div class="row between" style="margin-top:10px"><div><div class="mono">Member tier</div><div style="font-size:24px;font-weight:800">Gold</div><div class="sm muted">112 points · 5% off at the counter</div></div><span class="badge b-info">Cycle 2026</span></div>
+     <div class="bar" style="margin-top:10px"><i style="width:37%"></i></div><div class="xs muted" style="margin-top:6px">188 more points to reach Platinum · cycle 01/01 – 31/12/2026</div>
+    </div>
+    <div class="card" id="occ" style="margin-top:var(--space-5)">
+     <div class="row between"><div><h2>Current occupancy</h2><div class="sm muted">Fill rate from check-ins/outs</div></div><button class="btn btn-outline" style="height:36px">View by hour</button></div>
+     <div class="stack" style="margin-top:12px">
+      <div><div class="row between sm"><b>Thảo Điền</b><span class="muted">43/80 · 54%</span></div><div class="bar" style="margin-top:4px"><i style="width:54%"></i></div><div class="xs muted" style="margin-top:3px">Moderate</div></div>
+      <div><div class="row between sm"><b>Phú Nhuận</b><span class="muted">28/70 · 40%</span></div><div class="bar" style="margin-top:4px"><i style="width:40%"></i></div><div class="xs muted" style="margin-top:3px">Quiet</div></div>
+      <div><div class="row between sm"><b>Quận 7</b><span class="muted">63/80 · 79%</span></div><div class="bar" style="margin-top:4px"><i style="width:79%;background:var(--color-warning-border)"></i></div><div class="xs muted" style="margin-top:3px">Busy</div></div>
+     </div>
+    </div>
+   </div>
+
+   <div>
+    <div class="qa" id="qa">
+     <a class="qtile"><span class="qico" data-i="cal"></span><span class="qgo"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><div class="qlabel">Book PT</div><div class="qhint">7 sessions left</div></a>
+     <a class="qtile"><span class="qico" data-i="receipt"></span><span class="qgo"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><div class="qlabel">Group classes</div><div class="qhint">Timetable, register, cancel</div></a>
+     <a class="qtile"><span class="qico" data-i="chat"></span><span class="qgo"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><div class="qlabel">Ask FITLife AI</div><div class="qhint">Hours, packages, my quota</div></a>
+     <a class="qtile"><span class="qico" data-i="clock"></span><span class="qgo"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><div class="qlabel">Body measurements</div><div class="qhint">Weight, BMI, progress</div></a>
+    </div>
+
+    <div class="card" style="margin-top:var(--space-5)">
+     <div class="row between"><h2>Notifications</h2><span class="badge">UC 2.48</span></div>
+     <div class="row between" style="margin-top:10px;gap:16px"><div><b class="sm">A slot has opened with PT Trần Quốc Bảo · 21/11/2026 · 15:00 · Thảo Điền (your booking request).</b><div class="xs muted">17/11/2026</div></div><button class="btn btn-outline" style="height:36px">Book now</button></div>
+    </div>
+    <div class="card agenda" id="ag" style="margin-top:var(--space-5)">
+     <div class="row between"><h2>My PT bookings</h2><div class="row" style="gap:8px"><span class="badge b-info">This week</span><span class="badge">Next week</span></div></div>
+     <div style="margin-top:6px">
+      <div class="it"><div><b>Sat 14/11</b><div class="xs muted">07:00 – 08:00</div></div><div class="ln"></div><div><b>PT session · Trần Quốc Bảo</b><div class="sm muted">Thảo Điền · time slot 07:00 – 08:00</div></div><div class="row" style="gap:8px"><span class="badge b-info">Booked</span><button class="btn btn-outline" style="height:36px">Cancel</button></div></div>
+      <div class="it"><div><b>Tue 17/11</b><div class="xs muted">18:00 – 19:00</div></div><div class="ln"></div><div><b>PT session · Trần Quốc Bảo</b><div class="sm muted">Thảo Điền · time slot 18:00 – 19:00</div></div><div class="row" style="gap:8px"><span class="badge b-info">Booked</span><button class="btn btn-outline" style="height:36px">Cancel</button></div></div>
+      <div class="it"><div><b>Mon 09/11</b><div class="xs muted">18:00 – 19:00</div></div><div class="ln" style="opacity:.4"></div><div><b>PT session · completed</b><div class="sm muted">Not rated yet · rate it from My bookings</div></div><div class="row" style="gap:8px"><span class="badge b-ok">Completed</span><a class="sm" style="color:var(--color-primary);font-weight:600">Open in My bookings →</a></div></div>
+      <div class="it"><div><b>Thu 05/11</b><div class="xs muted">18:00 – 19:00</div></div><div class="ln" style="opacity:.4"></div><div><b>PT session · completed</b><div class="sm muted">Thảo Điền</div></div><div class="row" style="gap:8px"><span class="badge b-ok">Completed</span><span class="badge">Rated ★★★★★</span></div></div>
+     </div>
+    </div>
+
+    <div class="card" style="margin-top:var(--space-5)">
+     <div class="row between"><h2>Upcoming group classes</h2><a class="sm" style="color:var(--color-primary);font-weight:600">Timetable →</a></div>
+     <div class="agenda"><div class="it"><div><b>Tue 17/11</b><div class="xs muted">18:00 – 19:00</div></div><div class="ln"></div><div><b>Zumba Dance</b><div class="sm muted">Thảo Điền · Võ Ngọc Lan</div></div><span class="badge b-info">Registered</span></div>
+     <div class="it"><div><b>Thu 19/11</b><div class="xs muted">07:00 – 08:00</div></div><div class="ln"></div><div><b>Hatha Yoga basics</b><div class="sm muted">Thảo Điền · Võ Ngọc Lan</div></div><span class="badge b-info">Registered</span></div></div>
+    </div>
+    <div style="margin-top:var(--space-5)"><div class="card" id="pkc">
+     <div class="row between"><h2>My packages</h2><a class="sm" style="color:var(--color-primary)">All →</a></div>
+     <div style="margin-top:10px">
+      <div class="pk"><div class="row between"><b class="sm">PT Foundation</b><span class="badge b-ok">Valid</span></div><div class="row between xs muted" style="margin:6px 0"><span>7 of 12 sessions left</span><span>until 30/12/2026</span></div><div class="bar"><i style="width:42%"></i></div></div>
+      <div class="pk"><div class="row between"><b class="sm">GYM All Access</b><span class="badge b-ok">Valid</span></div><div class="row between xs muted" style="margin-top:6px"><span>180 days</span><span>until 29/03/2027</span></div></div>
+      <div class="pk"><div class="row between"><b class="sm">Group Class Unlimited</b><span class="badge b-ok">Valid</span></div><div class="row between xs muted" style="margin-top:6px"><span>90 days</span><span>until 02/01/2027</span></div></div>
+      <div class="pk"><div class="row between"><b class="sm">Spa Relax · 5 sessions</b><span class="badge b-ok">Valid</span></div><div class="row between xs muted" style="margin-top:6px"><span>3 of 5 sessions left</span><span>until 03/12/2026</span></div></div>
+     </div>
+    </div>
+</div>
+   </div>
+  </div>
+ </main>
+</div>
+<script>
+if(STATE==='empty'){ // UC 2.8 alternative flow 1 and 4: member without any purchased package
+ document.getElementById('who').textContent='Silver · 0 pts · FL-00300';
+ document.querySelector('.topbar .avatar').textContent='HP';document.querySelector('.topbar div[style*="font-weight:700"]').textContent='Phan Thị Ngọc Hân';document.querySelector('.pass div[style*="font-weight:800"]').textContent='FL-00300';
+ document.getElementById('entry').innerHTML='<span class="badge b-warn">No valid package · buy one at the counter</span>';
+ document.querySelector('.pass .sm').innerHTML='Show this code at the reception desk.<br>Check-in needs a valid package.';
+ const rw=document.getElementById('rw');rw.querySelector('div[style*="font-size:24px"]').textContent='Silver';rw.querySelector('.sm.muted').textContent='0 points · 0% off at the counter';rw.querySelector('.bar i').style.width='0%';rw.querySelector('.xs.muted').textContent='100 more points to reach Gold · cycle 01/01 – 31/12/2026';
+ document.getElementById('pkc').querySelector('div[style*="margin-top:10px"]').innerHTML='<div class="tile" style="text-align:center;padding:30px"><b>No registered packages.</b><div class="sm muted" style="margin-top:6px">Packages are bought and paid at the reception counter.</div></div>';
+ document.querySelectorAll('#qa .qhint')[0].textContent='Needs a valid PT package';
+ document.getElementById('ag').querySelector('div[style*="margin-top:6px"]').innerHTML='<div class="tile" style="text-align:center;padding:36px"><b>No upcoming sessions</b><div class="sm muted" style="margin-top:6px">Booking a PT session needs a valid PT package with sessions left.</div></div>';
+}
+// Decorative QR-like pattern (the real code is generated on demand from MemberID, ACC-09).
+const q=document.getElementById('qr');let s=128;const r=()=>(s=(s*9301+49297)%233280)/233280;
+for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);
+ let on=f?((x%14==0||x%14==6||y%14==0||y%14==6||(x%14>=2&&x%14<=4&&y%14>=2&&y%14<=4))):r()>.5;
+ q.insertAdjacentHTML('beforeend',`<i style="background:${on?'#0E1B22':'transparent'}"></i>`);}
+</script>
+</body></html>

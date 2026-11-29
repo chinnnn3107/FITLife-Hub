@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="login.pageTitle">Đăng nhập · FITLife</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/pages/login.css">
+</head>
+<body>
+  <!-- Login of the UI/UX Prototype: top bar, page head, one card with the art on the left and the form on the right -->
+  <header class="topbar topbar--public">
+    <a class="brand" href="index.html"><span class="brand__name">FIT<span>LIFE</span></span></a>
+    <nav class="pill-nav" data-i18n-attr="aria-label:login.navLabel">
+      <a class="pill-nav__link" aria-current="page" href="index.html" data-i18n="login.submit">Đăng nhập</a>
+      <a class="pill-nav__link" href="pages/public/home.html" data-i18n="login.branchesPackages">Chi nhánh &amp; gói tập ↗</a>
+    </nav>
+    <div class="topbar__end"><span id="lang-switch"></span></div>
+  </header>
+
+  <main id="main" class="page">
+    <header class="page__header">
+      <div class="page__heading">
+        <span class="u-label" data-i18n="login.eyebrow">FITLife / Đăng nhập</span>
+        <h1 class="page__title" data-i18n="login.headline">Bắt đầu từ tài khoản của bạn.</h1>
+        <p data-i18n="login.lead">Một cổng đăng nhập cho hội viên và nhân viên; hệ thống chuyển bạn tới đúng cổng theo vai trò.</p>
+      </div>
+    </header>
+
+    <div class="login-layout">
+      <div class="login-art">
+        <div>
+          <span class="login-art__eyebrow" data-i18n="login.artLabel">FITLife / Đồng hành cùng bạn</span>
+          <h2><span data-i18n="login.artLine1">Đúng lịch.</span><br><span data-i18n="login.artLine2">Đúng nhịp.</span><br><span data-i18n="login.artLine3">Mỗi ngày.</span></h2>
+          <p data-i18n="login.artText">Kết nối hội viên, PT và mọi hoạt động của phòng tập.</p>
+          <a class="btn btn--light" href="pages/public/home.html" data-i18n="login.branchesPackages">Xem chi nhánh &amp; gói tập ↗</a>
+        </div>
+        <p class="login-art__roles" data-i18n="login.roles">Hội viên · PT · Giảng viên · Lễ tân · Quản lý chi nhánh · Quản trị viên</p>
+      </div>
+
+      <section class="login-form" aria-labelledby="login-title">
+        <h2 id="login-title" data-i18n="login.title">Chào mừng trở lại</h2>
+        <p class="login-form__sub" data-i18n="login.subtitle">Hội viên nhận tài khoản tại quầy khi đăng ký gói; tài khoản nhân viên do Admin tạo. Đăng nhập bằng email.</p>
+
+        <div id="login-notice"></div>
+
+        <form id="login-form" class="form" method="post" action="/api/v1/auth/login" novalidate>
+          <div class="field">
+            <label class="field__label" for="email" data-i18n="login.email">Email</label>
+            <input class="field__input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+            <p class="field__error"></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="password" data-i18n="login.password">Mật khẩu</label>
+            <input class="field__input" id="password" name="password" type="password" autocomplete="current-password" required>
+            <p class="field__error"></p>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit" data-i18n="login.submitArrow" disabled>Đăng nhập ↗</button>
+          <a class="login-form__forgot" id="forgot-link" href="#recover" data-i18n="login.forgot">Quên mật khẩu?</a>
+        </form>
+
+        <section id="dev-preview" class="login-demo" hidden aria-labelledby="dev-title">
+          <p class="login-demo__warn" id="dev-title" data-i18n="login.devTitle">Xem thử cho dev · chỉ trên localhost</p>
+          <b data-i18n="login.devText">Mở một cổng bằng tài khoản giả (không cần backend).</b>
+          <div id="dev-roles" class="login-demo__roles"></div>
+          <a class="u-small" href="pages/dev/components.html" data-i18n="login.gallery">Thư viện component →</a>
+        </section>
+      </section>
+    </div>
+    <!-- UC 2.3: "Forgot password?" (prototype recoverModal) -->
+    <dialog id="recover-dialog" class="modal" aria-labelledby="recover-title">
+      <form id="recover-form" class="modal__panel form" novalidate>
+        <header class="modal__header">
+          <h2 class="modal__title" id="recover-title" data-i18n="login.recoverTitle">Khôi phục mật khẩu</h2>
+        </header>
+        <div class="modal__body">
+          <p class="u-muted" data-i18n="login.recoverText">Nhập email đã đăng ký. Hệ thống gửi liên kết đặt lại có thời hạn.</p>
+          <div class="field">
+            <label class="field__label" for="recover-email" data-i18n="login.recoverEmail">Email đã đăng ký</label>
+            <input class="field__input" id="recover-email" name="email" type="email" autocomplete="email" required>
+            <p class="field__error"></p>
+          </div>
+        </div>
+        <footer class="modal__footer">
+          <button class="btn btn--outline" type="button" id="recover-cancel" data-i18n="common.cancel">Hủy</button>
+          <button class="btn btn--primary" type="submit" data-i18n="login.recoverSend">Gửi liên kết</button>
+        </footer>
+      </form>
+    </dialog>
+  </main>
+
+  <script type="module" src="js/pages/login.js"></script>
+</body>
+</html>

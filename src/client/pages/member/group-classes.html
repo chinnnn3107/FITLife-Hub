@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="group.member.pageTitle">Lớp nhóm · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/group-classes.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <header class="page__header">
+        <div class="page__heading">
+          <span class="u-label" data-i18n="group.member.eyebrow">Hội viên / Lớp nhóm</span>
+          <h1 class="page__title u-display" data-i18n="group.member.title">Lớp nhóm</h1>
+          <p class="u-muted" data-i18n="group.member.subtitle"></p>
+        </div>
+      </header>
+
+      <div class="alert alert--warning" id="no-package" hidden>
+        <p class="alert__text" data-i18n="group.member.noPackage"></p>
+      </div>
+
+      <div class="group-tabs" id="tabs" role="group" data-i18n-attr="aria-label:group.member.view"></div>
+
+      <section class="card u-stack" id="timetable-card" aria-labelledby="timetable-title">
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="timetable-title" data-i18n="group.member.timetableTitle">Lịch lớp nhóm</h2>
+            <p class="u-muted u-small" data-i18n="group.member.timetableSub"></p>
+          </div>
+        </header>
+        <form class="group-filters" id="filters">
+          <div class="field">
+            <label class="field__label" for="branch" data-i18n="group.common.branch">Chi nhánh</label>
+            <select class="field__select" id="branch" name="branch"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="category" data-i18n="group.common.category">Thể loại</label>
+            <select class="field__select" id="category" name="category"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="instructor" data-i18n="group.common.instructor">Giảng viên</label>
+            <select class="field__select" id="instructor" name="instructor"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="date" data-i18n="group.common.date">Ngày</label>
+            <input class="field__input" type="date" id="date" name="date">
+          </div>
+        </form>
+        <div class="table-wrap">
+          <table class="table" id="timetable"></table>
+        </div>
+      </section>
+
+      <section class="card u-stack" id="mine-card" aria-labelledby="mine-title" hidden>
+        <header class="card__header group-head">
+          <div class="group-head__text">
+            <h2 class="card__title" id="mine-title" data-i18n="group.member.mineTitle">Lớp của tôi</h2>
+            <p class="u-muted u-small" data-i18n="group.member.mineSub"></p>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="table" id="mine"></table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/member/group-classes.js"></script>
+</body>
+</html>

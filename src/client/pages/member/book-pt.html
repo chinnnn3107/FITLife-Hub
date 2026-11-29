@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="member.bookPt.pageTitle">Đặt lịch PT · FITLife</title>
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/pt-booking.css">
+</head>
+<body>
+  <main id="main" class="shell__main">
+    <div class="page">
+      <section class="pt-hero" aria-labelledby="hero-title">
+        <div>
+          <span class="pt-hero__eyebrow" data-i18n="member.bookPt.eyebrow">Hội viên · Đặt lịch PT</span>
+          <h1 class="pt-hero__title" id="hero-title" data-i18n="member.bookPt.title">Đặt lịch với bất kỳ PT nào còn trống</h1>
+          <p class="pt-hero__subtitle" data-i18n="member.bookPt.subtitle"></p>
+        </div>
+        <div class="pt-hero__package" id="package-box" hidden>
+          <label class="pt-hero__label" for="package-select" data-i18n="member.bookPt.package">Gói đang dùng</label>
+          <select class="field__select" id="package-select"></select>
+          <div class="pt-hero__meta">
+            <span id="package-stats"></span>
+            <strong id="package-left"></strong>
+          </div>
+        </div>
+      </section>
+
+      <div id="no-package" hidden></div>
+
+      <div class="pt-lay" id="booking" hidden>
+        <div class="u-stack">
+          <!-- Limits (PT-02, REQ-03), training plan (PLN-02), branch and day -->
+          <section class="card" aria-labelledby="limits-title">
+            <div class="pt-between">
+              <div>
+                <b id="limits-title" data-i18n="member.bookPt.limits">Giới hạn của gói</b>
+                <div class="pt-sub" id="limits"></div>
+              </div>
+              <span id="plan-badge"></span>
+            </div>
+            <div class="field pt-branch">
+              <label class="field__label" for="branch-select" data-i18n="member.bookPt.branch">Chi nhánh</label>
+              <select class="field__select" id="branch-select"></select>
+            </div>
+            <div class="pt-between pt-daytitle">
+              <span class="pt-mono" id="day-title" data-i18n="member.bookPt.chooseDay">Chọn ngày</span>
+              <label class="pt-date"><span data-i18n="member.bookPt.otherDate">Ngày khác</span>
+                <input class="field__input" type="date" id="date-input">
+              </label>
+            </div>
+            <div class="pt-days" id="days" role="group" aria-labelledby="day-title"></div>
+          </section>
+
+          <section class="card" aria-labelledby="slots-title" aria-live="polite">
+            <div class="pt-between">
+              <h2 class="card__title" id="slots-title" data-i18n="member.bookPt.slotsTitle">Khung giờ</h2>
+              <div class="pt-legend" id="legend" hidden>
+                <span><i></i><span data-i18n="member.bookPt.legendFree">Còn PT trống</span></span>
+                <span><i class="is-chosen"></i><span data-i18n="member.bookPt.legendChosen">Đang chọn</span></span>
+                <span><i class="is-off"></i><span data-i18n="member.bookPt.legendOff">Không khả dụng</span></span>
+              </div>
+            </div>
+            <p class="pt-sub" id="slots-meta"></p>
+            <div class="pt-slots" id="slots"></div>
+            <div class="pt-notice pt-request" id="request-panel" hidden>
+              <h3 id="request-title" data-i18n="member.bookPt.requestTitle">Yêu cầu đặt lịch PT</h3>
+              <p id="request-help" data-i18n="member.bookPt.requestHelp">Chọn giờ để nhận thông báo khi có PT trống.</p>
+              <div class="pt-request__slots" id="request-slots" role="group" aria-labelledby="request-title" aria-describedby="request-help"></div>
+            </div>
+          </section>
+
+          <section class="card" id="trainers-card" aria-labelledby="trainers-title" hidden>
+            <h2 class="card__title" id="trainers-title" data-i18n="member.bookPt.choosePt">Chọn PT phù hợp</h2>
+            <p class="pt-sub" id="trainers-meta"></p>
+            <div class="pt-trainers" id="trainers"></div>
+          </section>
+
+          <section class="card u-stack" aria-labelledby="requests-title">
+            <h2 class="card__title" id="requests-title" data-i18n="member.bookPt.requestsTitle">Yêu cầu đặt lịch của tôi</h2>
+            <div class="table-wrap">
+              <table class="table" id="requests"></table>
+            </div>
+          </section>
+        </div>
+
+        <aside class="card pt-summary-card" aria-labelledby="summary-title">
+          <h2 class="card__title" id="summary-title" data-i18n="member.bookPt.summary">Tóm tắt đặt lịch</h2>
+          <dl class="pt-summary" id="summary"></dl>
+          <div class="alert alert--danger" id="summary-alert" role="alert" hidden>
+            <p class="alert__text"><b data-i18n="member.bookPt.cannotBook">Chưa thể đặt</b><br><span id="summary-alert-text"></span></p>
+          </div>
+          <div class="pt-notice" id="summary-rule"></div>
+          <button class="btn btn--primary btn--lg btn--block" type="button" id="confirm-btn" disabled data-i18n="member.bookPt.confirm">Xác nhận đặt lịch</button>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="../../js/pages/member/book-pt.js"></script>
+</body>
+</html>

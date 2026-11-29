@@ -1,0 +1,480 @@
+/* ==========================================================================
+   PT booking screens (S3-16): pages/member/book-pt.html, pages/member/bookings.html,
+   pages/staff/sessions.html. Tokens only (README rule 1).
+   The booking page follows the "Đặt lịch PT" screen of the UI/UX Prototype (bk-hero, bk-lay, week-days, slots4).
+   ========================================================================== */
+
+/* ---------- Hero (book-pt) ---------- */
+.pt-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21.25rem;
+  gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-8);
+  border-radius: var(--radius-xl);
+  background: var(--gradient-primary);
+  color: var(--color-on-gradient);
+}
+
+.pt-hero__eyebrow,
+.pt-hero__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-on-gradient-muted);
+}
+
+.pt-hero__title {
+  margin-top: 6px;
+  font-size: 2rem;
+  font-weight: var(--weight-black);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
+  color: var(--color-on-gradient);
+}
+
+.pt-hero__subtitle {
+  margin-top: 6px;
+  opacity: 0.9;
+}
+
+/* The package box: translucent white on the gradient, a white pill select, then "done · booked | left". */
+.pt-hero__package {
+  display: grid;
+  gap: 10px;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.8125rem;
+}
+
+.pt-hero__package .field__select {
+  border-color: transparent;
+  font-weight: var(--weight-bold);
+}
+
+.pt-hero__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ---------- Layout: steps on the left, summary on the right ---------- */
+.pt-lay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25rem;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.pt-lay > .u-stack {
+  min-width: 0;
+}
+
+.pt-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.pt-sub {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.pt-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Card 1: limits, branch, day ---------- */
+.pt-branch {
+  max-width: 20rem;
+  margin-top: var(--space-4);
+}
+
+.pt-branch .field__label {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.pt-daytitle {
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.pt-date {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.pt-date .field__input {
+  width: 10rem;
+  min-height: 2.25rem;
+}
+
+.pt-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.pt-day {
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pt-day small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.pt-day b {
+  font-weight: var(--weight-bold);
+}
+
+.pt-day.is-selected {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+}
+
+.pt-day.is-selected small {
+  color: var(--color-line);
+}
+
+.pt-day:disabled {
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+/* ---------- Card 2: time slots ---------- */
+.pt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.pt-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pt-legend i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+.pt-legend i.is-chosen {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.pt-legend i.is-off {
+  border-style: dashed;
+  background: var(--color-surface-muted);
+}
+
+.pt-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.pt-slot {
+  padding: 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  cursor: pointer;
+}
+
+.pt-slot small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.6875rem;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+
+.pt-slot:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.pt-slot.is-off {
+  border-style: dashed;
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  cursor: default;
+}
+
+.pt-slot.is-selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.pt-slot.is-selected small {
+  color: var(--color-on-gradient-muted);
+}
+
+/* Booking request panel: the slots without a free PT (UC 2.47). */
+.pt-notice {
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-primary-tint);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: var(--text-sm);
+}
+
+.pt-request {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pt-request h3 {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
+.pt-request__slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* ---------- Card 3: free PTs of the chosen slot ---------- */
+.pt-trainers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pt-trainer {
+  justify-content: space-between;
+}
+
+.pt-trainer small {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+/* ---------- Summary ---------- */
+.pt-summary {
+  display: grid;
+  margin: var(--space-3) 0 0;
+}
+
+.pt-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.pt-summary__row:first-child {
+  border-top: 0;
+}
+
+.pt-summary__row dt {
+  color: var(--color-text-muted);
+}
+
+.pt-summary__row dd {
+  max-width: 64%;
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  text-align: right;
+}
+
+.pt-summary-card > * + * {
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 64rem) {
+  .pt-hero,
+  .pt-lay {
+    grid-template-columns: 1fr;
+  }
+
+  .pt-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pt-days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Filter chips ---------- */
+.pt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pt-chip[aria-pressed='true'] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+}
+
+.pt-chip__count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* ---------- Session timeline ---------- */
+.pt-timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pt-item {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto;
+  gap: var(--space-4);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.pt-item:first-child {
+  border-top: 0;
+}
+
+.pt-item__when {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pt-item__time {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.pt-item__date {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.pt-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--color-line);
+  min-width: 0;
+}
+
+.pt-item__title {
+  font-weight: var(--weight-semibold);
+}
+
+.pt-item__meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.pt-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.pt-item--cancelled .pt-item__time,
+.pt-item--cancelled .pt-item__title {
+  color: var(--color-text-muted);
+}
+
+.pt-stars {
+  color: var(--color-warning);
+  letter-spacing: 0.1em;
+}
+
+.pt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+@media (max-width: 48rem) {
+  .pt-item {
+    grid-template-columns: 4.5rem 1fr;
+  }
+
+  .pt-item__badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* "Giáo án của hội viên" sits in the narrow side column: the table fits it instead of scrolling. */
+#plans {
+  min-width: 0;
+}
+
+#plans th,
+#plans td {
+  padding: var(--space-2);
+}

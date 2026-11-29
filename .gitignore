@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+src/server/uploads/
 
 # Local environment and secrets
 .env
@@ -37,3 +38,9 @@ Desktop.ini
 
 # Temporary Office files
 ~$*
+
+# Uploaded training plans (private files, never committed)
+src/server/private-uploads/
+
+# Local Claude Code settings
+.claude/

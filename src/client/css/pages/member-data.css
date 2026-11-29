@@ -1,0 +1,68 @@
+/* ==========================================================================
+   Member profile, body measurements and member tiers (S4-04): pages/member/profile.html, progress.html,
+   pages/staff/body-measurements.html, pages/management/member-tiers.html.
+   Card headers, row actions and table cells come from css/pages/group-classes.css, which each page links first.
+   Tokens only (README rule 1).
+   ========================================================================== */
+
+/* Two fields side by side in a form */
+.mdata-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* Read-only facts of the profile (name, national ID, tier ...) */
+.mdata-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.mdata-facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mdata-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Stat tiles above the progress table */
+.mdata-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+/* Period filter and member search bars */
+.mdata-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.mdata-bar .field {
+  min-width: 10rem;
+}
+
+/* Search box + button on one line (prototype .lookup); the hint sits below the row. */
+.mdata-bar--search .field {
+  flex: 1;
+}
+
+.mdata-member {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+}
+
+@media (max-width: 30rem) {
+  .mdata-row {
+    grid-template-columns: 1fr;
+  }
+}
