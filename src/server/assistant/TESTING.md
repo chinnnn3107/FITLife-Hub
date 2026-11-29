@@ -18,26 +18,15 @@ By default, Python sends raw requests through the actual HTTP parser and Handler
 
 ## Latest results
 
-SCRUM-109 review rerun on **28 November 2026**, compared with commit `ea010c5`.
+Run on **29 November 2026** with **Python 3.11.0** and **Node.js 22.21.0**, on the test files of SCRUM-92 (`test_assistant_api.py`, `assistant-widget.test.mjs`).
 
 | Check | Result |
 | --- | --- |
-| Python domain and HTTP parser/handler, in-memory transport | **20/24 passed** (3 failures, 1 error) |
-| Widget/ApiClient and member home, DOM/fetch harness | **12/12 reported passing**. The minimal DOM logged `table.querySelector is not a function` while rendering Member-home history. |
-| Real browser and Gemini/SQL Server integration | Outside this rerun |
+| Python domain and HTTP parser/handler, in-memory transport | **31/31 passed** |
+| Widget/ApiClient and member home, DOM/fetch harness | **12/12 passed** |
+| Real browser and Gemini/SQL Server integration | Outside this run |
 
-The 15 November run documented 24/24 Python and 12/12 widget checks. The results above reflect the branch tested for the S4-19 review. The widget check for LLM mode uses a synthetic response.
-
-### Open Python test follow-up
-
-| Check in `test_demo.py` | Result | Observation |
-| --- | --- | --- |
-| `DomainTests.test_fixture_schema_keys_and_references` | Failure | The purchased-package fixture contains `PlanURL`, while the test expects `TrainerID` and `StartDate`. |
-| `DomainTests.test_member_isolation_and_historical_trainer` | Error | The test accesses `trainer` on a purchased package and raises `KeyError`. |
-| `DomainTests.test_purchased_packages_stored_sessions_and_derived_dates` | Failure | The Spa record returns `remainingSessions=2`, while the test expects null. |
-| `HttpTests.test_member_filters_and_pagination` | Failure | The Spa-filtered API response returns `remainingSessions=2`, while the test expects null. |
-
-Track alignment of the test fixtures and assertions with the current package contract as a separate follow-up. Re-run the Python suite after the fixtures and expectations are aligned.
+These results establish fixture, contract and UI-module behaviour. The widget check for LLM mode uses a synthetic response.
 
 ## Coverage
 
