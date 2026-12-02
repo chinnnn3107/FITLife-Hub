@@ -6,6 +6,7 @@
   <title data-i18n="staff.occupancy.pageTitle">Mật độ &amp; lịch sử check-in · FITLife Staff</title>
   <link rel="stylesheet" href="../../css/main.css">
   <link rel="stylesheet" href="../../css/pages/member-home.css">
+  <link rel="stylesheet" href="../../css/pages/occupancy.css">
 </head>
 <body>
   <main id="main" class="shell__main">
@@ -35,15 +36,46 @@
             <h2 class="card__title" id="log-title" data-i18n="staff.occupancy.log">Lịch sử ra vào</h2>
             <p class="u-muted" id="log-sub"></p>
           </div>
-          <div class="card__filters">
-            <input class="field__input" id="date" type="date" data-i18n-attr="aria-label:staff.occupancy.date">
-            <select class="field__select" id="status" data-i18n-attr="aria-label:staff.occupancy.status">
+        </header>
+        <!-- UC 2.22: filter by period (or one day), time slot and member -->
+        <form class="occ-filters" id="log-filters" novalidate>
+          <div class="field">
+            <label class="field__label" for="from" data-i18n="staff.occupancy.from">Từ ngày</label>
+            <input class="field__input" id="from" type="date">
+          </div>
+          <div class="field">
+            <label class="field__label" for="to" data-i18n="staff.occupancy.to">Đến ngày</label>
+            <input class="field__input" id="to" type="date">
+            <span class="field__error" id="to-error" hidden></span>
+          </div>
+          <div class="field">
+            <label class="field__label" for="slot" data-i18n="staff.occupancy.slot">Khung giờ</label>
+            <select class="field__select" id="slot">
+              <option value="" data-i18n="staff.occupancy.allSlots">Tất cả khung giờ</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="member-q" data-i18n="staff.occupancy.member">Hội viên</label>
+            <div class="occ-member">
+              <input class="field__input" id="member-q" type="search" autocomplete="off" data-i18n-attr="placeholder:staff.occupancy.memberPlaceholder">
+              <select class="field__select" id="member">
+                <option value="" data-i18n="staff.occupancy.allMembers">Tất cả hội viên</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="status" data-i18n="staff.occupancy.status">Trạng thái</label>
+            <select class="field__select" id="status">
               <option value="" data-i18n="staff.occupancy.allStatus">Tất cả trạng thái</option>
               <option value="IN_GYM" data-i18n="status.IN_GYM">Đang tập</option>
               <option value="CHECKED_OUT" data-i18n="status.CHECKED_OUT">Đã ra</option>
             </select>
           </div>
-        </header>
+          <div class="occ-filters__actions">
+            <button class="btn btn--primary btn--sm" type="submit" data-i18n="staff.occupancy.apply">Lọc</button>
+            <button class="btn btn--outline btn--sm" type="button" id="reset" data-i18n="staff.occupancy.reset">Hôm nay</button>
+          </div>
+        </form>
         <div class="table-wrap"><table class="table" id="log"></table></div>
       </section>
     </div>

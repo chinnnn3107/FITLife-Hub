@@ -45,9 +45,14 @@ function showNotice(variant, title, text) {
   );
 }
 
-// Coming back from an expired session
-if (new URLSearchParams(window.location.search).get('reason') === 'session-expired') {
+// Coming back from an expired session, or a visitor who opened a portal page (UC 2.45 AF2)
+const params = new URLSearchParams(window.location.search);
+if (params.get('reason') === 'session-expired') {
   showNotice('warning', t('login.sessionExpiredTitle'), t('login.sessionExpiredText'));
+} else if (params.get('reason') === 'login-required') {
+  const page = (params.get('page') || '').replace(/\/$/, '');
+  const groupClasses = page === 'member/group-classes';
+  showNotice('info', t('login.loginRequiredTitle'), groupClasses ? t('login.loginRequiredGroup') : t('login.loginRequiredText'));
 }
 
 /** Session user summary (SAD 4.7: ID, name, role and branch) from /auth/login or /auth/me. */

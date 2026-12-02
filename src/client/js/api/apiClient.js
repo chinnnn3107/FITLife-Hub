@@ -176,8 +176,11 @@ export async function request(method, path, opts = {}) {
   if (!response.ok) {
     const error = toApiError(response, data);
     if (error.status === 401 && redirectOn401) {
+      // A dev preview (mock) session was never logged in: ask to log in instead of "session expired".
+      const neverLoggedIn = Boolean(getSession()?.mock);
       clearSession();
-      goTo('index.html?reason=session-expired');
+      const page = (window.location.pathname.split('/pages/')[1] || '').replace(/\.html$/, '');
+      goTo(neverLoggedIn ? `index.html?reason=login-required&page=${encodeURIComponent(page)}` : 'index.html?reason=session-expired');
     }
     throw error;
   }
