@@ -49,6 +49,19 @@
             <p class="u-muted u-small" id="list-sub"></p>
           </div>
         </header>
+        <!-- Instructor only: list / day / week view (UC 2.45, step 2) -->
+        <div class="group-filters" id="view-bar" hidden>
+          <div class="group-tabs" id="view-tabs" role="group" data-i18n-attr="aria-label:group.staff.view"></div>
+          <div class="field" id="view-day-field">
+            <label class="field__label" for="view-date" data-i18n="group.common.date">Ngày</label>
+            <input class="field__input" type="date" id="view-date">
+          </div>
+          <div class="group-actions" id="view-nav">
+            <button class="btn btn--outline btn--sm" type="button" id="view-prev" data-i18n="group.staff.prev">‹</button>
+            <button class="btn btn--outline btn--sm" type="button" id="view-today" data-i18n="group.staff.today">Hôm nay</button>
+            <button class="btn btn--outline btn--sm" type="button" id="view-next" data-i18n="group.staff.next">›</button>
+          </div>
+        </div>
         <div class="table-wrap">
           <table class="table" id="list"></table>
         </div>
