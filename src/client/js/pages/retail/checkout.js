@@ -502,6 +502,11 @@ function setUpCheckoutPage(page) {
   }
 
   async function init() {
+    // UC 2.5 AF3 (B013): the Members page opens checkout.html?customer=new to sell a package to a new customer.
+    if (new URLSearchParams(window.location.search).get('customer') === 'new') {
+      mode.value = 'newMember';
+      mode.dispatchEvent(new Event('change'));
+    }
     setTab('packages');
     renderCart();
     renderTotals(null);
