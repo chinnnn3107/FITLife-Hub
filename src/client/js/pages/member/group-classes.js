@@ -15,6 +15,8 @@ import { renderTable, renderTableLoading } from '../../components/table.js';
 import { badge, statusBadge } from '../../components/badge.js';
 import { cells, rowButton, rowActions } from '../../components/groupSession.js';
 import { dayLabel } from '../../components/ptSession.js';
+import { icon } from '../../components/icons.js';
+import { appUrl } from '../../core/paths.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { toIsoDate } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
@@ -39,7 +41,8 @@ function timetableAction(s) {
   if (s.myRegistrationStatus === 'REGISTERED') {
     return rowActions(statusBadge('REGISTERED'), rowButton(t('group.member.cancel'), () => cancel(s), 'danger'));
   }
-  if (s.freePlaces <= 0) return '—';
+  // UC 2.42 AF1: a full session proposes the other sessions of the same class.
+  if (s.freePlaces <= 0) return rowButton(t('group.member.otherSessions'), () => showOtherSessions(s));
   return rowButton(t('group.member.register'), () => register(s), 'primary');
 }
 
@@ -149,9 +152,96 @@ async function register(s) {
     await groupClasses.register(s.groupSessionId, pkg.purchasedPackageId);
     toast.success(t('group.member.registered', when(s)));
   } catch (err) {
-    showError(err);
+    if (err?.code === 'MEMBER_SLOT_OVERLAP' && err.details?.[0]?.conflict) {
+      showConflict(err.details[0].conflict); // UC 2.42 AF3
+    } else {
+      showError(err);
+      if (err?.code === 'SESSION_FULL') showOtherSessions(s); // filled up in the meantime (AF1)
+    }
   }
   await load();
+}
+
+// ---------- Dialogs: other sessions (UC 2.42 AF1), time conflict (UC 2.42 AF3) ----------
+
+/** An information dialog with a close button and optional extra footer buttons. */
+function infoDialog(title, body, ...footer) {
+  const id = `group-info-${Date.now()}`;
+  const dialog = el(
+    'dialog',
+    { class: 'modal', 'aria-labelledby': id },
+    el(
+      'form',
+      { method: 'dialog', class: 'modal__panel' },
+      el(
+        'header',
+        { class: 'modal__header' },
+        el('h2', { class: 'modal__title', id }, title),
+        el('button', { class: 'btn btn--ghost btn--icon modal__close', value: 'cancel', 'aria-label': t('common.close') }, icon('close')),
+      ),
+      el('div', { class: 'modal__body u-stack' }, body),
+      el('footer', { class: 'modal__footer' }, ...footer, el('button', { class: 'btn btn--outline', value: 'cancel' }, t('common.close'))),
+    ),
+  );
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('click', (e) => e.target === dialog && dialog.close('cancel'));
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
+/** The other Scheduled sessions of the class that still have a free place, each with a Register button. */
+async function showOtherSessions(s) {
+  let others = [];
+  try {
+    const { data } = await groupClasses.listSessions({
+      status: 'SCHEDULED',
+      groupClassId: s.groupClass.groupClassId,
+      from: toIsoDate(),
+      pageSize: 100,
+    });
+    others = data.filter((o) => o.groupSessionId !== s.groupSessionId && o.freePlaces > 0 && !o.hasStarted);
+  } catch (err) {
+    showError(err);
+    return;
+  }
+  let dialog;
+  const columns = [
+    { key: 'date', label: col('date'), render: cells.date },
+    { key: 'time', label: col('time'), render: cells.time },
+    { key: 'branch', label: col('branch'), render: cells.branch },
+    { key: 'instructor', label: col('instructor'), render: cells.instructor },
+    { key: 'free', label: col('free'), render: cells.free },
+    {
+      key: 'actions',
+      label: '',
+      align: 'actions',
+      render: (o) =>
+        o.myRegistrationStatus === 'REGISTERED'
+          ? statusBadge('REGISTERED')
+          : rowButton(t('group.member.register'), () => {
+              dialog.close('cancel');
+              register(o);
+            }, 'primary'),
+    },
+  ];
+  const table = el('table', { class: 'table' });
+  renderTable(table, columns, others, { emptyText: t('group.member.otherEmpty') });
+  dialog = infoDialog(
+    t('group.member.otherTitle', { name: s.groupClass.className }),
+    [el('p', {}, t('group.member.otherText', { date: dayLabel(s.sessionDate), time: `${s.timeSlot.startTime} – ${s.timeSlot.endTime}` })), el('div', { class: 'table-wrap' }, table)],
+  );
+}
+
+/** The activity the member already has in the time slot, with a link to it. */
+function showConflict(c) {
+  const params = { date: dayLabel(c.date), time: `${c.timeSlot.startTime} – ${c.timeSlot.endTime}` };
+  const isPt = c.type === 'PT_APPOINTMENT';
+  const text = isPt ? t('group.member.conflictPt', { ...params, name: c.ptName }) : t('group.member.conflictGroup', { ...params, name: c.className });
+  const link = isPt
+    ? el('a', { class: 'btn btn--primary', href: appUrl('pages/member/bookings.html') }, t('group.member.viewBookings'))
+    : el('button', { class: 'btn btn--primary', value: 'cancel', type: 'submit', onClick: () => setTab('mine') }, t('group.member.viewMine'));
+  infoDialog(t('group.member.conflictTitle'), [el('p', {}, el('strong', {}, text)), el('p', { class: 'u-muted' }, t('group.member.conflictHint'))], link);
 }
 
 async function cancel(s) {

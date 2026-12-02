@@ -56,13 +56,20 @@ function branchCard(b, open) {
 export async function mountBranches() {
   try {
     const branches = (await api.get('/branches', { auth: false })) || [];
-    const wanted = location.hash.startsWith('#branch-') ? location.hash.slice('#branch-'.length) : '';
+    const asked = location.hash.startsWith('#branch-') ? location.hash.slice('#branch-'.length) : '';
+    // UC 2.6: a link to a branch that does not exist says so and shows the list as usual (TC-UC2.6-06).
+    const wanted = branches.some((b) => String(b.branchId) === asked) ? asked : '';
+    const notFound = asked && !wanted
+      ? el('div', { class: 'alert alert--warning', role: 'status' }, el('strong', { class: 'alert__title' }, t('public.branches.notFoundTitle')), el('p', { class: 'alert__text' }, t('public.branches.notFound')))
+      : null;
     replaceChildren(
       $('branch-list'),
+      notFound,
       branches.length
         ? branches.map((b, i) => branchCard(b, wanted ? String(b.branchId) === wanted : i === 0))
-        : el('p', { class: 'empty-state' }, t('public.branches.empty')),
+        : el('div', { class: 'empty-state' }, el('b', {}, t('public.branches.emptyTitle')), el('p', {}, t('public.branches.empty'))),
     );
+    $('branch-links').hidden = branches.length === 0;
     $('branch-links').append(
       ...branches.map((b) =>
         el('a', { class: 'btn btn--ghost landing-branches__link', href: `#branch-${b.branchId}`, onClick: () => { $(`branch-${b.branchId}`).open = true; } },
@@ -70,6 +77,7 @@ export async function mountBranches() {
       ),
     );
     if (wanted) $(`branch-${wanted}`)?.scrollIntoView({ block: 'start' });
+    else if (notFound) notFound.scrollIntoView({ block: 'center' });
     return branches;
   } catch (err) {
     showError(err);

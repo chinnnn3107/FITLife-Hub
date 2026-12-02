@@ -261,6 +261,12 @@ test('no two activities at the same time: another group session in the same slot
   assert.equal((await call('peter', 'POST', `/group-sessions/${first.groupSessionId}/registrations`, { purchasedPackageId: fx.peterPP })).status, 201);
   const overlap = await call('peter', 'POST', `/group-sessions/${second.groupSessionId}/registrations`, { purchasedPackageId: fx.peterPP });
   assert.equal(overlap.code, 'MEMBER_SLOT_OVERLAP');
+  // UC 2.42 AF3 (B007): the answer names the session the member already has in the slot.
+  const conflict = overlap.body.error.details[0].conflict;
+  assert.equal(conflict.type, 'GROUP_SESSION');
+  assert.equal(conflict.groupSessionId, first.groupSessionId);
+  assert.equal(conflict.timeSlot.timeSlotId, SLOT);
+  assert.ok(overlap.body.error.message.includes(conflict.className), overlap.body.error.message);
 });
 
 test('two members registering for the last place at the same moment: exactly one wins (GRP-09)', async () => {
