@@ -10,7 +10,7 @@
  * Error codes follow API Contract v1.1 (Table 5). Texts come from the `errors`
  * section of js/i18n/<lang>.js. The server's own
  * message (sent in the user's language thanks to the Accept-Language header)
- * wins for 4xx errors because it is more specific; 5xx always uses ours.
+ * wins for 4xx and 503 errors because it is more specific; other 5xx always use ours.
  */
 import { ApiError } from '../api/apiClient.js';
 import { toast } from '../components/toast.js';
@@ -23,8 +23,11 @@ const errorTitle = (code) => (hasKey(`errors.titles.${code}`) ? t(`errors.titles
 /** The text to show the user for any error. */
 export function getErrorMessage(err) {
   if (err instanceof ApiError) {
-    // 5xx messages may leak internals: always use our own text.
-    if (err.status >= 500) return errorText(err.status === 503 ? 'SERVICE_UNAVAILABLE' : 'INTERNAL_ERROR');
+    // B012: every 503 of the API is a written AppError (mail server down, busy, not configured), safe to show.
+    // A 503 without a JSON body (a proxy) has no message and gets our text.
+    if (err.status === 503) return err.message || errorText('SERVICE_UNAVAILABLE');
+    // Other 5xx messages may leak internals: always use our own text.
+    if (err.status >= 500) return errorText('INTERNAL_ERROR');
     return err.message || errorText(err.code);
   }
   return t('errors.unexpected');
