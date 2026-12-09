@@ -47,14 +47,15 @@ function groupError(code) {
 }
 
 function capacityError(maxCapacity) {
+  const limit = maxCapacity ? ' (' + maxCapacity + ')' : '';
   return validation([
     {
       field: 'capacity',
       code: 'OUT_OF_RANGE',
-      message:
-        'The capacity must be above 0, not above the maximum capacity of the branch' +
-        (maxCapacity ? ' (' + maxCapacity + ')' : '') +
-        ' and not below the registered places.',
+      message: msg(
+        'Sức chứa phải lớn hơn 0, không vượt quá sức chứa tối đa của chi nhánh' + limit + ' và không nhỏ hơn số chỗ đã đăng ký.',
+        'The capacity must be above 0, not above the maximum capacity of the branch' + limit + ' and not below the registered places.',
+      ),
     },
   ]);
 }
@@ -151,7 +152,7 @@ function toClass(groupClass) {
 // The category of a class must exist (422, it is a field of the body).
 async function checkCategoryExists(tx, categoryId) {
   if (!(await repository.findCategory(tx, categoryId))) {
-    throw validation([{ field: 'groupClassCategoryId', code: 'NOT_FOUND', message: 'The category does not exist.' }]);
+    throw validation([{ field: 'groupClassCategoryId', code: 'NOT_FOUND', message: msg('Danh mục không tồn tại.', 'The category does not exist.') }]);
   }
 }
 
@@ -286,11 +287,11 @@ async function createSession(body, user) {
   return runInTransaction(async function (tx) {
     const groupClass = await repository.findClass(tx, body.groupClassId);
     if (!groupClass) {
-      throw validation([{ field: 'groupClassId', code: 'NOT_FOUND', message: 'The group class does not exist.' }]);
+      throw validation([{ field: 'groupClassId', code: 'NOT_FOUND', message: msg('Lớp nhóm không tồn tại.', 'The group class does not exist.') }]);
     }
     const timeSlot = await repository.findTimeSlotOn(tx, body.timeSlotId, body.sessionDate);
     if (!timeSlot) {
-      throw validation([{ field: 'timeSlotId', code: 'NOT_FOUND', message: 'The time slot does not exist.' }]);
+      throw validation([{ field: 'timeSlotId', code: 'NOT_FOUND', message: msg('Khung giờ không tồn tại.', 'The time slot does not exist.') }]);
     }
     if (timeSlot.HasStarted) {
       throw groupError('SLOT_ALREADY_STARTED');

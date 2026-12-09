@@ -105,7 +105,7 @@ async function changePassword(user, { currentPassword, newPassword }) {
         {
           field: "currentPassword",
           code: "INVALID_VALUE",
-          message: "The current password is wrong.",
+          message: msg("Mật khẩu hiện tại không đúng.", "The current password is wrong."),
         },
       ],
     );

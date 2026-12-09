@@ -180,7 +180,7 @@ async function checkNoGroupSessionsFrom(tx, employeeId, fromDate) {
 // (Dates are "yyyy-MM-dd" strings, so comparing the strings compares the days.)
 function checkNotPast(field, value) {
   if (value < today()) {
-    throw validation([{ field: field, code: 'OUT_OF_RANGE', message: 'The date must be today or later.' }]);
+    throw validation([{ field: field, code: 'OUT_OF_RANGE', message: msg('Ngày phải là hôm nay hoặc sau hôm nay.', 'The date must be today or later.') }]);
   }
 }
 
@@ -267,7 +267,7 @@ async function updateEmployee(employeeId, body, admin) {
       }
       if (sessionCommission === null) {
         throw validation([
-          { field: 'sessionCommission', code: 'REQUIRED', message: 'A PT needs a session commission (0 or more).' },
+          { field: 'sessionCommission', code: 'REQUIRED', message: msg('PT cần có hoa hồng mỗi buổi (từ 0 trở lên).', 'A PT needs a session commission (0 or more).') },
         ]);
       }
     }
@@ -384,7 +384,10 @@ async function terminateEmployee(employeeId, terminationDate, admin) {
         {
           field: 'terminationDate',
           code: 'OUT_OF_RANGE',
-          message: 'The termination date must be after ' + assignment.startDate + ', the start of the current branch assignment.',
+          message: msg(
+            'Ngày nghỉ việc phải sau ' + assignment.startDate + ', ngày bắt đầu của phân công chi nhánh hiện tại.',
+            'The termination date must be after ' + assignment.startDate + ', the start of the current branch assignment.',
+          ),
         },
       ]);
     }
@@ -424,7 +427,7 @@ async function updateSalary(employeeId, body) {
     // UC 2.27 alt. flow 2: only a PT has a session commission.
     if (body.sessionCommission !== undefined && employee.role !== 'PT') {
       throw validation([
-        { field: 'sessionCommission', code: 'INVALID_VALUE', message: 'Only a PT has a session commission.' },
+        { field: 'sessionCommission', code: 'INVALID_VALUE', message: msg('Chỉ PT mới có hoa hồng mỗi buổi.', 'Only a PT has a session commission.') },
       ]);
     }
 

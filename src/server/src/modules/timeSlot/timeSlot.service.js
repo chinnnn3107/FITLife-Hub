@@ -55,10 +55,10 @@ const toMinutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3,
 // OCC-01: the start is before the end and the slot lasts one hour. 422 on the end time.
 function checkShape(startTime, endTime) {
   if (toMinutes(startTime) >= toMinutes(endTime)) {
-    throw validation([{ field: 'endTime', code: 'OUT_OF_RANGE', message: 'The start time must be before the end time.' }]);
+    throw validation([{ field: 'endTime', code: 'OUT_OF_RANGE', message: msg('Giờ bắt đầu phải trước giờ kết thúc.', 'The start time must be before the end time.') }]);
   }
   if (toMinutes(endTime) - toMinutes(startTime) !== SLOT_MINUTES) {
-    throw validation([{ field: 'endTime', code: 'OUT_OF_RANGE', message: 'A time slot lasts exactly one hour (OCC-01).' }]);
+    throw validation([{ field: 'endTime', code: 'OUT_OF_RANGE', message: msg('Một khung giờ dài đúng một tiếng (OCC-01).', 'A time slot lasts exactly one hour (OCC-01).') }]);
   }
 }
 

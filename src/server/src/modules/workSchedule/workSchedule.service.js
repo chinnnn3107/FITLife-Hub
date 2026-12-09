@@ -141,7 +141,7 @@ async function updateShift(shiftId, body) {
     }
     // Only one of the two times may have been sent, so check them again together.
     if (changed.startTime >= changed.endTime) {
-      throw validation([{ field: 'endTime', code: 'OUT_OF_RANGE', message: 'The start time must be before the end time.' }]);
+      throw validation([{ field: 'endTime', code: 'OUT_OF_RANGE', message: msg('Giờ bắt đầu phải trước giờ kết thúc.', 'The start time must be before the end time.') }]);
     }
 
     await checkShiftRules(tx, changed, shiftId);

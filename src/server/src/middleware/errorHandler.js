@@ -10,6 +10,19 @@ function notFoundHandler(req, _res, next) {
   );
 }
 
+// A detail message is a text or, like the main message, { vi, en }: keep the language of the request.
+function detailsIn(details, lang) {
+  const result = [];
+  for (const detail of details) {
+    if (detail.message && typeof detail.message === 'object') {
+      result.push({ ...detail, message: detail.message[lang] });
+    } else {
+      result.push(detail);
+    }
+  }
+  return result;
+}
+
 // Express recognises an error handler by its 4 parameters.
 function errorHandler(err, req, res, _next) {
   let e = err;
@@ -39,7 +52,7 @@ function errorHandler(err, req, res, _next) {
     error: {
       code: known ? e.code : 'INTERNAL_ERROR',
       message: i18n[lang],
-      ...(known && e.details ? { details: e.details } : {}),
+      ...(known && e.details ? { details: detailsIn(e.details, lang) } : {}),
       requestId: req.id,
     },
   });
