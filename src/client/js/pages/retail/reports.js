@@ -9,8 +9,11 @@ const tierName = (name) => hasKey('tiers.' + name.toUpperCase()) ? t('tiers.' + 
 const extraReports = {
   'booking-demand': [['branch', (r) => r.branch?.branchName ?? text('allBranches')], ['date', (r) => formatDate(r.date)], ['timeSlot', timeSlot], ['quantity', (r) => r.requestCount]],
   'group-fill-rate': [['name', (r) => r.groupClass.className], ['instructor', (r) => r.instructor.fullName], ['totalSessions', (r) => r.sessionCount], ['registered', (r) => r.registeredCount], ['capacity', (r) => r.capacity], ['ratio', (r) => percent(r.fillRate)]],
-  'pt-ratings': [['trainer', (r) => r.trainer.fullName], ['totalSessions', (r) => r.sessionsTaught], ['averageRating', (r) => r.averageRating ?? '—'], ['ratingDistribution', (r) => Object.entries(r.distribution).map(([star, count]) => `${star}★ ${count}`).join(' · ')]],
+  // UC 2.36 AF2 (B007): a trainer who taught but got no rating says so.
+  'pt-ratings': [['trainer', (r) => r.trainer.fullName], ['totalSessions', (r) => r.sessionsTaught], ['averageRating', (r) => r.averageRating ?? text('noReviewsYet')], ['ratingDistribution', (r) => Object.entries(r.distribution).map(([star, count]) => `${star}★ ${count}`).join(' · ')]],
 };
+// UC 2.34 / 2.36 AF1 (B005, B006): an empty period suggests another one.
+const emptyOptions = { 'pt-ratings': { emptyKey: 'noGrowthData' } };
 
 const page = start('reports', ['ADMIN', 'BRANCH_MANAGER']);
 if (page) setUpReportsPage(page);
@@ -52,7 +55,7 @@ async function setUpReportsPage(page) {
       const [growth, occupancy, utilisation, tiers, extra, sales, expiringCount, inactiveCount] = await Promise.all([
         get('membership-growth'), get('occupancy'), get('pt-utilisation'),
         isAdmin ? get('tier-distribution') : null,
-        Promise.all(Object.entries(extraReports).map(async ([name, columns]) => section(name, table(columns, await get(name))))),
+        Promise.all(Object.entries(extraReports).map(async ([name, columns]) => section(name, table(columns, await get(name), emptyOptions[name])))),
         revenueSections(isAdmin, revenueQuery),
         expired.load(), idle.load(),
       ]);
@@ -61,7 +64,7 @@ async function setUpReportsPage(page) {
         table([
           ['branch', (r) => r.branchName], ['validPackages', (r) => r.validPurchasedPackages],
           ['newMembers', (r) => r.newMembers], ['renewals', (r) => r.renewals],
-        ], growth.branches, { emptyKey: 'noGrowthData' }),
+        ], growth.branches.some((r) => r.newMembers || r.renewals) ? growth.branches : [], { emptyKey: 'noGrowthData' }),
         expired.node, idle.node,
         isAdmin ? el('div', { class: 'report-subsection' },
           el('h3', {}, text('tier-distribution')), table([

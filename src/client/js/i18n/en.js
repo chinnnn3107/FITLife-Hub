@@ -507,7 +507,8 @@ export default {
       analysisSub: 'Sessions taught, average rating and star distribution',
       cols: { session: 'Session', pt: 'PT', rating: 'Rating', taught: 'Sessions taught', average: 'Average', distribution: '5★ · 4★ · 3★ · 2★ · 1★' },
       starsLabel: '{n} out of 5 stars',
-      noRatings: 'No ratings in this period.',
+      noRatings: 'No ratings in this period. Choose a different period.',
+      noReviewsYet: 'No reviews yet',
       loadError: 'Could not load the ratings.',
     },
     catalog: {
@@ -823,6 +824,9 @@ export default {
         counts: "Total {total} / used {used} / left {count}",
         done: "Spa visit confirmed · {count} sessions left.",
         member: "Member",
+        noPackage: "This member has no Spa package.",
+        noUsable: "No Spa package of this member is valid today with sessions left (used up or expired).",
+        soldAtCounter: "Spa packages are sold at the reception counter (POS).",
       },
     },
     sessions: {
@@ -927,6 +931,7 @@ export default {
       ptSessions: 'PT sessions (total / left)',
       spaSessions: 'Spa sessions (total / left)',
       invoice: 'Invoice',
+      openPlan: 'Open training plan ↗',
       counterNote: 'Packages are bought, renewed and paid for at the front desk.',
       moreTitle: 'Looking for more packages or products?',
       moreSub: 'The FITLife package and product catalogue',

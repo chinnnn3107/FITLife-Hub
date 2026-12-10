@@ -354,15 +354,13 @@ function renderResult(data, handlers) {
 /** Spa packages of the member on screen; each valid one with sessions left can be used once now. */
 function renderSpa(member, accountActive, packages, onConfirm) {
   const box = $('#spa');
-  if (!packages.length) {
-    box.hidden = true;
-    replaceChildren(box);
-    return;
-  }
   const sp = (key, values) => t(`staff.checkin.spa.${key}`, values);
+  // UC 2.54 AF1 (B008): with no usable Spa package, say why and where one is sold.
+  const anyUsable = accountActive && packages.some((pkg) => pkg.state === 'VALID' && (pkg.remainingSessions ?? 0) > 0);
   replaceChildren(
     box,
     el('header', { class: 'card__header' }, el('div', {}, el('h2', { class: 'card__title' }, sp('title')), el('p', { class: 'u-muted' }, sp('note')))),
+    anyUsable ? null : el('p', { class: 'u-small', role: 'status' }, sp(packages.length ? 'noUsable' : 'noPackage'), ' ', sp('soldAtCounter')),
     el(
       'div',
       { class: 'checkin-spa__list' },

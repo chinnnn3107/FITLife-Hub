@@ -181,8 +181,9 @@ export function mountProducts(branches) {
     if (!state.chosen.has(product.productId)) state.chosen.set(product.productId, (variants.find((v) => v.isInStock) || variants[0])?.variantId);
     const variant = variants.find((v) => v.variantId === state.chosen.get(product.productId));
     if (!variant) return null;
-    // The landing shows the prototype photo of the category; the variant image is the fallback.
-    const photo = PRODUCT_PHOTOS[product.productType] ? appUrl(PRODUCT_PHOTOS[product.productType]) : variant.imageUrl;
+    // UC 2.30 (B002): the uploaded variant image comes first; the prototype photo of the category is the fallback.
+    const fallback = PRODUCT_PHOTOS[product.productType] ? appUrl(PRODUCT_PHOTOS[product.productType]) : null;
+    const photo = variant.imageUrl || fallback;
     let stock;
     if (variant.isInStock) stock = badge(tx('inStock', { branch: state.branchName }), 'success');
     else if (variant.isStocked) stock = badge(tx('outOfStock'), 'danger');
@@ -190,7 +191,12 @@ export function mountProducts(branches) {
     return el(
       'article',
       { class: 'lp-prod' },
-      photo ? el('img', { class: 'lp-prod__art', src: photo, alt: '', loading: 'lazy', onError: (e) => e.currentTarget.remove() }) : null,
+      photo
+        ? el('img', {
+          class: 'lp-prod__art', src: photo, alt: '', loading: 'lazy',
+          onError: (e) => (fallback && e.currentTarget.src !== fallback ? (e.currentTarget.src = fallback) : e.currentTarget.remove()),
+        })
+        : null,
       el('span', { class: 'lp-plan__tag' }, typeLabel(product.productType)),
       el('h3', {}, product.productName),
       product.description ? el('p', { class: 'lp-plan__desc' }, product.description) : null,

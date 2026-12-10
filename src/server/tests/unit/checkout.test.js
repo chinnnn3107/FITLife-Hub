@@ -133,10 +133,15 @@ test('a new member with a used phone and email is rejected with those fields (UC
   assert.deepEqual(f.state(), before);
 });
 
-test('price change is rejected before any data is written', async (t) => {
+test('price change is rejected before any data is written and returns the revised total (B003)', async (t) => {
   const f = fixture(t);
   const before = f.state();
-  await assert.rejects(salesService.checkout(user, { ...checkout, expectedTotalAmount: 99999 }), { code: 'PRICE_CHANGED' });
+  const { totalAmount } = await salesService.preview(user, checkout);
+  await assert.rejects(salesService.checkout(user, { ...checkout, expectedTotalAmount: 99999 }), (err) => {
+    assert.equal(err.code, 'PRICE_CHANGED');
+    assert.deepEqual(err.details, [{ field: 'expectedTotalAmount', code: 'PRICE_CHANGED', totalAmount }]);
+    return true;
+  });
   assert.deepEqual(f.state(), before);
 });
 

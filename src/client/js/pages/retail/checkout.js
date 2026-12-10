@@ -425,6 +425,10 @@ function setUpCheckoutPage(page) {
       }
       markUsedValues(err);
       showError(err);
+      if (err.code === 'PRICE_CHANGED') {
+        // UC 2.31 AF2 (B003): reload the prices and preview again, so the cart and the total show the revised amount.
+        loadCatalog().then(() => { renderCart(); return preview(); }).catch(showError);
+      }
     } finally {
       // While a request is pending, the cart must not change.
       restore(Boolean(state.pending));

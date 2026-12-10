@@ -506,7 +506,8 @@ export default {
       analysisSub: 'Số buổi đã dạy, điểm trung bình và phân bố số sao',
       cols: { session: 'Buổi', pt: 'PT', rating: 'Đánh giá', taught: 'Buổi đã dạy', average: 'Điểm TB', distribution: '5★ · 4★ · 3★ · 2★ · 1★' },
       starsLabel: '{n} trên 5 sao',
-      noRatings: 'Chưa có đánh giá trong kỳ này.',
+      noRatings: 'Chưa có đánh giá trong kỳ này. Hãy chọn kỳ khác.',
+      noReviewsYet: 'Chưa có đánh giá',
       loadError: 'Không tải được dữ liệu đánh giá.',
     },
     catalog: {
@@ -822,6 +823,9 @@ export default {
         counts: "Tổng {total} / đã dùng {used} / còn {count} buổi",
         done: "Đã xác nhận lượt Spa · còn {count} buổi.",
         member: "Hội viên",
+        noPackage: "Hội viên này chưa có gói Spa.",
+        noUsable: "Hội viên không có gói Spa còn hiệu lực hôm nay và còn buổi (đã dùng hết hoặc hết hạn).",
+        soldAtCounter: "Gói Spa được bán tại quầy lễ tân (POS).",
       },
     },
     sessions: {
@@ -926,6 +930,7 @@ export default {
       ptSessions: 'Buổi PT (tổng / còn)',
       spaSessions: 'Buổi Spa (tổng / còn)',
       invoice: 'Hóa đơn',
+      openPlan: 'Mở giáo án tập luyện ↗',
       counterNote: 'Đăng ký, gia hạn gói và thanh toán được xử lý tại quầy lễ tân.',
       moreTitle: 'Muốn xem thêm gói hoặc sản phẩm?',
       moreSub: 'Danh mục gói tập và sản phẩm của FITLife',
