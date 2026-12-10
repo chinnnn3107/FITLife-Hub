@@ -115,9 +115,11 @@
   color: var(--color-danger);
 }
 
+/* min-width: 0 keeps the column inside the card; without it the two action buttons push it out */
 .checkin-result__checks {
   display: grid;
   align-content: start;
+  min-width: 0;
 }
 
 .checkin-checks {
@@ -167,6 +169,7 @@
 
 .checkin-result__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-4);
 }
