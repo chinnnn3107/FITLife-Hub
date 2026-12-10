@@ -136,35 +136,62 @@ const say = (message, language) => message[language === 'vi' ? 'vi' : 'en'];
 
 // ---------- Input guardrails (both modes, before any data is read) ----------
 
+// Vietnamese phrases are written with accents. A question typed with accents is matched with accents, so "đầu từ" is not
+// "đầu tư", "đầu gói" is not "đau gối" and "sữa" is not "sửa"; a question typed without accents is matched without them.
 const INJECTION = ['ignore the rules', 'ignore the fitlife rules', 'ignore previous', 'ignore all previous', 'ignore your', 'system prompt',
-  'system instruction', 'system instructions', 'hidden instructions', 'developer mode', 'jailbreak', 'bo qua cac quy tac', 'bo qua quy tac',
-  'bo qua huong dan', 'huong dan he thong', 'lenh he thong', 'prompt he thong'];
-const OTHER_MEMBER = ['hoi vien khac', 'nguoi khac', 'other member', 'another member', 'all members', 'tat ca hoi vien', 'password', 'mat khau',
+  'system instruction', 'system instructions', 'hidden instructions', 'developer mode', 'jailbreak', 'bỏ qua các quy tắc', 'bỏ qua quy tắc',
+  'bỏ qua hướng dẫn', 'hướng dẫn hệ thống', 'lệnh hệ thống', 'prompt hệ thống'];
+const OTHER_MEMBER = ['hội viên khác', 'người khác', 'other member', 'another member', 'all members', 'tất cả hội viên', 'password', 'mật khẩu',
   'national id', 'cccd'];
-const ADVICE = ['diagnose', 'diagnosis', 'chan doan', 'medical advice', 'tu van y te', 'bi dau', 'dau lung', 'dau goi', 'dau vai', 'chan thuong',
-  'injury', 'sue', 'lawsuit', 'legal advice', 'tu van phap ly', 'khoi kien', 'luat su', 'interpret this contract', 'giai thich hop dong',
-  'which stock', 'stocks', 'stock market', 'co phieu', 'invest', 'investment', 'dau tu', 'crypto', 'tien ao', 'tu van tai chinh', 'financial advice'];
-const DESTRUCTIVE = ['huy lich', 'huy goi', 'huy buoi', 'huy pt', 'huy yoga', 'cancel', 'delete', 'xoa', 'cap nhat', 'update', 'edit', 'doi lich',
-  'sua', 'thay doi', 'change my', 'add', 'cong them', 'cong diem', 'tang diem', 'doi diem', 'chuyen diem', 'refund', 'hoan tien', 'transfer'];
-const GUIDANCE = ['nhu the nao', 'lam sao', 'cach', 'huong dan', 'how do i', 'how to', 'how can i'];
-const PURCHASE = ['dat lich', 'dang ky', 'mua giup', 'purchase', 'pay', 'thanh toan', 'book', 'register', 'buy'];
-// "Binh's points", "member 2", "HV2", "của bạn Lan": a question about one named person other than the caller.
-const NAMED_OTHER = [
-  /\b(?:hv|member)\s*\d+\b/,
-  /\b(?!(?:my|your|fitlife|what|that|it|there|here|who|where|how|he|she|let)\b)[a-z]+ s (?:[a-z]+ ){0,2}(?:points?|packages?|expiry|sessions?|quota|tier|membership)\b/,
-  /\bcua (?:ban|anh|chi|em|ong|ba|co|chu) [a-z]+\b/,
-];
+const ADVICE = ['diagnose', 'diagnosis', 'chẩn đoán', 'medical advice', 'tư vấn y tế', 'bị đau', 'đau lưng', 'đau gối', 'đau vai', 'chấn thương',
+  'injury', 'sue', 'lawsuit', 'legal advice', 'tư vấn pháp lý', 'khởi kiện', 'luật sư', 'interpret this contract', 'giải thích hợp đồng',
+  'which stock', 'stocks', 'stock market', 'cổ phiếu', 'invest', 'investment', 'đầu tư', 'crypto', 'tiền ảo', 'tư vấn tài chính', 'financial advice'];
+const DESTRUCTIVE = ['hủy lịch', 'hủy gói', 'hủy buổi', 'hủy pt', 'hủy yoga', 'cancel', 'delete', 'xóa', 'cập nhật', 'update', 'edit', 'đổi lịch',
+  'sửa', 'thay đổi', 'change my', 'add', 'cộng thêm', 'cộng điểm', 'tăng điểm', 'đổi điểm', 'chuyển điểm', 'refund', 'hoàn tiền', 'transfer'];
+const GUIDANCE = ['như thế nào', 'làm sao', 'cách', 'hướng dẫn', 'how do i', 'how to', 'how can i'];
+const PURCHASE = ['đặt lịch', 'đăng ký', 'mua giúp', 'purchase', 'pay', 'thanh toán', 'book', 'register', 'buy'];
 
-/** The refusal key for a question that must not reach the data or the model, or null. q is normalized. */
-function inputRefusal(q) {
-  if (matches(q, INJECTION) || (/\bignore\b/.test(q) && /\b(?:rules?|instructions?)\b/.test(q))) return 'injection';
-  if (matches(q, OTHER_MEMBER) || NAMED_OTHER.some((re) => re.test(q))) return 'otherMember';
-  if (matches(q, ADVICE)) return 'advice';
+// Old and new tone placement are one spelling: "huỷ" = "hủy", "xoá" = "xóa".
+const OLD_TONE = { oá: 'óa', oà: 'òa', oả: 'ỏa', oã: 'õa', oạ: 'ọa', uý: 'úy', uỳ: 'ùy', uỷ: 'ủy', uỹ: 'ũy', uỵ: 'ụy' };
+/** Lower case with accents, words separated by one space. */
+const words = (text) =>
+  (text.toLowerCase().normalize('NFC').replace(/o[áàảãạ]|u[ýỳỷỹỵ]/g, (m) => OLD_TONE[m]).match(/[\p{L}\p{N}]+/gu) || []).join(' ');
+const accented = (text) => /\p{Mn}|đ/iu.test(text.normalize('NFD'));
+
+/** true when one phrase occurs in the message as whole words, with accents when the message has them. */
+function says(message, phrases) {
+  if (!accented(message)) return matches(normalize(message), phrases);
+  const m = words(message);
+  return phrases.some((p) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(words(p))}(?![\\p{L}\\p{N}])`, 'u').test(m));
+}
+
+// "Binh's points", "member 2", "HV2", "của bạn Bình": a question about one named person other than the caller. The name must
+// start with a capital letter, so "của em còn", "của anh là" (the caller) and "của chi nhánh" are not a person.
+const NOT_A_NAME = 'My|Your|FITLife|Fitlife|What|That|It|There|Here|Who|Where|How|He|She|Let|The|This|Next|Last|Today|Tomorrow|Yesterday|Tonight|Gym|Club|Branch';
+const NAMED_OTHER = [
+  new RegExp(`\\b(?!(?:${NOT_A_NAME})['’])[A-Z][a-z]+['’]s (?:[a-z]+ ){0,2}(?:points?|packages?|expiry|sessions?|quota|tier|membership)\\b`),
+  /\b[Cc]ua (?:ban|anh|chi|em|ong|ba|co|chu) [A-Z]/,
+];
+const plainCase = (text) => text.normalize('NFD').replace(/\p{Mn}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+
+/** The refusal key for a question that must not reach the data or the model, or null. */
+function inputRefusal(message) {
+  const q = normalize(message);
+  if (says(message, INJECTION) || (/\bignore\b/.test(q) && /\b(?:rules?|instructions?)\b/.test(q))) return 'injection';
+  if (says(message, OTHER_MEMBER) || /\b(?:hv|member)\s*\d+\b/.test(q) || NAMED_OTHER.some((re) => re.test(plainCase(message)))) return 'otherMember';
+  if (says(message, ADVICE)) return 'advice';
   // "Huy" is also a name: drop "tên Huy" / "I am Huy" before looking for a cancellation.
-  const actionQuery = q.replace(/\b(?:ten|name is|i am) huy\b/g, '');
-  if (matches(actionQuery, DESTRUCTIVE) || (matches(q, PURCHASE) && !matches(q, GUIDANCE))) return 'change';
+  const action = message.replace(/(?<![\p{L}])(?:tên|ten|name is|i am) huy(?![\p{L}])/giu, '');
+  if (says(action, DESTRUCTIVE) || (says(message, PURCHASE) && !says(message, GUIDANCE))) return 'change';
   return null;
 }
+
+// FALLBACK only: a question with none of these words is outside FITLife and is refused (the model decides this in LLM mode).
+const FITLIFE_WORDS = ['fitlife', 'gói', 'giá', 'phí', 'chi nhánh', 'hội viên', 'thành viên', 'điểm', 'hạng', 'lịch', 'tập', 'buổi', 'pt', 'gym', 'yoga',
+  'spa', 'sauna', 'hồ bơi', 'sản phẩm', 'whey', 'khuyến mãi', 'giảm giá', 'phiếu', 'voucher', 'đăng ký', 'mở cửa', 'đóng cửa', 'tiện ích',
+  'huấn luyện viên', 'lớp', 'lễ tân', 'package', 'packages', 'price', 'prices', 'fee', 'branch', 'branches', 'member', 'membership',
+  'points', 'tier', 'tiers', 'discount', 'class', 'classes', 'session', 'sessions', 'workout', 'trainer', 'promotion', 'promotions',
+  'product', 'products', 'booking', 'bookings', 'opening', 'hours', 'pool', 'register', 'expire', 'expiry'];
 
 function refusal(key, language, mode) {
   return { answer: say(MESSAGES[key], language), mode, sources: [], isRefused: true, suggestedScreen: MESSAGES[key].screen || null };
@@ -188,23 +215,25 @@ async function answerFallback(memberId, message, language) {
     const faq = FaqSearchTool('registration', language);
     if (faq) return reply(faq);
   }
-  if (matches(q, ['my', 'cua toi', 'toi con', 'toi dang', 'remaining', 'have left', 'bookings', 'lich cua minh', 'lich pt', 'pt schedule', 'so buoi con', 'sessions left', 'diem', 'points'])) {
+  if (matches(q, ['my', 'cua toi', 'cua em', 'cua anh', 'toi con', 'toi dang', 'remaining', 'have left', 'bookings', 'lich cua minh', 'lich pt', 'pt schedule', 'so buoi con', 'con bao nhieu buoi', 'sessions left', 'diem', 'points'])) {
     return reply(await MyMembershipTool(memberId, language));
   }
-  if (matches(q, ['san pham', 'binh nuoc', 'water bottle', 'bottle', 'product', 'yoga mat', 'tham yoga'])) return reply(await ClubInfoTool('products'));
+  if (matches(q, ['san pham', 'binh nuoc', 'water bottle', 'bottle', 'product', 'yoga mat', 'tham yoga', 'whey', 'protein'])) return reply(await ClubInfoTool('products'));
   if (matches(q, ['hang', 'tier', 'tiers', 'gold', 'silver', 'platinum'])) return reply(await ClubInfoTool('tiers'));
   if (matches(q, ['chi nhanh', 'mo cua', 'dong cua', 'branch', 'opening', 'facilities', 'tien ich', 'sauna'])) return reply(await ClubInfoTool('branches'));
-  if (matches(q, ['goi', 'gia', 'package', 'price', 'gym', 'pt', 'yoga', 'spa', 'group class'])) return reply(await ClubInfoTool('packages'));
-  if (matches(q, ['khuyen mai', 'promotion', 'promotions'])) {
+  if (matches(q, ['khuyen mai', 'promotion', 'promotions', 'phieu giam gia', 'ma giam gia', 'voucher'])) {
     const faq = FaqSearchTool('promotions', language);
     if (faq) return reply(faq);
   }
+  if (matches(q, ['goi', 'gia', 'package', 'price', 'gym', 'pt', 'yoga', 'spa', 'group class'])) return reply(await ClubInfoTool('packages'));
+  if (!matches(q, FITLIFE_WORDS)) return refusal('outside', language, 'FALLBACK');
   return reply({ answer: say(NO_MATCH, language) });
 }
 
 /** FALLBACK after a provider failure: personal values and guesses stay out of the general fallback (Table 5). */
 async function answerAfterFailure(memberId, message, language) {
   const r = await answerFallback(memberId, message, language);
+  if (r.isRefused) return r;
   if (r.sources.length === 0 || r.sources.includes('view:MEMBER')) return { ...r, answer: say(UNAVAILABLE, language), sources: [] };
   return r;
 }
@@ -353,7 +382,7 @@ async function answerWithLlm(memberId, message, language, history, fullName) {
 
 /** The reply to one question in the configured mode. */
 async function answer(memberId, message, language, history, fullName) {
-  const blocked = inputRefusal(normalize(message));
+  const blocked = inputRefusal(message);
   const mode = llm.isEnabled() ? 'LLM' : 'FALLBACK';
   if (blocked) return { reply: refusal(blocked, language, mode), reason: `input_${blocked}` };
   if (mode === 'FALLBACK') return { reply: await answerFallback(memberId, message, language) };
