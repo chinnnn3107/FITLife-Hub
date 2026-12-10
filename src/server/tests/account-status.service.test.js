@@ -6,6 +6,7 @@ const { describe, it, beforeEach } = require('node:test');
 const identityService = require('../src/modules/identity/identity.service');
 const identityRepository = require('../src/modules/identity/identity.repository');
 const unitOfWork = require('../src/db/unitOfWork');
+const freedSlots = require('../src/modules/booking/freedSlots');
 
 // The Admin who sends the requests (req.user).
 const admin = { accountId: 6, role: 'ADMIN' };
@@ -41,18 +42,22 @@ describe('Lock and unlock an account (UC 2.5, UC 2.25)', () => {
   // The member ids that cancelUpcomingAppointmentsOfMember was called with.
   let cancelCalls;
 
-  // Fake for identityRepository.cancelUpcomingAppointmentsOfMember: cancel and return how many.
+  // Fake for identityRepository.cancelUpcomingAppointmentsOfMember: cancel and return the freed slots.
   async function fakeCancelUpcomingAppointmentsOfMember(tx, memberId) {
     cancelCalls.push(memberId);
     const count = upcomingAppointments[memberId] || 0;
     upcomingAppointments[memberId] = 0;
-    return count;
+    return Array.from({ length: count }, (_, i) => ({ timeSlotId: i + 1 }));
   }
+
+  // The slots queued for the freed-slot email (UC 2.48).
+  let queued;
 
   // Runs before every test, so each test starts clean.
   beforeEach(() => {
     upcomingAppointments = { 1: 2 };
     cancelCalls = [];
+    queued = [];
     member = { AccountID: 1, MemberID: 1, EmployeeID: null, AccountStatus: 'Active', EmployeeStatus: null };
     receptionist = { AccountID: 2, MemberID: null, EmployeeID: 2, AccountStatus: 'Active', EmployeeStatus: 'Working' };
     employeeWhoLeft = { AccountID: 3, MemberID: null, EmployeeID: 3, AccountStatus: 'Disabled', EmployeeStatus: 'Left' };
@@ -65,6 +70,7 @@ describe('Lock and unlock an account (UC 2.5, UC 2.25)', () => {
       cancelUpcomingAppointmentsOfMember: fakeCancelUpcomingAppointmentsOfMember,
     });
     useFakes(unitOfWork, { withTransaction: fakeTransaction });
+    useFakes(freedSlots, { queueFreedSlot: (slot) => queued.push(slot) });
   });
 
   it('TC-ACC-01 the Admin locks a member account; the member can no longer use the API', async () => {
@@ -112,6 +118,12 @@ describe('Lock and unlock an account (UC 2.5, UC 2.25)', () => {
     assert.deepEqual(cancelCalls, [1]);
     assert.equal(upcomingAppointments[1], 0);
     assert.equal(member.AccountStatus, 'Disabled');
+  });
+
+  it('TC-ACC-09 the slots freed by locking a member are queued for the freed-slot email (UC 2.48)', async () => {
+    await identityService.setAccountStatus(1, 'DISABLED', admin);
+
+    assert.deepEqual(queued.map((slot) => slot.timeSlotId), [1, 2]);
   });
 
   it('TC-ACC-07 unlocking a member cancels no appointment', async () => {

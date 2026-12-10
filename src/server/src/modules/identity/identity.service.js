@@ -4,6 +4,7 @@ const unitOfWork = require("../../db/unitOfWork");
 const passwordHasher = require("./passwordHasher");
 const tokenService = require("./tokenService");
 const mailService = require("./mailService");
+const freedSlots = require("../booking/freedSlots");
 const env = require("../../config/env");
 const { AppError, msg, notFound, conflict } = require("../../shared/errors");
 const { Role, AccountStatus } = require("../../shared/enums");
@@ -228,11 +229,14 @@ async function setAccountStatus(accountId, status, admin) {
   // A locked member cannot log in to cancel, so their upcoming PT appointments are cancelled first
   // and the sessions go back to the packages. Both changes are in one transaction.
   if (status === "DISABLED" && row.MemberID) {
-    return unitOfWork.withTransaction(async function (tx) {
-      const cancelled = await repo.cancelUpcomingAppointmentsOfMember(tx, row.MemberID);
+    const freed = await unitOfWork.withTransaction(async function (tx) {
+      const slots = await repo.cancelUpcomingAppointmentsOfMember(tx, row.MemberID);
       await repo.updateAccountStatus(accountId, AccountStatus.toDb(status), tx);
-      return { accountId: accountId, status: status, cancelledAppointments: cancelled };
+      return slots;
     });
+    // Queued only after the commit: the freed slots go to the members who requested them (UC 2.48).
+    freed.forEach(freedSlots.queueFreedSlot);
+    return { accountId: accountId, status: status, cancelledAppointments: freed.length };
   }
 
   await repo.updateAccountStatus(accountId, AccountStatus.toDb(status));
