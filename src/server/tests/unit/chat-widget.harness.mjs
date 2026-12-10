@@ -1,4 +1,4 @@
-// Run with: node --experimental-vm-modules src/server/assistant/tests/assistant-widget.test.mjs
+// Run alone: node --experimental-vm-modules tests/unit/chat-widget.harness.mjs (npm test runs it through chat-widget.test.js)
 // Minimal DOM harness: tests actual ES modules and ApiClient, not browser layout.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -78,8 +78,8 @@ await test('Open/close, focus and safe rendering with FALLBACK label', async () 
   await widget.send('package prices');
   assert.equal(widget.history.length, 2);
   assert.ok(widget.element.textContent.includes('<img src=x onerror=alert(1)>'));
-  assert.ok(widget.element.textContent.includes('FALLBACK'));
-  assert.ok(widget.element.textContent.includes('view:PACKAGE'));
+  assert.ok(widget.element.textContent.includes(vi.chat.modes.FALLBACK));
+  assert.ok(widget.element.textContent.includes(vi.chat.sources.PACKAGE));
   assert.equal(widget.history.at(-1).mode, 'FALLBACK');
   assert.equal(widget.history.at(-1).source, undefined);
   assert.ok(!find(widget.element, n => n.tag === 'img'));
@@ -92,7 +92,9 @@ await test('Conversation continuation and refused request metadata', async () =>
   await widget.send('Huy lich PT giup toi');
   assert.equal(JSON.parse(calls.at(-1)[1].body).conversationId, 42);
   assert.ok(widget.element.textContent.includes(vi.chat.refused));
-  assert.ok(widget.element.textContent.includes(vi.chat.action));
+  const link = find(widget.element, n => n.tag === 'a');
+  assert.ok(link.attrs.href.endsWith('/pages/member/bookings.html'));
+  assert.equal(link.textContent, vi.chat.screens.OPEN_BOOKINGS);
 });
 await test('Loading disables input and prevents concurrent send/clear', async () => {
   let resolve;
@@ -121,8 +123,44 @@ await test('Input length and empty message guards', async () => {
 await test('API failure releases loading; expired conversation can restart', async () => {
   fetchImpl = async () => response(404, { error: { code: 'NOT_FOUND', message: 'Conversation expired', details: [], requestId: 'test-request' } });
   await widget.send('hello'); assert.equal(input.disabled, false);
+  assert.equal(widget.history.at(-1).role, 'error');
   fetchImpl = async () => response(200, { data: data() });
   await widget.send('hello'); assert.equal(JSON.parse(calls.at(-1)[1].body).conversationId, undefined);
+});
+await test('A conversation that expired on the server is restarted once without losing the question', async () => {
+  const bodies = [];
+  fetchImpl = async (url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return bodies.length === 1
+      ? response(404, { error: { code: 'NOT_FOUND', message: 'Conversation expired', details: [], requestId: 'r' } })
+      : response(200, { data: data({ conversationId: 77 }) });
+  };
+  await widget.send('my points');
+  assert.equal(bodies[0].conversationId, 42);
+  assert.equal(bodies[1].conversationId, undefined);
+  assert.equal(widget.history.at(-1).role, 'assistant');
+});
+await test('422, 429, 503 and network errors are shown in the chat; the question goes back to the input', async () => {
+  const cases = [
+    [async () => response(422, { error: { code: 'VALIDATION_ERROR', message: 'x', details: [], requestId: 'r' } }), vi.chat.errors.invalid],
+    [async () => new Response(JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'x', details: [] } }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '45' } }),
+      vi.chat.errors.rateLimitedIn.replace('{seconds}', '45')],
+    [async () => response(503, { error: { code: 'SERVICE_UNAVAILABLE', message: '', details: [] } }), vi.chat.errors.unavailable],
+    [async () => { throw new TypeError('Failed to fetch'); }, vi.chat.errors.network],
+  ];
+  for (const [impl, text] of cases) {
+    fetchImpl = impl;
+    input.value = '';
+    await widget.send('Gói 3 tháng giá bao nhiêu?');
+    const last = widget.history.at(-1);
+    assert.equal(last.role, 'error');
+    assert.equal(last.text, text);
+    assert.ok(widget.element.textContent.includes(text));
+    assert.equal(input.value, 'Gói 3 tháng giá bao nhiêu?');
+    assert.equal(input.disabled, false);
+    assert.equal(loading.hidden, true);
+  }
+  input.value = '';
 });
 await test('Expired token clears shared session and redirects to login', async () => {
   fetchImpl = async () => response(401, { error: { code: 'TOKEN_EXPIRED', message: 'Expired', details: [], requestId: 'test-request' } });
@@ -135,6 +173,9 @@ await test('VI/EN labels exist and contain valid Vietnamese characters', async (
     assert.equal(typeof en.chat[key], 'string'); assert.equal(typeof vi.chat[key], 'string');
     assert.ok(!vi.chat[key].includes('?'));
   }
+  // Every chat text exists in both languages (no [i18n] missing warning).
+  const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+  assert.deepEqual(keys(vi.chat).sort(), keys(en.chat).sort());
 });
 await test('Suggested question sends once, reuses conversation and returns after clearing', async () => {
   const suggestion = () => find(widget.element, n => n.className?.split(' ').includes('chat-widget__suggestion'));
@@ -170,8 +211,8 @@ await test('API v1.2 LLM mode and sources render separately', async () => {
   fetchImpl = async () => response(200, { data: data({ mode: 'LLM', sources: ['faq:3', 'view:PACKAGE'] }) });
   await widget.send('How do I register?');
   assert.equal(widget.history.at(-1).mode, 'LLM');
-  assert.ok(widget.element.textContent.includes('LLM'));
-  assert.ok(widget.element.textContent.includes('faq:3, view:PACKAGE'));
+  assert.ok(widget.element.textContent.includes(`${vi.chat.mode.replace('{mode}', vi.chat.modes.LLM)}`));
+  assert.ok(widget.element.textContent.includes(`${vi.chat.sources.faq}, ${vi.chat.sources.PACKAGE}`));
 });
 await test('Member home uses purchased packages and stored loyalty points', async () => {
   const ids = new Map();
