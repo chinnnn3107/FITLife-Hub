@@ -230,7 +230,13 @@ async function createSchedules(body, user) {
     for (const schedule of result.schedules) {
       const timeSlotIds = await workScheduleRepository.listTimeSlotIdsInShift(null, schedule.shift.shiftId);
       for (const timeSlotId of timeSlotIds) {
-        freedSlots.queueFreedSlot({ date: schedule.workDate, timeSlotId: timeSlotId, branchId: schedule.branch.branchId });
+        freedSlots.queueFreedSlot({
+          date: schedule.workDate,
+          timeSlotId: timeSlotId,
+          branchId: schedule.branch.branchId,
+          trainerName: schedule.employee.fullName,
+          branchName: schedule.branch.branchName,
+        });
       }
     }
   }

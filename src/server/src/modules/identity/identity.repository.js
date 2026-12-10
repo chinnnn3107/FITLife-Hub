@@ -1,5 +1,6 @@
 'use strict';
 const { query } = require('../../db/unitOfWork');
+const { toIsoDate } = require('../../shared/dates');
 
 /**
  * Reads an account with its owner (member or employee) and, for an employee,
@@ -65,22 +66,36 @@ async function updateAccountStatus(accountId, status, tx = null) {
  * Cancels the Booked PT appointments of a member that have not started yet (CancelledBy = System).
  * The trigger TR_PTAppointment_Rules gives each session back to its purchased package.
  * Appointments that have already started stay Booked: the PT or the Receptionist records them.
- * Returns the number of cancelled appointments.
+ * Returns the freed slots, one per cancelled appointment: { date, timeSlotId, branchId, trainerName, branchName }.
  */
 async function cancelUpcomingAppointmentsOfMember(tx, memberId) {
   const r = await query(
     tx,
-    `UPDATE a SET Status = 'Cancelled', CancelledBy = 'System', CancelledAt = GETDATE()
+    // OUTPUT ... INTO: PT_APPOINTMENT has a trigger, and SQL Server refuses a plain OUTPUT on such a table.
+    `DECLARE @cancelled TABLE (AppointmentID INT);
+     UPDATE a SET Status = 'Cancelled', CancelledBy = 'System', CancelledAt = GETDATE()
+     OUTPUT inserted.AppointmentID INTO @cancelled
        FROM dbo.PT_APPOINTMENT a
        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = a.PurchasedPackageID
        JOIN dbo.INVOICE v            ON v.InvoiceID = pp.InvoiceID
        JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = a.WorkScheduleID
        JOIN dbo.TIME_SLOT t          ON t.TimeSlotID = a.TimeSlotID
       WHERE v.MemberID = @memberId AND a.Status = 'Booked'
-        AND CAST(ws.WorkDate AS DATETIME) + CAST(t.StartTime AS DATETIME) > GETDATE()`,
+        AND CAST(ws.WorkDate AS DATETIME) + CAST(t.StartTime AS DATETIME) > GETDATE();
+     SELECT d.WorkDate, d.TimeSlotID, d.BranchID, d.TrainerName, d.BranchName
+       FROM @cancelled c
+       JOIN dbo.vw_PTAppointment_Detail d ON d.AppointmentID = c.AppointmentID`,
     { memberId },
   );
-  return r.rowsAffected[0];
+  return r.recordset.map(function (row) {
+    return {
+      date: toIsoDate(row.WorkDate),
+      timeSlotId: row.TimeSlotID,
+      branchId: row.BranchID,
+      trainerName: row.TrainerName,
+      branchName: row.BranchName,
+    };
+  });
 }
 
 module.exports = {
