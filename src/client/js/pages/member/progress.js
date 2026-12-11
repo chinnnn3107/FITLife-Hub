@@ -47,7 +47,7 @@ const columns = [
 
 /** The tiles show the latest measurement of the whole history, not of the filtered period. */
 function renderLatest(latest) {
-  $('latest-title').textContent = latest ? label('latest', { date: formatDate(latest.measureDate) }) : label('noLatest');
+  $('latest-title').textContent = latest ? label('latest', { date: formatDate(latest.measureDate) }) : '';
   replaceChildren(
     $('stats'),
     latest
@@ -65,10 +65,32 @@ function renderLatest(latest) {
   );
 }
 
-/** Weight of the last six measurements as horizontal bars (prototype "Xu hướng cân nặng", .dist). */
-function renderTrend(history) {
-  const points = history.filter((m) => m.weight != null).slice(-6);
-  const max = Math.max(...points.map((m) => m.weight), 1);
+// UC 2.51: a trend for each value (weight, waist, body fat, muscle mass, BMI), one at a time.
+const TREND = [
+  { key: 'weight', unit: ' kg' },
+  { key: 'waistSize', unit: ' cm' },
+  { key: 'bodyFatPercent', unit: ' %' },
+  { key: 'muscleMass', unit: ' kg' },
+  { key: 'bmi', unit: '' },
+];
+const trend = { metric: 'weight', history: [] };
+
+/** The last six measurements of the chosen value as horizontal bars (prototype .dist), with the change since the first. */
+function renderTrend(history = trend.history) {
+  trend.history = history;
+  const { key, unit } = TREND.find((m) => m.key === trend.metric);
+  replaceChildren(
+    $('trend-tabs'),
+    TREND.map((m) =>
+      el('button', { type: 'button', 'aria-pressed': String(m.key === trend.metric), onClick: () => { trend.metric = m.key; renderTrend(); } }, label(`stats.${m.key}`)),
+    ),
+  );
+  const values = history.filter((m) => m[key] != null);
+  const latest = values[values.length - 1];
+  const change = latest?.changeSinceFirst?.[key];
+  $('trend-change').textContent = change === undefined || change === null ? '' : label('trendChange', { change: `${signed(change)}${unit}` });
+  const points = values.slice(-6);
+  const max = Math.max(...points.map((m) => m[key]), 1);
   replaceChildren(
     $('trend'),
     points.length
@@ -77,12 +99,19 @@ function renderTrend(history) {
             'div',
             { class: 'dist-row' },
             el('span', {}, formatDate(m.measureDate)),
-            el('div', { class: 'dist-bar' }, el('i', { style: `width:${Math.round((m.weight / max) * 100)}%` })),
-            el('b', {}, `${number(m.weight)} kg`),
+            el('div', { class: 'dist-bar' }, el('i', { style: `width:${Math.round((m[key] / max) * 100)}%` })),
+            el('b', {}, `${number(m[key])}${unit}`),
           ),
         )
       : el('p', { class: 'u-muted u-small' }, label('empty')),
   );
+}
+
+/** UC 2.51 AF1: without any measurement only the counter message is shown (no table, no trend). */
+function showNone(none) {
+  $('no-measure').hidden = !none;
+  $('trend-card').hidden = none;
+  $('history-card').hidden = none;
 }
 
 async function load() {
@@ -95,6 +124,7 @@ async function load() {
     const [rows, all] = await Promise.all([memberData.measurements('me', query), Object.keys(query).length ? memberData.measurements('me') : null]);
     const list = rows || [];
     const history = all || list;
+    showNone(history.length === 0);
     renderLatest(history[history.length - 1] || null);
     renderTrend(history);
     // Newest first in the table; the server answers oldest first.

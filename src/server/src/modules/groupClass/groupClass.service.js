@@ -46,6 +46,23 @@ function groupError(code) {
   return conflict(code, msg(messages[0], messages[1]));
 }
 
+// UC 2.42 AF3: 409 MEMBER_SLOT_OVERLAP that names the activity the member already has in the slot.
+// details: [{ conflict: { type, groupSessionId | appointmentId, className | ptName, date, timeSlot } }]
+function overlapError(overlap) {
+  const time = overlap.timeSlot.startTime + '-' + overlap.timeSlot.endTime;
+  const vi =
+    overlap.type === 'PT_APPOINTMENT'
+      ? 'Bạn đã có lịch hẹn PT với ' + overlap.ptName + ' vào ' + overlap.date + ' ' + time + '.'
+      : 'Bạn đã đăng ký buổi ' + overlap.className + ' vào ' + overlap.date + ' ' + time + '.';
+  const en =
+    overlap.type === 'PT_APPOINTMENT'
+      ? 'You already have a PT appointment with ' + overlap.ptName + ' on ' + overlap.date + ' ' + time + '.'
+      : 'You are already registered for ' + overlap.className + ' on ' + overlap.date + ' ' + time + '.';
+  const error = conflict('MEMBER_SLOT_OVERLAP', msg(vi, en));
+  error.details = [{ conflict: overlap }];
+  return error;
+}
+
 function capacityError(maxCapacity) {
   const limit = maxCapacity ? ' (' + maxCapacity + ')' : '';
   return validation([
@@ -434,8 +451,9 @@ async function register(groupSessionId, body, user) {
     if (session.freePlaces <= 0) {
       throw groupError('SESSION_FULL');
     }
-    if (await repository.memberHasOverlap(tx, user.personId, session.sessionDate, session.timeSlot.timeSlotId, groupSessionId)) {
-      throw groupError('MEMBER_SLOT_OVERLAP');
+    const overlap = await repository.findMemberOverlap(tx, user.personId, session.sessionDate, session.timeSlot.timeSlotId, groupSessionId);
+    if (overlap) {
+      throw overlapError(overlap);
     }
     await repository.register(tx, groupSessionId, body.purchasedPackageId);
     const updated = await repository.findSession(tx, groupSessionId, false, user.personId);
