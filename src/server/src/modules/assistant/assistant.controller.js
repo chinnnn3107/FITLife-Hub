@@ -5,7 +5,7 @@ const { ok, noContent } = require('../../shared/response');
 
 // POST /ai/chat
 async function chat(req, res) {
-  ok(res, await assistantService.chat(req.user.personId, req.body));
+  ok(res, await assistantService.chat(req.user.personId, req.body, req.log, req.user.fullName));
 }
 
 // DELETE /ai/conversations/{conversationId}

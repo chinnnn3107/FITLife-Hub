@@ -3,6 +3,8 @@
 // The client modules read a few browser globals when they load, so the test gives them small fakes.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -24,7 +26,11 @@ globalThis.document = {
   querySelectorAll: () => [],
 };
 
-const clientJs = path.join(__dirname, '../../../client/js');
+// The client files are ES modules without a package.json: load a copy marked as "type": "module".
+const clientJs = fs.mkdtempSync(path.join(os.tmpdir(), 'fitlife-client-'));
+fs.cpSync(path.join(__dirname, '../../../client/js'), clientJs, { recursive: true });
+fs.writeFileSync(path.join(clientJs, 'package.json'), '{"type":"module"}');
+process.on('exit', () => fs.rmSync(clientJs, { recursive: true, force: true }));
 const load = (file) => import(pathToFileURL(path.join(clientJs, file)).href);
 
 test('503 with a message from the API: the message is shown', async () => {

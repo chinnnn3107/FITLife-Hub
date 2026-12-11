@@ -46,6 +46,13 @@ const schema = z.object({
   SCHEDULER_ENABLED: bool.default(true),
   // DEV ONLY: accept the X-Dev-User header when no Bearer token is sent (kept for local tests of other modules).
   DEV_AUTH: bool.default(false),
+
+  // AI assistant (S5-07): the language model behind POST /ai/chat. 'none' or an empty key: every answer is FALLBACK.
+  AI_PROVIDER: z.enum(['gemini', 'none']).default('gemini'),
+  GEMINI_API_KEY: z.string().default(''),
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+  // Time limit of one model call (guardrail document, Table 4); the whole request gets 2 seconds more.
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(10000),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -91,4 +98,5 @@ module.exports = Object.freeze({
   },
   schedulerEnabled: e.SCHEDULER_ENABLED,
   devAuth: e.DEV_AUTH,
+  ai: { provider: e.AI_PROVIDER, apiKey: e.GEMINI_API_KEY, model: e.GEMINI_MODEL, timeoutMs: e.AI_TIMEOUT_MS },
 });
