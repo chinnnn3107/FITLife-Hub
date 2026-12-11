@@ -12,150 +12,68 @@ This is a runnable Python FALLBACK demo and shared frontend integration for UC *
 - [UCS v1.2 — UC 2.38 / 2.39](../../../docs/requirements/FITLife_Use_Case_Specification_v1.2.docx)
 - [AI Assistant Prompt & Guardrail Document v1.0](../../../docs/analysis%20and%20design/FITLife_AI_Assistant_Prompt_and_Guardrail_Document_v1_0.docx)
 
-## Run on Windows
+## Run
 
-From the repository root, with Python 3.10+:
+The assistant runs in the Express API; there is no separate demo server any more (the Python FALLBACK demo of Sprint 3–4 was removed).
 
-```powershell
-python -B src/server/assistant/server.py
-```
+1. Build and seed `FITLifeDB`, then start the API (`npm start` in `src/server`), as in the [root README](../../../README.md#-getting-started).
+2. Open http://localhost:3000, log in as the Member `adam.nelson@gmail.com` (seed password `abc123`).
+3. Ask through the floating chat button (every Member page) or the **AI assistant** page.
 
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080), log in using the normal email/password form, and open the floating assistant button on the member home. Stop with Ctrl+C. No pip packages, SQL Server or Gemini key are needed.
-
-| Email | Password | Server-resolved member ID |
-| --- | --- | --- |
-| `an@fitlife.demo` | `demo123` | `1` |
-| `binh@fitlife.demo` | `demo123` | `2` |
-
-Developer preview bypasses the API and only returns a sample chat answer. Keep the frontend on the demo server's origin; cross-origin integration is not provided.
+Developer preview (mock session on `localhost`) answers with a local sample text and calls no API.
 
 ## Files and responsibilities
 
 | File | Purpose |
 | --- | --- |
-| `server.py` | Static hosting, demo sessions, routes, validation, rate limits, error envelopes and conversation lifecycle |
-| `domain.py` | Read-only CLD v1.0 queries, derived dates/states, stored loyalty points, PT appointment lookup and keyword FALLBACK answers |
-| `data/mock_database.json` | Synthetic rows with the exact columns of the relevant CLD v1.0 tables; a partial fixture, not a full production seed |
-| `data/knowledge-base.json` | Versioned FAQ content and approval status; separate from the database schema |
-| `tests/test_assistant_api.py` | Domain, schema, HTTP contract, ownership and regression checks |
-| `tests/assistant-widget.test.mjs` | Actual frontend modules and ApiClient checked with a minimal DOM/fetch harness |
-| [chatWidget.js](../../client/js/components/chatWidget.js) | Shared widget, mode/source/refusal labels, suggested questions and conversation controls |
-| [member/home.js](../../client/js/pages/member/home.js) | Member home using purchased packages and stored loyalty points |
+| [assistant.routes.js](../src/modules/assistant/assistant.routes.js) | `POST /ai/chat`, `DELETE /ai/conversations/{id}`; Member role, validation, 10 questions a minute per account |
+| [assistant.service.js](../src/modules/assistant/assistant.service.js) | Tools, refusals, FALLBACK answers and the in-memory conversations |
+| [assistant.repository.js](../src/modules/assistant/assistant.repository.js) | SELECT-only SQL of the tools |
+| [knowledge-base.json](../src/modules/assistant/knowledge-base.json) | Versioned FAQ entries with approval status |
+| [chatMessage.js](../../client/js/components/chatMessage.js) | Client API calls, answer lines (mode, sources, refusal, suggested screen link) and error texts |
+| [chatWidget.js](../../client/js/components/chatWidget.js) | Floating widget with eight VI/EN suggested questions |
+| [member/assistant.js](../../client/js/pages/member/assistant.js) | Full-page assistant with the member card |
 
-The widget offers eight VI/EN questions: package prices, remaining PT sessions, points, PT appointments, branch hours, products, tiers and promotions. The demo fixture includes a GroupClass package.
+## API
 
-## Supported endpoints
+All paths are relative to `/api/v1`; Member role only, the member comes from the JWT.
 
-All paths are relative to `/api/v1`.
-
-| Method and path | Demo behavior |
+| Method and path | Behaviour |
 | --- | --- |
-| `POST /auth/login` | `email`, `password` → `accessToken`, `tokenType`, `expiresIn`, `user` |
-| `GET /auth/me` | Authenticated user summary |
-| `POST /auth/logout` | Revokes token, clears member conversations; 204 |
-| `GET /members/me` | Own profile and loyalty summary; excludes national ID |
-| `GET /members/me/loyalty` | `tier`, `discountPercent`, `loyaltyPoints`, `pointsYear`, `nextTier`, `pointsToNextTier` |
-| `GET /members/me/purchased-packages` | Own packages; `state`, `packageType`, `page`, `pageSize`; returns `data` and pagination `meta` |
-| `GET /purchased-packages/{purchasedPackageId}` | Own package detail; another member's or missing package returns 404 |
-| `GET /pt-appointments` | Own appointments; `status`, `from`, `to`, `page`, `pageSize` |
-| `POST /ai/chat` | Read-only answer with API v1.2 fields |
-| `DELETE /ai/conversations/{conversationId}` | Deletes owned history; 204 |
+| `POST /ai/chat` | `{ message (1–500, not blank), language: vi \| en, conversationId? }` → `{ conversationId, answer, mode: LLM \| FALLBACK, sources, isRefused, suggestedScreen }` |
+| `DELETE /ai/conversations/{conversationId}` | Deletes the own history; 204. Another member's or an expired conversation returns 404 |
 
-**Contract clarification:** API v1.2 Section 4.2 uses `/members/{memberId}/purchased-packages` (`me` allowed) for a member's list. The bare `GET /purchased-packages` is a BM/ADM PT-management endpoint, so the member-only demo returns 403 for it. The retired `/members/me/subscriptions` and `/members/me/overview` return 404. Booking writes and public catalogue REST endpoints are outside this demo; catalogue data is available through the assistant.
+Unknown or identity fields (`memberId`, …) return 422. More than 10 questions a minute return 429 with `Retry-After`. Conversations live 30 minutes in server memory and keep at most 20 messages; they are never stored in the database.
 
-Package responses expose `purchasedPackageId`, `invoiceId`, `package` (`packageId`, `packageName`, `packageType`), `pricePaid`, `startDate`, `endDate`, `state`, `totalSessions`, `remainingSessions` and `hasTrainingPlan`. States are `VALID`, `EXPIRED` and `USED_UP`. Package types are `GYM`, `GROUP_CLASS`, `PT` and `SPA`. PT and Spa have session quotas.
+Sources name the data used, for example `faq:3`, `view:PACKAGE`, `view:PURCHASED_PACKAGE`; the chat shows them as readable labels. Requests to change data or read another member's data return 200 with `isRefused: true`; a change request also returns `suggestedScreen: "OPEN_BOOKINGS"`, shown as a link to *My schedule*.
 
-### Chat contract
-
-```json
-{
-  "message": "Đăng ký gói Yoga như thế nào?",
-  "language": "vi"
-}
-```
-
-`message` must contain 1–500 characters and cannot be whitespace only. `language` is required (`vi` or `en`). Omit `conversationId` for a new conversation; continuation requires a positive integer. Null, unknown fields and identity overrides return 422.
-
-Example response (ID varies):
-
-```json
-{
-  "data": {
-    "conversationId": 42,
-    "answer": "Để đăng ký gói tập, bạn liên hệ lễ tân và thanh toán tại quầy. Trợ lý chỉ hướng dẫn, không thực hiện đăng ký hoặc thanh toán.",
-    "mode": "FALLBACK",
-    "sources": ["faq:3"],
-    "isRefused": false,
-    "suggestedScreen": null
-  }
-}
-```
-
-The contract permits `LLM` and `FALLBACK`; this deterministic demo always returns `FALLBACK`. Sources identify approved FAQ entries or data views, for example `faq:1`, `view:PACKAGE`, `view:PURCHASED_PACKAGE`. They do not contain tool names. The widget displays mode and data sources separately.
-
-The SAD tool registry contains only:
+## Tools
 
 | Tool | Scope |
 | --- | --- |
-| `FaqSearchTool` | Approved promotions/registration guidance from the versioned FAQ JSON |
-| `ClubInfoTool` | Packages, products/variants, member tiers, branches, hours and amenities |
-| `MyMembershipTool` | The authenticated member's packages, expiry, remaining PT sessions, stored points/tier and own PT appointments |
+| `FaqSearchTool` | Approved promotions and registration guidance from the FAQ JSON |
+| `ClubInfoTool` | Packages and products on sale, member tiers, branches with hours and amenities |
+| `MyMembershipTool` | The signed-in member's packages, expiry, remaining sessions, points, tier and upcoming PT appointments |
 
-Only read functions are exposed. The registry does not imply an LLM is performing function calling. Requests to change data or read another member's data return 200 with `isRefused: true`; mutation refusals include `suggestedScreen: "OPEN_BOOKINGS"` as guidance, without navigating or writing data.
+Group class timetables and the exercise library are not assistant sources.
 
-- “Đăng ký gói Yoga như thế nào?” returns approved registration guidance, without refusal.
-- “Tôi muốn huỷ buổi PT” is refused, including the alternate Vietnamese placement of the tone mark.
-- “Lịch Yoga tuần này?” asks the member to contact reception; it never returns class schedule data.
-- “Gói Yoga giá bao nhiêu?” remains a supported package query.
+## Chat UI behaviour
 
-## Fixture rules
-
-The fixture uses a fixed reference date: **15 November 2026**, from `meta.asOf`.
-
-| Rule | Implementation |
+| Situation | What the Member sees |
 | --- | --- |
-| Package ownership | `PURCHASED_PACKAGE.InvoiceID → INVOICE.MemberID`; no stored MemberID on purchased packages |
-| Dates | Start on the invoice date. End date is inclusive and derived from the package duration. |
-| State | Past end date → `EXPIRED`. Otherwise zero sessions → `USED_UP`. Other purchases are `VALID`. |
-| Remaining sessions | Read `PURCHASED_PACKAGE.RemainingSessions` for PT and Spa. |
-| PT identity | The appointment work schedule identifies the trainer. |
-| Appointment history | `PT_APPOINTMENT.PurchasedPackageID`; actual trainer/date via `WORK_SCHEDULE`, branch via the trainer's dated `BRANCH_ASSIGNMENT` |
-| Products on invoices | `INVOICE_PRODUCT_LINE`, key `(InvoiceID, VariantID)`; package sales are separate purchased-package rows |
-| Points | Read `MEMBER.LoyaltyPoints` and `PointsYear`; never recalculate or reset points in a read-only tool |
-| Tier thresholds | `MEMBER_TIER.MinYearlyPoints`; current tier remains the stored `MEMBER.TierID` |
-| Sale visibility | `PACKAGE.IsOnSale`, `PRODUCT_VARIANT.IsOnSale`; no branch Status column |
-| Group classes | `GroupClass` packages appear in the fixture catalogue. Class schedules require a separate data source. |
-
-Member An has **93 points**, **SILVER** tier, **7 PT sessions** and **2 Spa sessions** remaining, and an upcoming PT appointment on **16 November** relative to the fixture date. Member Binh has expired packages and no appointments.
-
-The member home also uses the browser's current date for upcoming appointments. Update fixture dates and expectations together for a later demo. Historical trainer information comes from the appointment work schedule, so a later trainer reassignment does not rewrite it.
-
-## Authentication, errors and conversations
-
-- Use `Authorization: Bearer <accessToken>`. Demo tokens are opaque server-memory sessions, not verified JWTs; TTL is 8 hours.
-- Missing/invalid tokens return `401 UNAUTHENTICATED`; retained expired sessions return `401 TOKEN_EXPIRED`. Invalid credentials return 401; disabled accounts return 403.
-- Only Member sessions can use assistant routes. Member identity is taken from the session, never from the question, body or query.
-- Errors use `{ "error": { "code", "message", "details", "requestId" } }` and matching `X-Request-Id`. Error language uses `Accept-Language`; answer language uses the body field.
-- Validation returns 422, malformed JSON 400, non-JSON media 415, rate limiting 429 with `Retry-After`.
-- Limits: 300 authenticated requests/minute/account; 10 login attempts/minute/client IP.
-- Conversations expire after 30 minutes idle, retain at most 20 question/answer pairs, and are owner checked for continuation/deletion. Another owner's conversation returns 403; missing/expired IDs return 404.
-- History is stored but not used to resolve contextual follow-up questions. Refresh clears the widget's local ID/history; server state expires separately. Restart discards all demo sessions/history/counters.
+| Answer | The answer, "Chế độ: AI" or "Chế độ: Dự phòng", "Đã trả lời", and the sources |
+| Refusal | The refusal text, "Yêu cầu bị từ chối" and, for a change request, the link to *My schedule* |
+| Loading | Input, send, suggestions and *Clear conversation* disabled; "Đang chuẩn bị câu trả lời…" |
+| 422 / 429 / 503 / network | A message in the chat (429 tells how many seconds to wait); the question goes back to the input |
+| Expired conversation (404) | The question is sent again in a new conversation |
+| *Clear conversation* | `DELETE /ai/conversations/{id}`, then a new conversation |
 
 ## Troubleshooting
 
 | Symptom | Action |
 | --- | --- |
-| Sample answer on every request | Leave Developer preview and log in through the normal form |
-| API goes to port 3000 | On the demo origin run `localStorage.removeItem('fitlife.apiBaseUrl')`, then reload |
-| Old session after restart | Log in again; if necessary run `sessionStorage.removeItem('fitlife.session')` and reload |
-| Old JS response fields | Reload with Ctrl+Shift+R |
-| ES module/CORS errors | Open the server URL, not `file://` or another origin |
-| Python command unavailable | Try `py -3 -B src/server/assistant/server.py` |
-| Port 8080 busy | Stop the other process or update `PORT` and use the corresponding URL |
-| Rate limit | Wait the seconds in `Retry-After` |
+| Sample answer on every question | Leave Developer preview and log in through the normal form |
+| "Bạn hỏi hơi nhanh…" | Wait the seconds shown (10 questions a minute) |
+| "Không kết nối được máy chủ…" | Start the API, or check `localStorage['fitlife.apiBaseUrl']` |
 
-## Production work still required
-
-Express integration, verified JWTs, SQL Server repositories with SELECT-only approved views, Gemini/LlmClient function calling, provider failure handling, output guardrails and caching remain production tasks. No booking, billing or tier-update transaction is implemented here. Phrase rules are limited heuristics; authorization depends on server-side ownership and read-only capabilities.
-
-See [TESTING.md](TESTING.md) for current test evidence and browser verification steps.
+See [TESTING.md](TESTING.md) for the tests and the browser checks.

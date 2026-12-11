@@ -217,13 +217,9 @@ Every account created by the seed uses the password **`abc123`**.
 
 `andrew.collins@gmail.com` belongs to an employee who has left, so the login is rejected (alternative flow of UC 2.2). The data used for each test run is in `docs/test/FITLife_S4-11*_Test_Data.sql`; run a script in SSMS after the seed to reproduce that run.
 
-### 7. AI assistant demo
+### 7. AI assistant
 
-```powershell
-python -B src/server/assistant/server.py
-```
-
-Open **http://127.0.0.1:8080** and log in with `an@fitlife.demo` or `binh@fitlife.demo`, password `demo123`. This server serves the same frontend with the assistant API on synthetic data; the other portal pages need the Express API above. Details: [assistant README](src/server/assistant/README.md), [TESTING.md](src/server/assistant/TESTING.md) and the [Prompt & Guardrail Document](docs/analysis%20and%20design/FITLife_AI_Assistant_Prompt_and_Guardrail_Document_v1_0.docx).
+The assistant is part of the Express API (`POST /ai/chat`, `DELETE /ai/conversations/{id}`) and reads the same SQL Server data. Log in as the Member `adam.nelson@gmail.com` and open the chat button (bottom right) or **AI assistant** in the menu. Details: [assistant README](src/server/assistant/README.md), [TESTING.md](src/server/assistant/TESTING.md) and the [Prompt & Guardrail Document](docs/analysis%20and%20design/FITLife_AI_Assistant_Prompt_and_Guardrail_Document_v1_0.docx).
 
 ## 🎯 Features & API
 
@@ -350,7 +346,7 @@ npm run test:api    # HTTP contract tests with stubbed repositories, no database
 npm test            # all tests; the root-level *.api.test.js use the database in .env (build and seed it first)
 ```
 
-The SQL integration suite runs only with `SQL_TEST_ENABLED=1` and creates and removes its own test database (see [tests/README.md](src/server/tests/README.md)). The assistant has its own tests, described in [TESTING.md](src/server/assistant/TESTING.md).
+The SQL integration suite runs only with `SQL_TEST_ENABLED=1` and creates and removes its own test database (see [tests/README.md](src/server/tests/README.md)). The assistant tests are part of `npm test`, described in [TESTING.md](src/server/assistant/TESTING.md).
 
 ### System test documents
 

@@ -31,14 +31,16 @@ export class ApiError extends Error {
    * @param {string} p.message  message safe to show the user
    * @param {Array<{field:string,code?:string,message:string}>} [p.details] field errors
    * @param {string} [p.requestId] same value as the X-Request-Id header, for support
+   * @param {number} [p.retryAfter] seconds of the Retry-After header (429)
    */
-  constructor({ status, code, message, details = [], requestId = null }) {
+  constructor({ status, code, message, details = [], requestId = null, retryAfter = null }) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.details = details;
     this.requestId = requestId;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -100,6 +102,7 @@ function toApiError(response, body) {
     message: err.message || '',
     details: Array.isArray(err.details) ? err.details : [],
     requestId: err.requestId || response.headers.get('X-Request-Id') || null,
+    retryAfter: Number(response.headers.get('Retry-After')) || null,
   });
 }
 

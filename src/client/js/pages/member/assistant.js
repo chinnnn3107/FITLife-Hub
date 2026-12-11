@@ -1,6 +1,6 @@
 /**
  * "Hỏi đáp AI" of the member (UC 2.38, 2.39) - full-page version of the assistant of the UI/UX Prototype.
- * Same API as the floating widget (js/components/chatWidget.js):
+ * Same API and answer lines as the floating widget, from js/components/chatMessage.js:
  *   POST   /ai/chat { message, conversationId?, language } -> { conversationId, answer, mode, sources, isRefused, suggestedScreen }
  *   DELETE /ai/conversations/{id}
  * The member card reads GET /members/me/purchased-packages?packageType=PT.
@@ -13,7 +13,8 @@ import { formatDate } from '../../utils/format.js';
 import { formatMemberCode } from '../../utils/memberCode.js';
 import { setLoading } from '../../utils/form.js';
 import { showError } from '../../utils/errorDisplay.js';
-import { t, getLang } from '../../i18n/index.js';
+import { askAssistant, deleteConversation, chatErrorText, chatMeta } from '../../components/chatMessage.js';
+import { t } from '../../i18n/index.js';
 
 const ctx = mountShell({ portal: 'member', active: 'assistant', chatWidget: false });
 const $ = (id) => document.getElementById(id);
@@ -26,24 +27,17 @@ let busy = false;
 
 function line(m) {
   const isUser = m.role === 'user';
-  const sourceText = m.isRefused
-    ? t('chat.refused')
-    : m.sources?.length
-      ? `✓ ${t('chat.source', { source: m.sources.join(', ') })}`
-      : m.mode === 'FALLBACK'
-        ? t('chat.fallback')
-        : null;
+  const isError = m.role === 'error';
   return el(
     'div',
-    { class: `chat-line${isUser ? ' chat-line--user' : ''}` },
+    { class: `chat-line${isUser ? ' chat-line--user' : ''}${isError ? ' chat-line--error' : ''}`, role: isError ? 'alert' : null },
     el('span', { class: 'chat-line__avatar', 'aria-hidden': 'true' }, isUser ? initials(ctx.user.fullName) : '✧'),
     el(
       'div',
       {},
       isUser ? null : el('div', { class: 'chat-line__author' }, t('chat.title')),
       el('div', { class: 'message' }, m.text),
-      sourceText ? el('small', { class: `chat-source${m.isRefused ? ' chat-source--refused' : ''}` }, sourceText) : null,
-      m.suggestedScreen ? el('small', { class: 'chat-source' }, t('chat.action')) : null,
+      chatMeta(m, 'chat-source'),
     ),
   );
 }
@@ -73,13 +67,16 @@ async function send(text) {
   try {
     const data = ctx.session.mock
       ? { answer: t('chat.mockAnswer'), mode: 'FALLBACK', sources: [], isRefused: false }
-      : await api.post('/ai/chat', { body: { message, conversationId: conversationId ?? undefined, language: getLang() } });
+      : await askAssistant(message, conversationId);
     if (data?.conversationId) conversationId = data.conversationId;
-    history.push({ ...data, role: 'assistant', text: data?.answer || '' });
+    history.push({ ...data, role: 'assistant', text: data?.answer || t('chat.errors.empty') });
     render();
   } catch (err) {
-    showError(err);
+    if (err?.name === 'AbortError') return;
     if (err.status === 404) conversationId = null;
+    history.push({ role: 'error', text: chatErrorText(err) });
+    render();
+    if (!$('question').value) $('question').value = message;
   } finally {
     setBusy(false);
     $('question').focus();
@@ -90,7 +87,7 @@ async function clearConversation() {
   if (busy) return;
   setBusy(true);
   try {
-    if (!ctx.session.mock && conversationId !== null) await api.delete(`/ai/conversations/${conversationId}`);
+    if (!ctx.session.mock && conversationId !== null) await deleteConversation(conversationId);
     conversationId = null;
     history.length = 0;
     render();
