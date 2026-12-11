@@ -11,12 +11,12 @@ import { setSession } from './session.js';
 // All six users are people of the demo seed
 // (src/database/seed/06-demo-seed.sql), so a mock session also works against a backend with DEV_AUTH=true.
 export const MOCK_USERS = {
-  [ROLES.MEMBER]: { accountId: 11, personId: 1, fullName: 'Adam Nelson', role: ROLES.MEMBER, branchId: null, branchName: null },
-  [ROLES.RECEPTIONIST]: { accountId: 2, personId: 2, fullName: 'Emily Carter', role: ROLES.RECEPTIONIST, branchId: 1, branchName: 'FITLife District 1' },
-  [ROLES.PT]: { accountId: 4, personId: 4, fullName: 'Olivia Bennett', role: ROLES.PT, branchId: 1, branchName: 'FITLife District 1' },
-  [ROLES.INSTRUCTOR]: { accountId: 15, personId: 11, fullName: 'Sophia Ramirez', role: ROLES.INSTRUCTOR, branchId: 1, branchName: 'FITLife District 1' },
-  [ROLES.BRANCH_MANAGER]: { accountId: 1, personId: 1, fullName: 'Michael Turner', role: ROLES.BRANCH_MANAGER, branchId: 1, branchName: 'FITLife District 1' },
-  [ROLES.ADMIN]: { accountId: 6, personId: 6, fullName: 'William Hayes', role: ROLES.ADMIN, branchId: null, branchName: null },
+  [ROLES.MEMBER]: { accountId: 11, personId: 1, fullName: 'Hoàng Gia Hưng', role: ROLES.MEMBER, branchId: null, branchName: null },
+  [ROLES.RECEPTIONIST]: { accountId: 2, personId: 2, fullName: 'Võ Ngọc Lan', role: ROLES.RECEPTIONIST, branchId: 1, branchName: 'FITLife Thảo Điền' },
+  [ROLES.PT]: { accountId: 4, personId: 4, fullName: 'Lê Thu Hà', role: ROLES.PT, branchId: 1, branchName: 'FITLife Thảo Điền' },
+  [ROLES.INSTRUCTOR]: { accountId: 15, personId: 11, fullName: 'Huỳnh Mai Chi', role: ROLES.INSTRUCTOR, branchId: 1, branchName: 'FITLife Thảo Điền' },
+  [ROLES.BRANCH_MANAGER]: { accountId: 1, personId: 1, fullName: 'Trần Quốc Bảo', role: ROLES.BRANCH_MANAGER, branchId: 1, branchName: 'FITLife Thảo Điền' },
+  [ROLES.ADMIN]: { accountId: 6, personId: 6, fullName: 'Nguyễn Hoàng Nam', role: ROLES.ADMIN, branchId: null, branchName: null },
 };
 
 export function startMockSession(role) {

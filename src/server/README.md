@@ -129,7 +129,7 @@ New feature = new folder in `modules/` with the same four files (`<name>.routes.
 Endpoints of the identity module (`/api/v1/auth`, API Contract Table 13): `POST /login`, `POST /logout`, `GET /me`, `POST /password/change`, `POST /password/forgot`, `POST /password/reset`.
 
 - **Login:** email + password, checked against the bcrypt hash. Only Active accounts and, for staff, Working employees can log in. The answer holds a JWT (`accessToken`, 8 hours) and the user (`accountId`, `role`, `personId`, `fullName`, `branchId`). The client sends it as `Authorization: Bearer <token>`.
-- **Seed accounts:** every account of `06-demo-seed.sql` uses the password `abc123`, for example `william.hayes@gmail.com` (Admin), `michael.turner@gmail.com` (Branch Manager), `emily.carter@gmail.com` (Receptionist), `james.parker@gmail.com` (PT), `sophia.ramirez@gmail.com` (Instructor), `adam.nelson@gmail.com` (Member). `andrew.collins@gmail.com` has left and is rejected.
+- **Seed accounts:** every account of `06-demo-seed.sql` uses the password `abc123`, for example `nam.nguyen@gmail.com` (Admin), `bao.tran@gmail.com` (Branch Manager), `lan.vo@gmail.com` (Receptionist), `huy.pham@gmail.com` (PT), `chi.huynh@gmail.com` (Instructor), `hung.hoang@gmail.com` (Member). `tung.pham@gmail.com` has left and is rejected.
 - **Protecting an endpoint:** add `authenticate`, then `requireRole(...)` with the API role values (`MEMBER`, `RECEPTIONIST`, `PT`, `INSTRUCTOR`, `BRANCH_MANAGER`, `ADMIN`). `req.user` then holds `{ accountId, role, personId, fullName, branchId, branchName }`, read from the database on every request.
 
   ```js
@@ -202,7 +202,7 @@ Real login exists (section 6), so `DEV_AUTH=false` is the normal setting and the
 curl -H 'X-Dev-User: {"role":"RECEPTIONIST","personId":2,"branchId":1}' "http://localhost:3000/api/v1/check-ins/eligibility?phone=0901234567"
 ```
 
-Seed data: Receptionist Emily Carter = employee 2 at branch 1; Admin = employee 6. The frontend's *Developer preview* mock session sends this header (`js/core/devSession.js`). Role and branch checks (`middleware/rbac.js`) work the same way with either source of `req.user`.
+Seed data: Receptionist Võ Ngọc Lan = employee 2 at branch 1; Admin = employee 6. The frontend's *Developer preview* mock session sends this header (`js/core/devSession.js`). Role and branch checks (`middleware/rbac.js`) work the same way with either source of `req.user`.
 
 ## 8. Modules: packages, PT booking and group classes (S3-16, S4-02)
 

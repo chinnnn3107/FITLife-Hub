@@ -107,7 +107,7 @@ async function runRetailCases(t, pool, request) {
 
   await t.test("TC-UC2.30-04 reject a duplicate option tuple at a different price", async () => {
     const before = await get("/products/2?includeOffSale=true", "admin");
-    await addVariant({ size: "1L", flavour: null, colour: "Black", price: 160000 }, 409, "DUPLICATE_VALUE");
+    await addVariant({ size: "1L", flavour: null, colour: "Xanh", price: 160000 }, 409, "DUPLICATE_VALUE");
     assert.deepEqual(await get("/products/2?includeOffSale=true", "admin"), before);
   });
 

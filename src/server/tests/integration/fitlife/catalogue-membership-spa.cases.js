@@ -58,7 +58,7 @@ async function runMembershipCases(t, pool, request) {
     assert.deepEqual(catalog.find((item) => item.productId === 2), row);
     const bottle = row.variants.find((item) => item.variantId === 5);
     assert.equal(bottle.size, "1L");
-    assert.equal(bottle.colour, "Black");
+    assert.equal(bottle.colour, "Xanh");
     assert.equal(bottle.price, 150000);
     assert.ok(bottle.imageUrl);
     assert.equal(bottle.isInStock, true);

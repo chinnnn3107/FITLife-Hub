@@ -49,7 +49,7 @@ To compare another model, add a provider to `PROVIDERS` in `assistant.llm.js` an
 The assistant runs in the Express API; there is no separate demo server any more (the Python FALLBACK demo of Sprint 3–4 was removed).
 
 1. Build and seed `FITLifeDB`, then start the API (`npm start` in `src/server`), as in the [root README](../../../README.md#-getting-started).
-2. Open http://localhost:3000, log in as the Member `adam.nelson@gmail.com` (seed password `abc123`).
+2. Open http://localhost:3000, log in as the Member `hung.hoang@gmail.com` (seed password `abc123`).
 3. Ask through the floating chat button (every Member page) or the **AI assistant** page.
 
 Developer preview (mock session on `localhost`) answers with a local sample text and calls no API.
