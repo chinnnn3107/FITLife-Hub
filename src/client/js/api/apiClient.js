@@ -55,6 +55,10 @@ const CODE_BY_STATUS = {
   503: 'SERVICE_UNAVAILABLE',
 };
 
+// A page sends several requests at once. Only the first 401 may choose the login message: by the next one
+// the session is already cleared, so it would always say "session expired".
+let sentToLogin = false;
+
 function newRequestKey() {
   if (window.crypto?.randomUUID) return window.crypto.randomUUID();
   return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
@@ -175,7 +179,8 @@ export async function request(method, path, opts = {}) {
 
   if (!response.ok) {
     const error = toApiError(response, data);
-    if (error.status === 401 && redirectOn401) {
+    if (error.status === 401 && redirectOn401 && !sentToLogin) {
+      sentToLogin = true;
       // A dev preview (mock) session was never logged in: ask to log in instead of "session expired".
       const neverLoggedIn = Boolean(getSession()?.mock);
       clearSession();
