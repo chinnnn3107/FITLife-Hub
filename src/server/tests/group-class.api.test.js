@@ -7,10 +7,10 @@
  * The tests create their own data (a second instructor, GroupClass packages, sessions on free dates), so they
  * can be run again on the same database; every run adds a few rows.
  *
- * Seed facts used: Instructor Sophia Ramirez (EmployeeID 11, account 15, branch 1), Branch Managers Michael
- * Turner (1, branch 1) and Hannah Reed (9, branch 2), Receptionists Emily Carter (2, branch 1) and Grace
- * Mitchell (7, branch 2), PT James Parker (3), Admin William Hayes (6), members Adam (1), Peter (3), Mia (4).
- * Package 3 is "Group Class 6 Months"; Mia's PP7 is a PT package. Class 2 (Evening Vinyasa Flow) has sessions.
+ * Seed facts used: Instructor Huỳnh Mai Chi (EmployeeID 11, account 15, branch 1), Branch Managers Trần Quốc
+ * Bảo (1, branch 1) and Nguyễn Minh Anh (9, branch 2), Receptionists Võ Ngọc Lan (2, branch 1) and Trần Bảo
+ * Linh (7, branch 2), PT Phạm Đức Huy (3), Admin Nguyễn Hoàng Nam (6), members Hưng (1), Huy (3), Vy (4).
+ * Package 3 is "Lớp nhóm 6 tháng"; Vy's PP7 is a PT package. Class 2 (Vinyasa Flow buổi tối) has sessions.
  */
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-with-at-least-32-characters';
 process.env.LOG_LEVEL = process.env.LOG_LEVEL || 'silent';
@@ -181,7 +181,7 @@ test('Admin manages categories and classes; names are unique and used ones are n
   const cls = await call('admin', 'POST', '/group-classes', { className: `Mat ${unique()}`, groupClassCategoryId: categoryId });
   assert.equal(cls.status, 201, JSON.stringify(cls.body));
   assert.equal(cls.data.category.groupClassCategoryId, categoryId);
-  assert.equal((await call('admin', 'POST', '/group-classes', { className: 'Zumba Party', groupClassCategoryId: categoryId })).code, 'DUPLICATE_VALUE');
+  assert.equal((await call('admin', 'POST', '/group-classes', { className: 'Zumba sôi động', groupClassCategoryId: categoryId })).code, 'DUPLICATE_VALUE');
   assert.equal((await call('admin', 'POST', '/group-classes', { className: `X ${unique()}`, groupClassCategoryId: 999999 })).status, 422);
 
   const moved = await call('admin', 'PATCH', `/group-classes/${cls.data.groupClassId}`, { className: `Reformer ${unique()}` });

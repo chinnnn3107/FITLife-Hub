@@ -208,18 +208,18 @@ Every account created by the seed uses the password **`abc123`**.
 
 | Role | Email | Portal |
 | --- | --- | --- |
-| Admin | `william.hayes@gmail.com` | Management |
-| Branch Manager | `michael.turner@gmail.com` | Management |
-| Receptionist | `emily.carter@gmail.com` | Staff |
-| Personal Trainer | `james.parker@gmail.com` | Staff |
-| Instructor | `sophia.ramirez@gmail.com` | Staff |
-| Member | `adam.nelson@gmail.com` | Member |
+| Admin | `nam.nguyen@gmail.com` | Management |
+| Branch Manager | `bao.tran@gmail.com` | Management |
+| Receptionist | `lan.vo@gmail.com` | Staff |
+| Personal Trainer | `huy.pham@gmail.com` | Staff |
+| Instructor | `chi.huynh@gmail.com` | Staff |
+| Member | `hung.hoang@gmail.com` | Member |
 
-`andrew.collins@gmail.com` belongs to an employee who has left, so the login is rejected (alternative flow of UC 2.2). The data used for each test run is in `docs/test/FITLife_S4-11*_Test_Data.sql`; run a script in SSMS after the seed to reproduce that run.
+`tung.pham@gmail.com` belongs to an employee who has left, so the login is rejected (alternative flow of UC 2.2). All 16 seed accounts and the demo data of each member are listed in [src/database/README.md](src/database/README.md#7-demo-accounts-and-data). The data used for each test run is in `docs/test/FITLife_S4-11*_Test_Data.sql`; run a script in SSMS after the seed to reproduce that run.
 
 ### 7. AI assistant
 
-The assistant is part of the Express API (`POST /ai/chat`, `DELETE /ai/conversations/{id}`) and reads the same SQL Server data. Log in as the Member `adam.nelson@gmail.com` and open the chat button (bottom right) or **AI assistant** in the menu. Details: [assistant README](src/server/assistant/README.md), [TESTING.md](src/server/assistant/TESTING.md) and the [Prompt & Guardrail Document](docs/analysis%20and%20design/FITLife_AI_Assistant_Prompt_and_Guardrail_Document_v1_0.docx).
+The assistant is part of the Express API (`POST /ai/chat`, `DELETE /ai/conversations/{id}`) and reads the same SQL Server data. Log in as the Member `hung.hoang@gmail.com` and open the chat button (bottom right) or **AI assistant** in the menu. Details: [assistant README](src/server/assistant/README.md), [TESTING.md](src/server/assistant/TESTING.md) and the [Prompt & Guardrail Document](docs/analysis%20and%20design/FITLife_AI_Assistant_Prompt_and_Guardrail_Document_v1_0.docx).
 
 ## 🎯 Features & API
 

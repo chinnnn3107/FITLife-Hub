@@ -7,11 +7,11 @@
  * The tests create their own data (a work schedule, PT packages, one test package), so they can be
  * run again on the same database; every run adds a few rows.
  *
- * Seed facts used: PT James Parker (EmployeeID 3, branch 2 since 2026-10-01, commission 200,000),
- * PT Olivia Bennett (4, branch 1), Receptionist Grace Mitchell (7, branch 2) and Emily Carter (2, branch 1),
- * Branch Manager Hannah Reed (9, branch 2), Admin William Hayes (6), members Adam (1), Betty (2), Mia (4).
- * A PT package has no assigned PT (PKG-07). Mia's PT package PP7 is valid, has a training plan and a Booked
- * session with James on 2026-11-20; Adam's PP1 is expired.
+ * Seed facts used (D = the day the seed ran): PT Phạm Đức Huy (EmployeeID 3, branch 2 since D-30, commission
+ * 200,000), PT Lê Thu Hà (4, branch 1), Receptionists Trần Bảo Linh (7, branch 2) and Võ Ngọc Lan (2, branch 1),
+ * Branch Manager Nguyễn Minh Anh (9, branch 2), Admin Nguyễn Hoàng Nam (6), members Hưng (1), Hương (2), Vy (4).
+ * A PT package has no assigned PT (PKG-07). Vy's PT package PP7 is valid, has a training plan and a Booked
+ * session with Huy on D+3; Hưng's PP1 is expired.
  * Run it on a test database (DB_NAME=...) when you do not want test rows in your own FITLifeDB.
  */
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-with-at-least-32-characters';

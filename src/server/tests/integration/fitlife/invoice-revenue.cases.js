@@ -3,12 +3,13 @@
 const assert = require("node:assert/strict");
 const { today } = require("../../../src/shared/salesUtils");
 
-const { issueInvoice } = require("./fixtures");
+const { addDays, issueInvoice } = require("./fixtures");
 
 async function runRevenueCases(t, pool, request) {
-  const historyDay = "2026-08-02";
-  const emptyDay = "2026-07-01";
+  // The seed dates follow the day it ran and it has no invoice on D-100 or D-99.
   const currentDay = today();
+  const historyDay = addDays(currentDay, -100);
+  const emptyDay = addDays(currentDay, -99);
   const issue = (options) => issueInvoice(pool, options);
 
   async function storedInvoices(branch, from, to = from) {
@@ -87,8 +88,8 @@ async function runRevenueCases(t, pool, request) {
   });
 
   await t.test("TC-UC2.33-01 revenue groups by day, month, quarter and year", async () => {
-    const from = "2026-06-01";
-    const to = "2026-09-30";
+    const from = addDays(currentDay, -200);   // seed invoices of branch 1 on D-200, D-120, D-60, D-45
+    const to = addDays(currentDay, -40);
     const invoices = await storedInvoices(1, from, to);
     assert.ok(new Set(invoices.map((invoice) => invoice.BusinessDate.slice(0, 7))).size > 1);
     const periodFor = {

@@ -200,18 +200,28 @@ describe('S3-15 with the real database (changes rolled back)', { skip: !enabled 
 
   // ---- Salary (UC 2.27, 2.29) ----
 
-  it('DB-11 the salary report of October 2026: Andrew = 8,500,000 + 180,000 = 8,680,000', async () => {
-    const report = await staffService.getSalaryReport({ month: '2026-10' });
+  it('DB-11 the salary report of the month of Tung\'s first session: 8,500,000 + 180,000 per completed session', async () => {
+    // The seed dates follow the day it ran, so read the month and the number of sessions from the database.
+    const pool = await getPool();
+    const first = await pool.request().query(
+      "SELECT TOP (1) CONVERT(char(7), WorkDate, 23) AS Month FROM dbo.vw_PTAppointment_Detail WHERE TrainerID = 8 AND Status = 'Completed' ORDER BY WorkDate"
+    );
+    const month = first.recordset[0].Month;
+    const counted = await pool.request().query(
+      "SELECT COUNT(*) AS Sessions FROM dbo.vw_PTAppointment_Detail WHERE TrainerID = 8 AND Status = 'Completed' AND CONVERT(char(7), WorkDate, 23) = '" + month + "'"
+    );
+    const sessions = counted.recordset[0].Sessions;
+    const report = await staffService.getSalaryReport({ month: month });
 
-    let andrew = null;
+    let tung = null;
     for (const row of report) {
       if (row.employee.employeeId === 8) {
-        andrew = row;
+        tung = row;
       }
     }
-    assert.equal(andrew.baseSalary, 8500000);
-    assert.equal(andrew.ptCommission, 180000);
-    assert.equal(andrew.grossPay, 8680000);
+    assert.equal(tung.baseSalary, 8500000);
+    assert.equal(tung.ptCommission, 180000 * sessions);
+    assert.equal(tung.grossPay, 8500000 + 180000 * sessions);
   });
 
   it('DB-12 the Admin saves the base salary and the session commission of a PT', async () => {
@@ -232,9 +242,9 @@ describe('S3-15 with the real database (changes rolled back)', { skip: !enabled 
     assert.equal(err.code, 'DUPLICATE_VALUE');
   });
 
-  it('DB-14 the Yoga filter finds Downward Dog', async () => {
+  it('DB-14 the Yoga filter finds Tư thế chó úp mặt (Downward Dog)', async () => {
     const page = await exerciseService.listExercises({ page: 1, pageSize: 20, category: 'YOGA' });
 
-    assert.equal(page.data[0].exerciseName, 'Downward Dog');
+    assert.equal(page.data[0].exerciseName, 'Tư thế chó úp mặt');
   });
 });
