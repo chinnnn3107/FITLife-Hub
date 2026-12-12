@@ -3,7 +3,8 @@ import { mountShell } from '../../layout/shell.js';
 import { api } from '../../api/apiClient.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { t, hasKey } from '../../i18n/index.js';
-import { formatCurrency } from '../../utils/format.js';
+import { formatCurrency, formatDateTime } from '../../utils/format.js';
+import { tierLabel } from '../../components/rewards.js';
 import { showError } from '../../utils/errorDisplay.js';
 
 // The pages import everything from this file.
@@ -37,7 +38,8 @@ export function start(active, roles) {
 
   const shell = mountShell({ portal: portal, active: active });
   const root = document.getElementById('retail');
-  document.title = text(active) + ' · FITLife';
+  const title = hasKey('retail.title.' + active) ? text('title.' + active) : text(active);
+  document.title = title + ' · FITLife';
   // Page head of the UI/UX Prototype: eyebrow "<area> / <branch>", title, one-line description.
   const branchName = shell && shell.user ? shell.user.branchName : null;
   const eyebrow = hasKey('retail.eyebrow.' + portal)
@@ -47,7 +49,7 @@ export function start(active, roles) {
   root.append(el('header', { class: 'page__header' },
     el('div', { class: 'page__heading' },
       eyebrow ? el('span', { class: 'u-label' }, eyebrow) : null,
-      el('h1', { class: 'page__title' }, hasKey('retail.title.' + active) ? text('title.' + active) : text(active)),
+      el('h1', { class: 'page__title' }, title),
       hasKey('retail.sub.' + active) ? el('p', {}, text('sub.' + active)) : null),
     actions));
 
@@ -215,7 +217,7 @@ export function invoiceView(result) {
 
   let tierLine = null;
   if (result.memberTierAfter) {
-    const tierName = result.memberTierAfter.tierName || result.memberTierAfter.tierId;
+    const tierName = tierLabel(result.memberTierAfter);
     tierLine = el('p', {}, text('memberTierAfter') + ': ' + tierName);
   }
 
@@ -226,7 +228,7 @@ export function invoiceView(result) {
 
   return section('details',
     el('p', {}, text('invoiceId') + ': ' + invoice.invoiceId),
-    el('p', {}, text('issuedAt') + ': ' + new Date(invoice.issuedAt).toLocaleString()),
+    el('p', {}, text('issuedAt') + ': ' + formatDateTime(invoice.issuedAt)),
     linesTable,
     totals({ ...invoice, pointsToEarn: invoice.pointsEarned }),
     tierLine,

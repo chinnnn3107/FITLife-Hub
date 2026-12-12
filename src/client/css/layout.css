@@ -109,7 +109,7 @@ a.profile:hover {
   height: 40px;
   border-radius: 50%;
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--color-primary-hover); /* 4.5:1 or more on the tint */
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
 }
@@ -237,6 +237,20 @@ a.profile:hover {
   background: #000;
   color: var(--color-on-primary);
   font-weight: var(--weight-semibold);
+}
+
+/* Phone (login, reset password): the two links do not fit next to the language switch,
+   so the menu moves to its own row under the logo. */
+@media (max-width: 30rem) {
+  .topbar--public {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .topbar--public .pill-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
 }
 
 /* ---- Sidebar (management + staff) - prototype .side ---- */

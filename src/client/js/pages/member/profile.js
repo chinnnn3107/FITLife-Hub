@@ -15,6 +15,7 @@ import { formatDate } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { passwordCard } from '../../components/passwordCard.js';
 import { t } from '../../i18n/index.js';
+import { tierLabel } from '../../components/rewards.js';
 
 const ctx = mountShell({ portal: 'member', active: 'profile' });
 // Security card of the prototype (UC 2.4): the member changes the password here.
@@ -36,7 +37,7 @@ function render(member) {
     fact('gender', t(`memberData.gender.${member.gender}`)),
     fact('dateOfBirth', formatDate(member.dateOfBirth)),
     fact('registeredDate', formatDate(member.registeredDate)),
-    fact('tier', member.tier.tierName),
+    fact('tier', tierLabel(member.tier)),
     fact('accountStatus', statusBadge(member.accountStatus)),
   );
   $('phoneNumber').value = member.phoneNumber;

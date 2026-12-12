@@ -15,6 +15,7 @@ export default {
   people,
   common: {
     close: 'Đóng',
+    actions: 'Thao tác',
     cancel: 'Hủy',
     confirm: 'Xác nhận',
     areYouSure: 'Bạn chắc chắn chứ?',
@@ -1097,8 +1098,8 @@ export default {
       requestsTitle: 'Yêu cầu đặt lịch của tôi',
       noRequests: 'Bạn chưa có yêu cầu nào.',
       cols: { date: 'Ngày', slot: 'Khung giờ', branch: 'Chi nhánh', status: 'Trạng thái' },
-      pending: 'Pending',
-      closed: 'Closed',
+      pending: 'Đang chờ',
+      closed: 'Đã đóng',
       expired: 'Hết hạn (khung giờ đã bắt đầu)',
       closeRequest: 'Đóng',
       requestClosed: 'Đã đóng yêu cầu.',

@@ -67,10 +67,10 @@ describe('AI assistant endpoints (no database needed)', () => {
       ['Gói 3 tháng giá bao nhiêu?', 'How much is a 3-month package?', ['view:PACKAGE'], /Gym 3 tháng: 1,500,000 VND/],
       ['Tôi còn bao nhiêu buổi PT?', 'How many PT sessions do I have left?', ['view:PURCHASED_PACKAGE'], /7/],
       ['Tôi có bao nhiêu điểm hội viên?', 'How many membership points do I have?', ['view:MEMBER'], /93/],
-      ['Lịch PT của tôi sắp tới là khi nào?', 'When are my upcoming PT appointments?', ['view:PT_APPOINTMENT'], /2026-12-12 07:00/],
+      ['Lịch PT của tôi sắp tới là khi nào?', 'When are my upcoming PT appointments?', ['view:PT_APPOINTMENT'], /12\/12\/2026 07:00/],
       ['Các chi nhánh mở cửa lúc mấy giờ?', 'What are the branch opening hours?', ['view:BRANCH'], /FITLife Q1: 06:00–22:00; Sauna, Wifi/],
       ['Bình nước giá bao nhiêu?', 'How much is a water bottle?', ['view:PRODUCT_VARIANT'], /Bình nước 750ml Blue: 120,000 VND/],
-      ['Các hạng hội viên được giảm giá bao nhiêu?', 'What discounts do the membership tiers offer?', ['view:MEMBER_TIER'], /Gold: 200 points, 10%/],
+      ['Các hạng hội viên được giảm giá bao nhiêu?', 'What discounts do the membership tiers offer?', ['view:MEMBER_TIER'], /Gold: 200 points, 10%|Vàng: 200 điểm, 10%/],
       ['Tháng này có khuyến mãi không?', 'Are there any promotions this month?', ['faq:1'], /reception|lễ tân/],
     ];
     for (const [vi, en, sources, pattern] of cases) {
@@ -89,7 +89,8 @@ describe('AI assistant endpoints (no database needed)', () => {
 
   it('TC-AI-02 personal answers use the member of the token only; another member\'s data is never read', async () => {
     const r = await ask(member(1), 'Tôi còn bao nhiêu buổi PT?');
-    assert.match(r.data.answer, /SILVER/);
+    assert.match(r.data.answer, /Hạng: Bạc/);
+    assert.match(r.data.answer, /PT 10 buổi: Hợp lệ, 30\/01\/2027/);
     assert.ok(!r.data.answer.includes('SECRET-OF-MEMBER-2'));
     assert.deepEqual([...new Set(askedFor)], [1]);
 

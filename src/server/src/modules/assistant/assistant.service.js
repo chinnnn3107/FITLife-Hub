@@ -33,7 +33,15 @@ const matches = (q, phrases) => phrases.some((p) => new RegExp(`(?<!\\w)${escape
 
 const vnd = (n) => `${Number(n).toLocaleString('en-US')} VND`;
 const TYPE = { Gym: 'GYM', GroupClass: 'GROUP_CLASS', PT: 'PT', Spa: 'SPA' };
-const STATE = { Valid: 'VALID', Expired: 'EXPIRED', UsedUp: 'USED_UP' };
+// Tier names and package states in the words the app shows (client i18n "tiers" and "status").
+const TIER_VI = { SILVER: 'Bạc', GOLD: 'Vàng', PLATINUM: 'Bạch kim' };
+const tierText = (name, vi) => (vi && TIER_VI[name.toUpperCase()]) || name;
+const STATE = {
+  vi: { Valid: 'Hợp lệ', Expired: 'Hết hạn', UsedUp: 'Đã hết buổi' },
+  en: { Valid: 'Valid', Expired: 'Expired', UsedUp: 'Used up' },
+};
+// "2027-11-01" -> "01/11/2027", the date format of the app. The answer check reads both formats.
+const dmy = (isoDate) => isoDate.split('-').reverse().join('/');
 
 // ---------- Tools (read only) ----------
 
@@ -43,12 +51,12 @@ function FaqSearchTool(topic, language) {
 }
 
 // null when the data is empty: an empty answer is never shown with sources.
-async function ClubInfoTool(topic) {
-  const r = await clubInfo(topic);
+async function ClubInfoTool(topic, language) {
+  const r = await clubInfo(topic, language === 'vi');
   return r.answer ? r : null;
 }
 
-async function clubInfo(topic) {
+async function clubInfo(topic, vi) {
   if (topic === 'products') {
     const rows = await repo.listVariantsOnSale();
     const name = (v) => [v.ProductName, v.Size, v.Flavour, v.Colour].filter(Boolean).join(' ');
@@ -56,7 +64,8 @@ async function clubInfo(topic) {
   }
   if (topic === 'tiers') {
     const rows = await repo.listTiers();
-    return { answer: rows.map((t) => `${t.TierName}: ${t.MinYearlyPoints} points, ${t.DiscountPercent}%`).join('\n'), sources: ['view:MEMBER_TIER'] };
+    const line = (t) => `${tierText(t.TierName, vi)}: ${t.MinYearlyPoints} ${vi ? 'điểm' : 'points'}, ${t.DiscountPercent}%`;
+    return { answer: rows.map(line).join('\n'), sources: ['view:MEMBER_TIER'] };
   }
   if (topic === 'branches') {
     const rows = await repo.listBranchesWithAmenities();
@@ -77,7 +86,7 @@ async function MyMembershipTool(memberId, language, { withNames = true } = {}) {
     repo.listUpcomingAppointments(memberId),
   ]);
   if (!loyalty) throw notFound('member');
-  const tier = loyalty.TierName.toUpperCase();
+  const tier = tierText(loyalty.TierName, vi);
   const parts = [
     vi
       ? `Hạng: ${tier}; điểm: ${loyalty.LoyaltyPoints}; giảm ${loyalty.DiscountPercent}%.`
@@ -85,10 +94,10 @@ async function MyMembershipTool(memberId, language, { withNames = true } = {}) {
   ];
   if (loyalty.NextTierName) {
     const left = Math.max(0, loyalty.NextTierPoints - loyalty.LoyaltyPoints);
-    parts.push(vi ? `Cần thêm ${left} điểm để lên ${loyalty.NextTierName.toUpperCase()}.` : `${left} points to ${loyalty.NextTierName.toUpperCase()}.`);
+    parts.push(vi ? `Cần thêm ${left} điểm để lên ${tierText(loyalty.NextTierName, vi)}.` : `${left} points to ${loyalty.NextTierName}.`);
   }
   for (const p of packages) {
-    let line = `${p.PackageName}: ${STATE[p.State] || p.State}, ${p.EndDate}`;
+    let line = `${p.PackageName}: ${STATE[vi ? 'vi' : 'en'][p.State] || p.State}, ${dmy(p.EndDate)}`;
     if (p.RemainingSessions !== null) {
       const kind = TYPE[p.PackageType] || p.PackageType;
       line += `, ${p.RemainingSessions} ` + (vi ? `buổi ${kind} còn lại` : `${kind} sessions remaining`);
@@ -96,7 +105,7 @@ async function MyMembershipTool(memberId, language, { withNames = true } = {}) {
     parts.push(line);
   }
   // Names are never sent to the model (API Contract 6.2): the trainer name is left out of the provider payload.
-  for (const a of appointments) parts.push(`PT: ${a.WorkDate} ${a.StartTime} (${withNames ? `${a.TrainerName}, ` : ''}${a.BranchName})`);
+  for (const a of appointments) parts.push(`PT: ${dmy(a.WorkDate)} ${a.StartTime} (${withNames ? `${a.TrainerName}, ` : ''}${a.BranchName})`);
   if (appointments.length === 0) parts.push(vi ? 'Không có lịch PT sắp tới.' : 'No upcoming PT appointments.');
   return {
     answer: parts.join('\n'),
@@ -218,14 +227,14 @@ async function answerFallback(memberId, message, language) {
   if (matches(q, ['my', 'cua toi', 'cua em', 'cua anh', 'toi con', 'toi dang', 'remaining', 'have left', 'bookings', 'lich cua minh', 'lich pt', 'pt schedule', 'so buoi con', 'con bao nhieu buoi', 'sessions left', 'diem', 'points'])) {
     return reply(await MyMembershipTool(memberId, language));
   }
-  if (matches(q, ['san pham', 'binh nuoc', 'water bottle', 'bottle', 'product', 'yoga mat', 'tham yoga', 'whey', 'protein'])) return reply(await ClubInfoTool('products'));
-  if (matches(q, ['hang', 'tier', 'tiers', 'gold', 'silver', 'platinum'])) return reply(await ClubInfoTool('tiers'));
-  if (matches(q, ['chi nhanh', 'mo cua', 'dong cua', 'branch', 'opening', 'facilities', 'tien ich', 'sauna'])) return reply(await ClubInfoTool('branches'));
+  if (matches(q, ['san pham', 'binh nuoc', 'water bottle', 'bottle', 'product', 'yoga mat', 'tham yoga', 'whey', 'protein'])) return reply(await ClubInfoTool('products', language));
+  if (matches(q, ['hang', 'tier', 'tiers', 'gold', 'silver', 'platinum'])) return reply(await ClubInfoTool('tiers', language));
+  if (matches(q, ['chi nhanh', 'mo cua', 'dong cua', 'branch', 'opening', 'facilities', 'tien ich', 'sauna'])) return reply(await ClubInfoTool('branches', language));
   if (matches(q, ['khuyen mai', 'promotion', 'promotions', 'phieu giam gia', 'ma giam gia', 'voucher'])) {
     const faq = FaqSearchTool('promotions', language);
     if (faq) return reply(faq);
   }
-  if (matches(q, ['goi', 'gia', 'package', 'price', 'gym', 'pt', 'yoga', 'spa', 'group class'])) return reply(await ClubInfoTool('packages'));
+  if (matches(q, ['goi', 'gia', 'package', 'price', 'gym', 'pt', 'yoga', 'spa', 'group class'])) return reply(await ClubInfoTool('packages', language));
   if (!matches(q, FITLIFE_WORDS)) return refusal('outside', language, 'FALLBACK');
   return reply({ answer: say(NO_MATCH, language) });
 }
@@ -292,7 +301,7 @@ async function runTool(call, memberId, language) {
   const topic = call.args && call.args.topic;
   let result = null;
   if (call.name === 'search_faq' && ['promotions', 'registration'].includes(topic)) result = FaqSearchTool(topic, language);
-  else if (call.name === 'get_club_info' && ['packages', 'products', 'tiers', 'branches'].includes(topic)) result = await ClubInfoTool(topic);
+  else if (call.name === 'get_club_info' && ['packages', 'products', 'tiers', 'branches'].includes(topic)) result = await ClubInfoTool(topic, language);
   else if (call.name === 'get_my_membership') result = await MyMembershipTool(memberId, language, { withNames: false }); // member from the JWT only
   else return { response: { error: 'Unknown tool or topic.' } };
   if (!result) return { response: { error: 'No approved entry.' } };

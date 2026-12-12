@@ -31,6 +31,7 @@ import { formatMemberCode, parseScan } from '../../utils/memberCode.js';
 import { appUrl } from '../../core/paths.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { t } from '../../i18n/index.js';
+import { tierLabel } from '../../components/rewards.js';
 import { createCameraScanner, cameraAlreadyAllowed } from './cameraScan.js';
 
 const ctx = mountShell({ portal: 'staff', active: 'checkin' });
@@ -314,7 +315,7 @@ function renderResult(data, handlers) {
         el(
           'p',
           { class: 'u-muted' },
-          `${formatMemberCode(member.memberId)} · ${t('staff.checkin.tier', { tier: member.tier.tierName })}`,
+          `${formatMemberCode(member.memberId)} · ${t('staff.checkin.tier', { tier: tierLabel(member.tier) })}`,
         ),
       ),
       status,

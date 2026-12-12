@@ -13,7 +13,7 @@ export default {
     kpis: 'Số nhân viên',
     kpiWorking: 'Nhân viên đang làm việc',
     kpiWorkingMeta: 'Toàn hệ thống',
-    kpiPt: 'Personal Trainer',
+    kpiPt: 'Huấn luyện viên PT',
     kpiReceptionist: 'Lễ tân',
     kpiLeft: 'Đã nghỉ việc (Left)',
     kpiLeftMeta: 'Giữ lịch sử, tài khoản bị khóa',
@@ -216,7 +216,7 @@ export default {
       storedCommission: 'Hoa hồng (đã lưu)',
       commissionByBranch: 'Hoa hồng PT theo chi nhánh',
       totalCommission: 'Tổng hoa hồng',
-      grossPay: 'Gross pay',
+      grossPay: 'Tổng thu nhập',
     },
     fields: {
       baseSalary: 'Lương cơ bản tháng (VND)',
@@ -302,7 +302,7 @@ export default {
     detail: 'Xem chi tiết',
     cols: { name: 'Tên', category: 'Nhóm', level: 'Cấp độ', description: 'Mô tả' },
     fields: { name: 'Tên', category: 'Nhóm', level: 'Cấp độ', description: 'Mô tả (không bắt buộc)' },
-    categories: { GYM: 'Gym', YOGA: 'Yoga', CARDIO: 'Cardio', STRETCHING: 'Stretching' },
-    levels: { BEGINNER: 'Beginner', INTERMEDIATE: 'Intermediate', ADVANCED: 'Advanced' },
+    categories: { GYM: 'Gym', YOGA: 'Yoga', CARDIO: 'Cardio', STRETCHING: 'Giãn cơ' },
+    levels: { BEGINNER: 'Cơ bản', INTERMEDIATE: 'Trung bình', ADVANCED: 'Nâng cao' },
   },
 };

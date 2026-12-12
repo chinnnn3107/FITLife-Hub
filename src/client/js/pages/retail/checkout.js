@@ -5,6 +5,7 @@
 import { start, api, el, replaceChildren, text, input, select, field, invoiceView, all, formatCurrency, showError, variantName } from './ui.js';
 import { createCheckoutState } from './checkoutState.js';
 import { appUrl } from '../../core/paths.js';
+import { tierLabel } from '../../components/rewards.js';
 
 const page = start('checkout', ['RECEPTIONIST']);
 if (page) {
@@ -125,7 +126,7 @@ function setUpCheckoutPage(page) {
 
   function selectMember(member) {
     selectedMember = member;
-    const tierName = member.tier ? member.tier.tierName : '';
+    const tierName = member.tier ? tierLabel(member.tier) : '';
     replaceChildren(selectedText, el('b', {}, member.fullName), [member.phoneNumber, tierName].filter(Boolean).map((part) => ' · ' + part).join(''));
     replaceChildren(foundList);
     invalidate();
@@ -161,7 +162,7 @@ function setUpCheckoutPage(page) {
   }
 
   function packageCard(pkg) {
-    const meta = [pkg.durationDays ? text('days').replace('{n}', pkg.durationDays) : null, pkg.totalSessions ? text('sessions').replace('{n}', pkg.totalSessions) : null]
+    const meta = [pkg.durationDays ? text('days', { n: pkg.durationDays }) : null, pkg.totalSessions ? text('sessions', { n: pkg.totalSessions }) : null]
       .filter(Boolean)
       .join(' · ');
     return el(
