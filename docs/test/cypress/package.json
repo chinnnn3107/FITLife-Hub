@@ -1,0 +1,16 @@
+{
+  "name": "fitlife-system-tests",
+  "version": "1.0.0",
+  "description": "FITLife automated system tests (Cypress, PA5 part c.2)",
+  "private": true,
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:run": "cypress run",
+    "db:reset": "node scripts/reset-data.js"
+  },
+  "devDependencies": {
+    "c8": "^12.0.0",
+    "cypress": "^16.4.0",
+    "cypress-mochawesome-reporter": "^5.0.0"
+  }
+}
