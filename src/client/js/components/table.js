@@ -35,7 +35,7 @@ function renderHead(table, columns) {
       'tr',
       {},
       columns.map((col) =>
-        el('th', { scope: 'col', class: ALIGN_CLASS[col.align] || null }, col.label || el('span', { class: 'u-sr-only' }, col.key)),
+        el('th', { scope: 'col', class: ALIGN_CLASS[col.align] || null }, col.label || el('span', { class: 'u-sr-only' }, col.key === 'actions' ? t('common.actions') : col.key)),
       ),
     ),
   );
