@@ -1,0 +1,9 @@
+{
+  "admin": { "email": "nam.nguyen@gmail.com", "fullName": "Nguyễn Hoàng Nam" },
+  "branchManager": { "email": "bao.tran@gmail.com", "fullName": "Trần Quốc Bảo" },
+  "receptionist": { "email": "lan.vo@gmail.com", "fullName": "Võ Ngọc Lan" },
+  "pt": { "email": "huy.pham@gmail.com", "fullName": "Phạm Đức Huy" },
+  "instructor": { "email": "chi.huynh@gmail.com", "fullName": "Huỳnh Mai Chi" },
+  "member": { "email": "hung.hoang@gmail.com", "fullName": "Hoàng Gia Hưng" },
+  "leftEmployee": { "email": "tung.pham@gmail.com", "fullName": "Phạm Thanh Tùng" }
+}
