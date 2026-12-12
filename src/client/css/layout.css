@@ -239,6 +239,20 @@ a.profile:hover {
   font-weight: var(--weight-semibold);
 }
 
+/* Phone (login, reset password): the two links do not fit next to the language switch,
+   so the menu moves to its own row under the logo. */
+@media (max-width: 30rem) {
+  .topbar--public {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .topbar--public .pill-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
 /* ---- Sidebar (management + staff) - prototype .side ---- */
 
 .shell--sidebar {

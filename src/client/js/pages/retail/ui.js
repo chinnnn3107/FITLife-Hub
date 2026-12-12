@@ -37,7 +37,8 @@ export function start(active, roles) {
 
   const shell = mountShell({ portal: portal, active: active });
   const root = document.getElementById('retail');
-  document.title = text(active) + ' · FITLife';
+  const title = hasKey('retail.title.' + active) ? text('title.' + active) : text(active);
+  document.title = title + ' · FITLife';
   // Page head of the UI/UX Prototype: eyebrow "<area> / <branch>", title, one-line description.
   const branchName = shell && shell.user ? shell.user.branchName : null;
   const eyebrow = hasKey('retail.eyebrow.' + portal)
@@ -47,7 +48,7 @@ export function start(active, roles) {
   root.append(el('header', { class: 'page__header' },
     el('div', { class: 'page__heading' },
       eyebrow ? el('span', { class: 'u-label' }, eyebrow) : null,
-      el('h1', { class: 'page__title' }, hasKey('retail.title.' + active) ? text('title.' + active) : text(active)),
+      el('h1', { class: 'page__title' }, title),
       hasKey('retail.sub.' + active) ? el('p', {}, text('sub.' + active)) : null),
     actions));
 
