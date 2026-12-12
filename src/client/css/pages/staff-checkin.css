@@ -105,7 +105,7 @@
   height: 96px;
   border-radius: 50%;
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
   font-size: 30px;
   font-weight: var(--weight-bold);
 }

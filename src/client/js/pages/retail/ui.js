@@ -3,7 +3,8 @@ import { mountShell } from '../../layout/shell.js';
 import { api } from '../../api/apiClient.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { t, hasKey } from '../../i18n/index.js';
-import { formatCurrency } from '../../utils/format.js';
+import { formatCurrency, formatDateTime } from '../../utils/format.js';
+import { tierLabel } from '../../components/rewards.js';
 import { showError } from '../../utils/errorDisplay.js';
 
 // The pages import everything from this file.
@@ -216,7 +217,7 @@ export function invoiceView(result) {
 
   let tierLine = null;
   if (result.memberTierAfter) {
-    const tierName = result.memberTierAfter.tierName || result.memberTierAfter.tierId;
+    const tierName = tierLabel(result.memberTierAfter);
     tierLine = el('p', {}, text('memberTierAfter') + ': ' + tierName);
   }
 
@@ -227,7 +228,7 @@ export function invoiceView(result) {
 
   return section('details',
     el('p', {}, text('invoiceId') + ': ' + invoice.invoiceId),
-    el('p', {}, text('issuedAt') + ': ' + new Date(invoice.issuedAt).toLocaleString()),
+    el('p', {}, text('issuedAt') + ': ' + formatDateTime(invoice.issuedAt)),
     linesTable,
     totals({ ...invoice, pointsToEarn: invoice.pointsEarned }),
     tierLine,
