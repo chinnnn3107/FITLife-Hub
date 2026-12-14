@@ -13,6 +13,6 @@ function check(dir,esm=false) {
     }
   }
 }
-check(path.join(__dirname,'../src'));check(path.join(__dirname,'unit'));check(path.join(__dirname,'api'));check(path.join(__dirname,'integration'));
+check(path.join(__dirname,'../src'));check(path.join(__dirname,'unit'));check(path.join(__dirname,'api'));check(path.join(__dirname,'integration'));check(path.join(__dirname,'agent'));
 check(path.join(__dirname,'../../client/js'),true);
 console.log(`Syntax checks passed for ${count} JavaScript files.`);
