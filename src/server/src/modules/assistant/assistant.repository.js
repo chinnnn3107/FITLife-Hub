@@ -43,6 +43,24 @@ async function listBranchesWithAmenities() {
   return r.recordset;
 }
 
+// The published timetable of the next 14 days: scheduled sessions that have not started yet.
+async function listUpcomingClasses() {
+  const r = await query(
+    null,
+    `SELECT ClassName, CONVERT(VARCHAR(10), SessionDate, 23) AS SessionDate, CONVERT(VARCHAR(5), StartTime, 108) AS StartTime,
+            CONVERT(VARCHAR(5), EndTime, 108) AS EndTime, BranchName, InstructorName
+       FROM dbo.vw_GroupSession_Detail
+      WHERE Status = 'Scheduled' AND StartsAt > GETDATE() AND SessionDate <= DATEADD(DAY, 14, CAST(GETDATE() AS DATE))
+      ORDER BY StartsAt, BranchName`,
+  );
+  return r.recordset;
+}
+
+async function listExercises() {
+  const r = await query(null, `SELECT ExerciseName, Category, Level, Description FROM dbo.EXERCISE ORDER BY ExerciseName`);
+  return r.recordset;
+}
+
 // MyMembershipTool: every query is filtered by the member ID of the JWT.
 async function findMemberLoyalty(memberId) {
   const r = await query(
@@ -89,6 +107,8 @@ module.exports = {
   listVariantsOnSale,
   listTiers,
   listBranchesWithAmenities,
+  listUpcomingClasses,
+  listExercises,
   findMemberLoyalty,
   listPurchasedPackages,
   listUpcomingAppointments,
