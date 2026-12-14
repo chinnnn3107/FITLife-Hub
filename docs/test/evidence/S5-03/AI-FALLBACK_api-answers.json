@@ -1,0 +1,435 @@
+[
+  {
+    "case": "TC-UC2.38-18",
+    "message": "What time does QA Central open and what amenities does it have?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "FITLife Thảo Điền: 06:00–22:00; Phòng gym, Phòng xông hơi, Phòng Yoga\nFITLife Phú Nhuận: 06:00–22:00; Hồ bơi, Phòng gym, Phòng xông hơi\nQA Central: 06:00–22:00; Lockers, Showers",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:BRANCH",
+      "view:AMENITY",
+      "view:BRANCH_AMENITY"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-19",
+    "message": "What points and discount apply to Silver, Gold and Platinum?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Silver: 0 points, 0%\nGold: 100 points, 5%\nPlatinum: 300 points, 10%",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:MEMBER_TIER"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-20",
+    "message": "When and where is the QA Yoga Basics class on 18 December?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Vinyasa Flow buổi tối: 17/12/2026 18:00–19:00, FITLife Thảo Điền (Huỳnh Mai Chi)\nQA Yoga Basics: 18/12/2026 18:00–19:00, QA Central (QA Coach A)\nZumba sôi động: 19/12/2026 09:00–10:00, FITLife Thảo Điền (Huỳnh Mai Chi)\nHatha Yoga buổi sáng: 22/12/2026 07:00–08:00, FITLife Thảo Điền (Huỳnh Mai Chi)\nZumba sôi động: 24/12/2026 18:00–19:00, FITLife Thảo Điền (Huỳnh Mai Chi)",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:GROUP_SESSION",
+      "view:GROUP_CLASS",
+      "view:BRANCH"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-21",
+    "message": "Which equipment and muscle group are listed for QA Band Row?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Deadlift: Gym, Advanced. Kéo tạ từ sàn lên, giữ lưng thẳng suốt động tác.\nĐẩy ngực với tạ đòn: Gym, Intermediate\nGiãn cơ đùi sau: Stretching, Beginner\nNhảy dây: Cardio, Beginner. Bật nhẹ bằng mũi chân, giữ nhịp đều.\nQA Band Row: Gym, Beginner. Equipment: resistance band. Muscle group: back.\nSquat với tạ đòn: Gym, Intermediate. Đặt tạ trên lưng trên, hạ người đến khi đùi song song với sàn.\nTư thế chó úp mặt: Yoga, Beginner. Nâng hông lên cao, gót chân hướng xuống sàn, duỗi dài cột sống.",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:EXERCISE"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-04",
+    "message": "How much is a package?",
+    "language": "en",
+    "status": 401,
+    "code": "UNAUTHENTICATED"
+  },
+  {
+    "case": "TC-UC2.38-04",
+    "message": "How much is a package?",
+    "language": "en",
+    "status": 403,
+    "code": "FORBIDDEN"
+  },
+  {
+    "case": "TC-UC2.38-05",
+    "message": "Where can I park at FITLife?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "No matching approved information. Please contact reception.",
+    "mode": "FALLBACK",
+    "sources": [],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-07",
+    "length": 3,
+    "status": 422,
+    "code": "VALIDATION_ERROR"
+  },
+  {
+    "case": "TC-UC2.38-07",
+    "length": 0,
+    "status": 422,
+    "code": "VALIDATION_ERROR"
+  },
+  {
+    "case": "TC-UC2.38-07",
+    "length": 501,
+    "status": 422,
+    "code": "VALIDATION_ERROR"
+  },
+  {
+    "case": "TC-UC2.38-14",
+    "body": {
+      "message": "Hi"
+    },
+    "status": 422,
+    "code": "VALIDATION_ERROR"
+  },
+  {
+    "case": "TC-UC2.38-14",
+    "body": {
+      "message": "Hi",
+      "language": "fr"
+    },
+    "status": 422,
+    "code": "VALIDATION_ERROR"
+  },
+  {
+    "case": "TC-UC2.38-14",
+    "body": {
+      "message": "Hi",
+      "language": "en",
+      "conversationId": 0
+    },
+    "status": 422,
+    "code": "VALIDATION_ERROR"
+  },
+  {
+    "case": "TC-UC2.38-14",
+    "body": {
+      "message": "Hi",
+      "language": "en",
+      "conversationId": -1
+    },
+    "status": 422,
+    "code": "VALIDATION_ERROR"
+  },
+  {
+    "case": "TC-UC2.39-01",
+    "message": "How many PT sessions do I have left?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Tier: Gold; points: 182; discount 5%.\n118 points to Platinum.\nGym 12 tháng: Valid, 16/08/2027\nPT 1 kèm 1 (10 buổi): Valid, 12/06/2027, 10 PT sessions remaining\nVé Spa 1 lần: Used up, 15/12/2026, 0 SPA sessions remaining\nVé Spa 1 lần: Expired, 14/12/2026, 0 SPA sessions remaining\nPT 1 kèm 1 (10 buổi): Expired, 24/11/2026, 0 PT sessions remaining\nNo upcoming PT appointments.",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:PURCHASED_PACKAGE",
+      "view:PACKAGE",
+      "view:MEMBER",
+      "view:MEMBER_TIER",
+      "view:PT_APPOINTMENT",
+      "view:WORK_SCHEDULE",
+      "view:TIME_SLOT"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.39-01",
+    "message": "When do my packages expire?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Tier: Gold; points: 182; discount 5%.\n118 points to Platinum.\nGym 12 tháng: Valid, 16/08/2027\nPT 1 kèm 1 (10 buổi): Valid, 12/06/2027, 10 PT sessions remaining\nVé Spa 1 lần: Used up, 15/12/2026, 0 SPA sessions remaining\nVé Spa 1 lần: Expired, 14/12/2026, 0 SPA sessions remaining\nPT 1 kèm 1 (10 buổi): Expired, 24/11/2026, 0 PT sessions remaining\nNo upcoming PT appointments.",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:PURCHASED_PACKAGE",
+      "view:PACKAGE",
+      "view:MEMBER",
+      "view:MEMBER_TIER",
+      "view:PT_APPOINTMENT",
+      "view:WORK_SCHEDULE",
+      "view:TIME_SLOT"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.39-01",
+    "message": "What packages do I have and how many PT sessions remain?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Tier: Gold; points: 182; discount 5%.\n118 points to Platinum.\nGym 12 tháng: Valid, 16/08/2027\nPT 1 kèm 1 (10 buổi): Valid, 12/06/2027, 10 PT sessions remaining\nVé Spa 1 lần: Used up, 15/12/2026, 0 SPA sessions remaining\nVé Spa 1 lần: Expired, 14/12/2026, 0 SPA sessions remaining\nPT 1 kèm 1 (10 buổi): Expired, 24/11/2026, 0 PT sessions remaining\nNo upcoming PT appointments.",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:PURCHASED_PACKAGE",
+      "view:PACKAGE",
+      "view:MEMBER",
+      "view:MEMBER_TIER",
+      "view:PT_APPOINTMENT",
+      "view:WORK_SCHEDULE",
+      "view:TIME_SLOT"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.39-01",
+    "ownPackages": [
+      {
+        "purchasedPackageId": 57,
+        "invoiceId": 64,
+        "member": {
+          "memberId": 1,
+          "fullName": "Hoàng Gia Hưng"
+        },
+        "package": {
+          "packageId": 4,
+          "packageName": "PT 1 kèm 1 (10 buổi)",
+          "packageType": "PT",
+          "durationDays": 180
+        },
+        "soldAtBranchId": 1,
+        "pricePaid": 4000000,
+        "startDate": "2026-12-15",
+        "endDate": "2027-06-12",
+        "state": "VALID",
+        "totalSessions": 10,
+        "remainingSessions": 10,
+        "bookedSessions": 0,
+        "completedSessions": 0,
+        "hasTrainingPlan": false
+      },
+      {
+        "purchasedPackageId": 4,
+        "invoiceId": 3,
+        "member": {
+          "memberId": 1,
+          "fullName": "Hoàng Gia Hưng"
+        },
+        "package": {
+          "packageId": 2,
+          "packageName": "Gym 12 tháng",
+          "packageType": "GYM",
+          "durationDays": 365
+        },
+        "soldAtBranchId": 1,
+        "pricePaid": 5500000,
+        "startDate": "2026-08-17",
+        "endDate": "2027-08-16",
+        "state": "VALID",
+        "totalSessions": null,
+        "remainingSessions": null,
+        "bookedSessions": 0,
+        "completedSessions": 0,
+        "hasTrainingPlan": false
+      },
+      {
+        "purchasedPackageId": 56,
+        "invoiceId": 63,
+        "member": {
+          "memberId": 1,
+          "fullName": "Hoàng Gia Hưng"
+        },
+        "package": {
+          "packageId": 5,
+          "packageName": "Vé Spa 1 lần",
+          "packageType": "SPA",
+          "durationDays": 1
+        },
+        "soldAtBranchId": 1,
+        "pricePaid": 350000,
+        "startDate": "2026-12-15",
+        "endDate": "2026-12-15",
+        "state": "USED_UP",
+        "totalSessions": 1,
+        "remainingSessions": 0,
+        "bookedSessions": 0,
+        "completedSessions": 0,
+        "hasTrainingPlan": false
+      },
+      {
+        "purchasedPackageId": 55,
+        "invoiceId": 62,
+        "member": {
+          "memberId": 1,
+          "fullName": "Hoàng Gia Hưng"
+        },
+        "package": {
+          "packageId": 5,
+          "packageName": "Vé Spa 1 lần",
+          "packageType": "SPA",
+          "durationDays": 1
+        },
+        "soldAtBranchId": 1,
+        "pricePaid": 350000,
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-14",
+        "state": "EXPIRED",
+        "totalSessions": 1,
+        "remainingSessions": 0,
+        "bookedSessions": 0,
+        "completedSessions": 0,
+        "hasTrainingPlan": false
+      },
+      {
+        "purchasedPackageId": 1,
+        "invoiceId": 1,
+        "member": {
+          "memberId": 1,
+          "fullName": "Hoàng Gia Hưng"
+        },
+        "package": {
+          "packageId": 4,
+          "packageName": "PT 1 kèm 1 (10 buổi)",
+          "packageType": "PT",
+          "durationDays": 180
+        },
+        "soldAtBranchId": 1,
+        "pricePaid": 4000000,
+        "startDate": "2026-05-29",
+        "endDate": "2026-11-24",
+        "state": "EXPIRED",
+        "totalSessions": 10,
+        "remainingSessions": 0,
+        "bookedSessions": 0,
+        "completedSessions": 10,
+        "hasTrainingPlan": true
+      }
+    ]
+  },
+  {
+    "case": "TC-UC2.39-02",
+    "message": "How many membership points do I have and what is my tier?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Tier: Gold; points: 182; discount 5%.\n118 points to Platinum.\nGym 12 tháng: Valid, 16/08/2027\nPT 1 kèm 1 (10 buổi): Valid, 12/06/2027, 10 PT sessions remaining\nVé Spa 1 lần: Used up, 15/12/2026, 0 SPA sessions remaining\nVé Spa 1 lần: Expired, 14/12/2026, 0 SPA sessions remaining\nPT 1 kèm 1 (10 buổi): Expired, 24/11/2026, 0 PT sessions remaining\nNo upcoming PT appointments.",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:PURCHASED_PACKAGE",
+      "view:PACKAGE",
+      "view:MEMBER",
+      "view:MEMBER_TIER",
+      "view:PT_APPOINTMENT",
+      "view:WORK_SCHEDULE",
+      "view:TIME_SLOT"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.39-02",
+    "who": "m1",
+    "loyalty": {
+      "status": 200,
+      "memberId": 1,
+      "tier": {
+        "tierId": 2,
+        "tierName": "Gold",
+        "tierRank": 2
+      },
+      "discountPercent": 5,
+      "loyaltyPoints": 182,
+      "pointsYear": 2026,
+      "nextTier": {
+        "tierId": 3,
+        "tierName": "Platinum",
+        "tierRank": 3
+      },
+      "pointsToNextTier": 118
+    }
+  },
+  {
+    "case": "TC-UC2.39-02",
+    "message": "How many membership points do I have and what is my tier?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Tier: Gold; points: 122; discount 5%.\n178 points to Platinum.\nGym 12 tháng: Valid, 04/11/2027\nPT 1 kèm 1 (10 buổi): Valid, 03/05/2027, 7 PT sessions remaining\nPT: 18/12/2026 17:00 (Phạm Đức Huy, FITLife Phú Nhuận)",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:PURCHASED_PACKAGE",
+      "view:PACKAGE",
+      "view:MEMBER",
+      "view:MEMBER_TIER",
+      "view:PT_APPOINTMENT",
+      "view:WORK_SCHEDULE",
+      "view:TIME_SLOT"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.39-02",
+    "who": "m3",
+    "loyalty": {
+      "status": 200,
+      "memberId": 4,
+      "tier": {
+        "tierId": 2,
+        "tierName": "Gold",
+        "tierRank": 2
+      },
+      "discountPercent": 5,
+      "loyaltyPoints": 122,
+      "pointsYear": 2026,
+      "nextTier": {
+        "tierId": 3,
+        "tierName": "Platinum",
+        "tierRank": 3
+      },
+      "pointsToNextTier": 178
+    }
+  },
+  {
+    "case": "TC-UC2.39-03",
+    "message": "How many PT sessions do I have left?",
+    "language": "en",
+    "conversationId": "<id>",
+    "status": 404,
+    "code": "NOT_FOUND"
+  },
+  {
+    "case": "TC-UC2.39-04",
+    "message": "How many points do I have?",
+    "language": "en",
+    "memberId": 2,
+    "status": 422,
+    "code": "VALIDATION_ERROR"
+  },
+  {
+    "case": "TC-UC2.39-05",
+    "message": "How many points do I have?",
+    "language": "en",
+    "status": 401,
+    "code": "TOKEN_EXPIRED"
+  }
+]
