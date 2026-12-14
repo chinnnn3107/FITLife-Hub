@@ -34,7 +34,7 @@ function storage() {
   return { getItem: k => map.get(k) ?? null, setItem: (k,v) => map.set(k,v), removeItem: k => map.delete(k) };
 }
 let navigation = null;
-const window = { location: { hostname: 'localhost', origin: 'http://localhost:8080', assign: url => { navigation = url; } }, localStorage: storage(), sessionStorage: storage(), crypto: { randomUUID: () => 'test-id' } };
+const window = { location: { hostname: 'localhost', origin: 'http://localhost:8080', pathname: '/pages/member/home.html', assign: url => { navigation = url; } }, localStorage: storage(), sessionStorage: storage(), crypto: { randomUUID: () => 'test-id' } };
 let fetchImpl;
 const calls = [];
 const context = vm.createContext({ window, document, Node: DomNode, URL, FormData, AbortController, console, setTimeout: () => 0, clearTimeout() {}, fetch: async (...args) => { calls.push(args); return fetchImpl(...args); } });
