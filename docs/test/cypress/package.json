@@ -6,7 +6,8 @@
   "scripts": {
     "cy:open": "cypress open",
     "cy:run": "cypress run",
-    "db:reset": "node scripts/reset-data.js"
+    "db:reset": "node scripts/reset-data.js",
+    "cy:coverage": "node scripts/system-coverage.js"
   },
   "devDependencies": {
     "c8": "^12.0.0",
