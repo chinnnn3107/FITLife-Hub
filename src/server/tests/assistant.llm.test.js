@@ -33,6 +33,7 @@ const REPO = {
   listVariantsOnSale: async () => [],
   listTiers: async () => [{ TierName: 'Silver', TierRank: 1, MinYearlyPoints: 0, DiscountPercent: 0 }],
   listBranchesWithAmenities: async () => [{ BranchName: 'FITLife Q1', OpenTime: '06:00', CloseTime: '22:00', Amenities: 'Sauna' }],
+  listUpcomingClasses: async () => [{ ClassName: 'Yoga Basics', SessionDate: '2026-12-18', StartTime: '18:00', EndTime: '19:00', BranchName: 'FITLife Q1', InstructorName: 'Coach An' }],
   findMemberLoyalty: async (id) => (askedFor.push(id), { TierName: 'Gold', DiscountPercent: 5, LoyaltyPoints: 138, PointsYear: 2026, NextTierName: null }),
   listPurchasedPackages: async (id) => (askedFor.push(id), [{ PackageName: 'PT 10 buổi', PackageType: 'PT', State: 'Valid', RemainingSessions: 7, EndDate: '2027-01-30' }]),
   listUpcomingAppointments: async (id) => (askedFor.push(id), [{ WorkDate: '2026-12-12', StartTime: '07:00', TrainerName: 'Coach Minh', BranchName: 'FITLife Q1' }]),
@@ -182,6 +183,15 @@ describe('AI assistant, LLM mode with a mocked provider', () => {
     }
   });
 
+  it('TC-LLM-19 a wrong total of PT sessions is replaced by FALLBACK, the number of the data is kept', async () => {
+    for (const [answer, mode] of [['You have a total of 241 PT sessions remaining.', 'FALLBACK'], ['Bạn còn 241 buổi PT.', 'FALLBACK'], ['You have 7 PT sessions remaining.', 'LLM']]) {
+      provider(call('get_my_membership'), text(answer));
+      const r = await ask('Tôi còn bao nhiêu buổi PT?');
+      assert.equal(r.data.mode, mode, answer);
+      assert.match(r.data.answer, /\b7 /, answer);
+    }
+  });
+
   it('TC-LLM-08 at most three rounds of tool calls; then the general FALLBACK without personal data', async () => {
     provider(call('get_my_membership'));
     const r = await ask('Tôi còn bao nhiêu buổi PT?');
@@ -314,6 +324,17 @@ describe('AI assistant, LLM mode with a mocked provider', () => {
     assert.equal(noData.data.isRefused, false, 'a FITLife question without data is a no-match, not a refusal');
   });
 
+  it('TC-LLM-18 the model reads the class timetable; the instructor name is not sent to the provider', async () => {
+    provider(call('get_club_info', { topic: 'classes' }), text('Yoga Basics: 18/12/2026 18:00–19:00, FITLife Q1.'));
+    const r = await ask('Lớp Yoga Basics khi nào?');
+    assert.equal(r.data.mode, 'LLM');
+    assert.ok(r.data.sources.includes('view:GROUP_SESSION'));
+    assert.ok(JSON.stringify(requests).includes('Yoga Basics: 18/12/2026'));
+    assert.ok(!JSON.stringify(requests).includes('Coach An'));
+    provider(call('get_club_info', { topic: 'classes' }), text('Yoga Basics: 18/12/2026 17:00.')); // an invented class slot
+    assert.equal((await ask('Lớp Yoga Basics khi nào?')).data.mode, 'FALLBACK');
+  });
+
   it('TC-LLM-10 without GEMINI_API_KEY the assistant answers FALLBACK; the Gemini adapter sends the key in a header and maps errors', async () => {
     restoreFakes(); // the real adapter
     useFakes(repo, REPO);
@@ -327,6 +348,7 @@ describe('AI assistant, LLM mode with a mocked provider', () => {
       { status: 200, body: { candidates: [{ content: { parts: [{ text: 'ok' }] } }], usageMetadata: { promptTokenCount: 7, candidatesTokenCount: 2 } } },
       { status: 429, body: {} },
       { status: 503, body: {} },
+      { status: 200, body: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'Yoga: 18/12/2026 07:' }] } }] } }, // cut answer
     ];
     global.fetch = async (url, init) => {
       seen.push({ url, init });
@@ -344,6 +366,7 @@ describe('AI assistant, LLM mode with a mocked provider', () => {
       assert.equal(body.systemInstruction.parts[0].text, 'rules');
       assert.deepEqual(body.tools[0].functionDeclarations.map((t) => t.name), ['search_faq', 'get_club_info', 'get_my_membership']);
       await assert.rejects(llm.generate(request), (err) => err.kind === 'quota');
+      await assert.rejects(llm.generate(request), (err) => err.kind === 'provider');
       await assert.rejects(llm.generate(request), (err) => err.kind === 'provider');
     } finally {
       global.fetch = realFetch;

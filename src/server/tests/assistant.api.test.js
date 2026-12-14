@@ -43,6 +43,8 @@ const FAKES = {
   listVariantsOnSale: async () => [{ ProductName: 'Bình nước', Size: '750ml', Flavour: null, Colour: 'Blue', Price: 120000 }],
   listTiers: async () => [{ TierName: 'Silver', TierRank: 1, MinYearlyPoints: 0, DiscountPercent: 5 }, { TierName: 'Gold', TierRank: 2, MinYearlyPoints: 200, DiscountPercent: 10 }],
   listBranchesWithAmenities: async () => [{ BranchName: 'FITLife Q1', OpenTime: '06:00', CloseTime: '22:00', Amenities: 'Sauna, Wifi' }],
+  listUpcomingClasses: async () => ['2026-12-18', '2026-12-19'].map((SessionDate) => ({ ClassName: 'Yoga Basics', SessionDate, StartTime: '18:00', EndTime: '19:00', BranchName: 'FITLife Q1', InstructorName: 'Coach An' })),
+  listExercises: async () => [{ ExerciseName: 'Band Row', Category: 'Gym', Level: 'Beginner', Description: 'Resistance band; back.' }],
   findMemberLoyalty: async (id) => (askedFor.push(id), DATA[id] ? DATA[id].loyalty : null),
   listPurchasedPackages: async (id) => (askedFor.push(id), DATA[id] ? DATA[id].packages : []),
   listUpcomingAppointments: async (id) => (askedFor.push(id), DATA[id] ? DATA[id].appointments : []),
@@ -205,6 +207,46 @@ describe('AI assistant endpoints (no database needed)', () => {
     assert.ok(limited.json.error.requestId);
     // The limit is per account, not per IP: another member on the same address is still answered.
     assert.equal((await ask(member(2, 9101), 'Gói giá bao nhiêu?')).status, 200);
+  });
+
+  it('TC-AI-11 the group class timetable and the exercise library are answered from the data (B010)', async () => {
+    const cases = [
+      ['When and where is the Yoga Basics class?', 'en', 'view:GROUP_SESSION', /^Yoga Basics: 18\/12\/2026, 19\/12\/2026 18:00–19:00, FITLife Q1 \(Coach An\)$/],
+      ['Lịch lớp Yoga tuần này thế nào?', 'vi', 'view:GROUP_SESSION', /Yoga Basics/],
+      ['Tuần này có lớp yoga nào không?', 'vi', 'view:GROUP_SESSION', /Yoga Basics/], // not the package prices
+      ['What group classes are coming up?', 'en', 'view:GROUP_SESSION', /Yoga Basics/],
+      ['Which equipment and muscle group are listed for Band Row?', 'en', 'view:EXERCISE', /Band Row: Gym, Beginner\. Resistance band; back\./],
+      ['Thư viện có những bài tập nào?', 'vi', 'view:EXERCISE', /Band Row/],
+      ['What time does Q1 open and what amenities does it have?', 'en', 'view:BRANCH', /FITLife Q1: 06:00–22:00; Sauna, Wifi/],
+      ['When does my yoga package expire?', 'en', 'view:PURCHASED_PACKAGE', /PT 10 buổi/], // not the timetable
+    ];
+    for (const [message, language, source, pattern] of cases) {
+      const r = await call('POST', '/ai/chat', { headers: member(1), body: { message, language } });
+      assert.equal(r.data.isRefused, false, message);
+      assert.ok(r.data.sources.includes(source), `${message}: ${r.data.sources}`);
+      assert.match(r.data.answer, pattern, message);
+    }
+  });
+
+  it('TC-AI-12 a question with several tier names gets the tier table; "do I have" gets the own packages (B012)', async () => {
+    const tiers = await call('POST', '/ai/chat', { headers: member(1), body: { message: 'What points and discount apply to Silver, Gold and Platinum?', language: 'en' } });
+    assert.deepEqual(tiers.data.sources, ['view:MEMBER_TIER']);
+    assert.match(tiers.data.answer, /Silver: 0 points, 5%\nGold: 200 points, 10%/);
+    const own = await call('POST', '/ai/chat', { headers: member(1), body: { message: 'What packages do I have and how many PT sessions remain?', language: 'en' } });
+    assert.ok(own.data.sources.includes('view:PURCHASED_PACKAGE'));
+    assert.match(own.data.answer, /7 PT sessions remaining/);
+  });
+
+  it('TC-AI-13 identical own packages are one line with their number, and the sessions are added up', async () => {
+    const pt = DATA[1].packages[0];
+    useFakes(repo, { listPurchasedPackages: async () => [pt, { ...pt, RemainingSessions: 10 }, pt, pt, { ...pt, State: 'Expired', RemainingSessions: 5 }] });
+    const lines = (await ask(member(1), 'Tôi còn bao nhiêu buổi PT?')).data.answer.split('\n').filter((l) => l.includes('buổi PT'));
+    assert.deepEqual(lines, [
+      '3 gói giống nhau, mỗi gói: PT 10 buổi: Hợp lệ, 30/01/2027, 7 buổi PT còn lại',
+      'PT 10 buổi: Hợp lệ, 30/01/2027, 10 buổi PT còn lại',
+      'PT 10 buổi: Hết hạn, 30/01/2027, 5 buổi PT còn lại',
+      'Tổng cộng còn 31 buổi PT.', // valid packages only
+    ]);
   });
 
   it('TC-AI-10 the assistant repository is read only: no write statement in its SQL', () => {
