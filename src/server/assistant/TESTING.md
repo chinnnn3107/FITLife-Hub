@@ -1,6 +1,6 @@
 # Assistant verification guide
 
-Updated **11 December 2026** (SCRUM-121, chat UI on the Express API). UC 2.38 / 2.39, API Contract v1.2, Prompt & Guardrail Document v1.0.
+Updated **15 December 2026** (SCRUM-113, defects B009–B012). UC 2.38 / 2.39, API Contract v1.2, Prompt & Guardrail Document v1.0.
 
 ## Run automated checks
 
@@ -17,20 +17,26 @@ No API key or Python is needed. The assistant tests in `npm test`:
 | --- | --- |
 | `tests/assistant.api.test.js` | `POST /ai/chat` and `DELETE /ai/conversations/{id}`: role, validation, refusals, tools, sources, conversations, 429 |
 | `tests/unit/chat-widget.test.js` | Runs `tests/unit/chat-widget.harness.mjs`: the real client modules (widget, chat lines, ApiClient, member home) with a small DOM/fetch harness |
+| `tests/assistant.llm.test.js` | The Gemini adapter and the guardrails with a fake provider |
 | `tests/integration/assistant-sql.integration.test.js` | The SELECT-only queries on SQL Server (`npm run test:sql`) |
+| `tests/integration/assistant-provider.integration.test.js` | AI-STUB: the real API and SQL Server with only the Gemini HTTP call replaced (timeout, 429, 503, injected tool results and answers). 17 cases of UC 2.38 / 2.39 (`npm run test:sql`) |
+
+The SQL tests need `SQL_TEST_ENABLED=1` and a test database. `AI_STUB_REPORT=<file>` saves the answers of the AI-STUB cases as JSON.
 
 Run the widget harness alone with `node --experimental-vm-modules tests/unit/chat-widget.harness.mjs`.
 
 ## Latest results
 
-Run on **11 December 2026**, Node.js 24.11.0, branch `feat/SCRUM-121-connect-ui-ai`, database `FITLife_S4_11C_CLEAN`.
+Run on **15 December 2026**, Node.js 24.11.0, branch `fix/SCRUM-113-packages-pos-revenue-defects`, a new seeded database.
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 370 pass, 3 fail, 3 skipped. The 3 failures are `tests/unit/error-display.test.js` (client modules loaded without `"type": "module"`); they fail on `dev` too and are fixed on `feat/SCRUM-119-LLM` |
+| `npm test` | 404 pass, 0 fail, 4 skipped |
+| `npm run test:sql` (`SQL_TEST_ENABLED=1`) | 119 pass, 0 fail |
 | Widget harness | 14/14 passed |
-| `npm run check` | 244 files passed |
-| Browser (Express API, FITLifeDB, FALLBACK mode) | Passed; see below |
+| `npm run check` | 247 files passed |
+| Assistant suites again after the last fixes (a model answer cut at the token limit is replaced by FALLBACK; one line per class with all its dates; identical own packages are one line with their number; PT and Spa sessions are added up by the API, and a wrong total of the model is replaced by FALLBACK) | `assistant.api` and `assistant.llm` 32/32, SQL suites 18/18 |
+| Browser, TC-UC2.38-18 to 21, FALLBACK and live Gemini | Passed; screenshots in [docs/test/evidence/S5-03](../../../docs/test/evidence/S5-03) |
 
 ## Widget harness coverage
 
@@ -58,4 +64,4 @@ Express API on `FITLifeDB` (Build 2 seed), Member `adam.nelson@gmail.com`, built
 | English UI | Labels in English; no `[i18n] missing` warning in the console |
 | 390 px | The widget fits the screen above the bottom menu |
 
-Mode **AI** with a real model needs `feat/SCRUM-119-LLM` (S5-07) and a `GEMINI_API_KEY`; this branch answers in FALLBACK mode.
+Mode **AI** needs a `GEMINI_API_KEY`. If Gemini takes longer than the time limit (10 s per call, 12 s per question), the answer is FALLBACK.
