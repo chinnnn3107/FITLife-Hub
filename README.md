@@ -4,7 +4,7 @@ A responsive web application for a fitness center chain with several branches. I
 
 The target users are the staff and Members of gyms in Vietnam. The interface is therefore in **Vietnamese by default**, with English as an option (language switch in the top bar), and the demo is given in Vietnamese.
 
-> **Status: Sprint 4 - Construction, Build 2 (release `sprint-4`).** The application runs end to end: browser → Express REST API → SQL Server. The use cases in [Working use cases](#-working-use-cases-build-2) were executed against the running build and are recorded in the test reports in [`docs/test/`](docs/test/). Work planned for Sprint 5 is listed in the Roadmap below.
+> **Status: Sprint 5 - Construction, Build 3 (demo build; last release `sprint-4`).** The application runs end to end: browser → Express REST API → SQL Server, with the AI assistant on Gemini and the Vietnamese demo seed. The use cases in [Working use cases](#-working-use-cases-build-2) were executed against the running build and are recorded in the test reports in [`docs/test/`](docs/test/). How to prepare and check the demo machine is in [Demo environment](#-demo-environment).
 
 ## ✨ Key Features
 
@@ -114,7 +114,7 @@ Each part has its own README with details: [frontend](src/client/README.md), [ba
 - **Node.js 20** or later and npm.
 - **Microsoft SQL Server 2019** or later (Express is fine) with **SQL Server Authentication** (Mixed Mode) enabled, and the `sqlcmd` command-line tool. The backend connects only with a SQL login (user + password). Help: [database README, section 3](src/database/README.md#3-connection-settings).
 - Windows PowerShell (for the database script), Git and a modern browser.
-- Python 3.10 or later, only for the AI assistant demo.
+- Optional: a Google Gemini API key for the AI assistant ([get one here](https://aistudio.google.com/apikey)). Without it the assistant still answers, in FALLBACK mode.
 
 ### 2. Clone the repository
 
@@ -175,6 +175,9 @@ Change these only if your SQL Server is different:
 | `DB_INSTANCE` | empty | Named instance with SQL Browser, for example `SQLEXPRESS` (then `DB_PORT` is ignored) |
 | `DB_PORT` | `1433` | The instance listens on another port |
 | `DB_USER` | `sa` | You use another SQL login, for example `fitlife_app` |
+| `CLIENT_URL` | `http://localhost:5500` | Set `http://localhost:3000` when you open the app from the API (step 5); it is the address in the password reset link |
+| `GEMINI_API_KEY` | empty | Put your Gemini key to get real AI answers; empty = FALLBACK answers only |
+| `SMTP_HOST` | empty | Leave empty for the demo: the password reset link is written to the API log instead of being emailed |
 
 Leave `DB_NAME=FITLifeDB` and the other values as they are. All variables are listed in [Configuration](#-configuration).
 
@@ -185,7 +188,7 @@ npm install
 npm start
 ```
 
-The API is ready when the log shows `FITLife web login http://localhost:3000/`. Outside production it also serves the frontend from `src/client`. If it stops at once, read the message: `Invalid environment configuration` names the missing or wrong variable (for example `JWT_SECRET`), and `ELOGIN` means the SQL login or password is wrong (see [backend README, Troubleshooting](src/server/README.md#9-troubleshooting)). Use `npm run dev` to restart automatically on changes.
+The API is ready when the log shows `FITLife web login http://localhost:3000/`. Check it with **http://localhost:3000/health**: it must return `"status":"ok"` and `"database":{"status":"up","name":"FITLifeDB"}` (HTTP 503 with `"degraded"` means the API cannot reach SQL Server). Outside production it also serves the frontend from `src/client`. If it stops at once, read the message: `Invalid environment configuration` names the missing or wrong variable (for example `JWT_SECRET`), and `ELOGIN` means the SQL login or password is wrong (see [backend README, Troubleshooting](src/server/README.md#9-troubleshooting)). Use `npm run dev` to restart automatically on changes.
 
 ### 5. Open the application
 
@@ -318,6 +321,8 @@ The API reads `src/server/.env` (never committed; copy `.env.example`). Main var
 | `JWT_EXPIRES_IN` | `8h` | Token life: one working shift, no refresh token |
 | `CLIENT_URL` | `http://localhost:3000` | Address of the frontend, used in the password reset link (`http://localhost:5500` when it is served by Live Server) |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | empty | Mail for password recovery; empty writes the link to the log |
+| `AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini`, -, `gemini-3.5-flash-lite` | AI assistant model; an empty key or `AI_PROVIDER=none` gives FALLBACK answers only |
+| `AI_TIMEOUT_MS` | `10000` | Time limit of one model call; on timeout or quota error the answer is FALLBACK |
 | `SCHEDULER_ENABLED` | `true` | Runs the scheduled jobs; only one API instance may have it on |
 | `DEV_AUTH` | `false` | Development only; keep `false` |
 
@@ -361,6 +366,37 @@ The SQL integration suite runs only with `SQL_TEST_ENABLED=1` and creates and re
 | [Test Cases v1.0](docs/test/FITLife_Test_Cases_v1.0.xlsx) / [Test Report v1.0](docs/test/FITLife_Test_Report_v1.0.xlsx) | Consolidated test cases and report |
 
 Done means: acceptance criteria met, a teammate-approved pull request, relevant tests passing, documentation updated, and no known blocker or critical defect.
+
+## 🎬 Demo environment
+
+The demo, the rehearsals and the presentation run on a **local demo machine** set up with [Quick Start](#-quick-start). The cloud deployment (S5-34) comes later; this machine then stays as the backup.
+
+### Before each rehearsal or the demo
+
+1. **Pull the frozen code** (`main` after the code freeze) and run `npm install` in `src/server`.
+2. **Check `.env`:** `CLIENT_URL=http://localhost:3000`, `GEMINI_API_KEY` filled in (ask the AI owner for the key; never commit it), `SMTP_HOST` empty so that the password reset link appears in the API log, `SCHEDULER_ENABLED=true`.
+3. **Run the checks** in `src/server`: `npm run check` and `npm test` must pass. The root-level `*.api.test.js` and `*.service.test.js` files run against `FITLifeDB` and leave some test rows (packages, work schedules), so run them **before** step 4.
+4. **Rebuild the database on the day.** The seed dates are relative to the day it runs (yesterday's sessions, today's shifts, bookings in the next days), so run `run-all.ps1` again on the demo day (see [step 3](#3-create-and-seed-the-database)). It deletes all data: the test rows of step 3 and what was created in the previous rehearsal.
+5. **Start the API** with `npm start` and open http://localhost:3000/health: `"status":"ok"` and `"database":{"status":"up"}`.
+6. **Prepare the browser:** set `localStorage.setItem('fitlife.apiBaseUrl', '/api/v1')` once ([step 5](#5-open-the-application)), leave the language on Tiếng Việt, and log in once with each [demo account](#6-demo-accounts) to be sure it works.
+7. **Run the demo scenario** from start to end: Receptionist check-in and counter checkout, Member PT booking and AI assistant question, Branch Manager / Admin reports. In the chat, an answer without the *Câu trả lời dự phòng* (fallback) label shows that the Gemini key works.
+
+### Backup
+
+- A **second machine** (another member's laptop) is set up the same way from this README, with its own SQL Server, `.env` and seed, and is checked with the same steps the day before. It needs no Internet except for the Gemini answers.
+- Without Internet the whole demo still works; only the assistant switches to FALLBACK answers.
+- If the data is changed during a rehearsal, run `run-all.ps1` again to get the seed back.
+
+### Common problems
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `/health` returns 503 `degraded` | SQL Server is stopped or `.env` points to the wrong instance: start the service, check `DB_SERVER`, `DB_INSTANCE`, `DB_PORT` |
+| `Invalid environment configuration` at start | A required variable is missing; the message names it (usually `JWT_SECRET` or `DB_PASSWORD`) |
+| Pages show sample data, or the dashboard numbers do not match the seed | The `fitlife.apiBaseUrl` step was not done in this browser |
+| Login rejected for a demo account | The database was not seeded, or the account is `tung.pham@gmail.com` (rejected on purpose) |
+| Port 3000 already in use | Another API is still running: close it, or set `PORT` and `CLIENT_URL` to another port |
+| Every AI answer has the *Câu trả lời dự phòng* (fallback) label | `GEMINI_API_KEY` is empty or wrong, the quota is used up, or there is no Internet |
 
 ## 🚢 Deployment
 
