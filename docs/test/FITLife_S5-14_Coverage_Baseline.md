@@ -1,6 +1,6 @@
 # FITLife – Coverage baseline (S5-14)
 
-Measured on 15/12/2026 with `c8`, on the branch of S5-14 (based on commit `c9d4c1d` of `main`). Each owner starts from the row of their modules. The components of each module are listed in [`src/server/tests/README.md`](../../src/server/tests/README.md), section 4. V8 counts statements as lines, so both have one number.
+Measured on 15/12/2026 with `c8`, on the branch of S5-14 (based on commit `c9d4c1d` of `dev`). Each owner starts from the row of their modules. The components of each module are listed in [`src/server/tests/README.md`](../../src/server/tests/README.md), section 4. V8 counts statements as lines, so both have one number.
 
 ## 1. Unit tests
 
@@ -67,3 +67,22 @@ Measured on 15/12/2026 with `c8`, on the branch of S5-14 (based on commit `c9d4c
 | S5-14 | config | 1 | 93.1% | - | 42.9% |
 | S5-14 | app | 10 | 86.0% | 70.6% | 79.5% |
 |  | Total | 120 | 46.1% | 14.2% | 71.0% |
+
+## 3. Scope decisions and open points
+
+| Point | Decision or status on 16/12/2026 |
+| --- | --- |
+| Python and `coverage.py` | Not applicable. The Python demo assistant was replaced by the Express module `assistant`, and the repository has no Python code any more. The acceptance criterion of S5-14 in Jira still has to be changed to "`c8` for the Node.js server". |
+| Coverage of the browser code (`src/client/js`) | Not measured: both tables cover `src/server/src` only. The client has no build step and no unit test runner; its screens are checked by the Cypress specs. **Open question for the lecturer:** does the browser code count towards the required coverage? Answer: _not received yet_. |
+| Testing agent with a real AI model | Not run yet. It was checked with a stand-in command that returns a test file. |
+
+## 4. Hand-off to the module owners
+
+Start with the modules whose function coverage in table 1 is the lowest. Write the date here when the owner has received the numbers.
+
+| Owner | Start with (unit functions) | Command | Sent on |
+| --- | --- | --- | --- |
+| S5-18 | `identity` 15.2%, `workSchedule` 33.3%, `staff` 46.6% | `npm run test:agent -- identity` | |
+| S5-19 | `booking` 12.6% | `npm run test:agent -- booking` | |
+| S5-20 | `groupClass` 6.7%, `branch` 36.8%, `exercise` 38.1% | `npm run test:agent -- groupClass` | |
+| S5-21 | `catalog` 14.3%, `reporting` 42.9%, `membership` 43.8% | `npm run test:agent -- catalog` | |
