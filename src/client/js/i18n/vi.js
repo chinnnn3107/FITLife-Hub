@@ -167,6 +167,9 @@ export default {
       PT_APPOINTMENT: 'Lịch PT',
       WORK_SCHEDULE: 'Lịch làm việc PT',
       TIME_SLOT: 'Khung giờ',
+      GROUP_SESSION: 'Lịch lớp nhóm',
+      GROUP_CLASS: 'Lớp nhóm',
+      EXERCISE: 'Thư viện bài tập',
     },
     screens: { OPEN_BOOKINGS: 'Mở trang Lịch của tôi ↗' },
     errors: {

@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const app = require('../src/app');
 const repo = require('../src/modules/assistant/assistant.repository');
+const clock = require('../src/shared/clock');
 const service = require('../src/modules/assistant/assistant.service');
 
 let server;
@@ -43,6 +44,9 @@ const FAKES = {
   listVariantsOnSale: async () => [{ ProductName: 'Bình nước', Size: '750ml', Flavour: null, Colour: 'Blue', Price: 120000 }],
   listTiers: async () => [{ TierName: 'Silver', TierRank: 1, MinYearlyPoints: 0, DiscountPercent: 5 }, { TierName: 'Gold', TierRank: 2, MinYearlyPoints: 200, DiscountPercent: 10 }],
   listBranchesWithAmenities: async () => [{ BranchName: 'FITLife Q1', OpenTime: '06:00', CloseTime: '22:00', Amenities: 'Sauna, Wifi' }],
+  listUpcomingClasses: async () => ['2026-12-18', '2026-12-19'].map((SessionDate) => ({ ClassName: 'Yoga Basics', SessionDate, StartTime: '18:00', EndTime: '19:00', BranchName: 'FITLife Q1', InstructorName: 'Coach An' })),
+  listExercises: async () => [{ ExerciseName: 'Band Row', Category: 'Gym', Level: 'Beginner', Description: 'Resistance band; back.' }, { ExerciseName: 'Giãn cơ đùi sau', Category: 'Stretching', Level: 'Intermediate', Description: null },
+    { ExerciseName: 'Barbell Back Squat', Category: 'Gym', Level: 'Intermediate', Description: 'Bar on upper back.' }],
   findMemberLoyalty: async (id) => (askedFor.push(id), DATA[id] ? DATA[id].loyalty : null),
   listPurchasedPackages: async (id) => (askedFor.push(id), DATA[id] ? DATA[id].packages : []),
   listUpcomingAppointments: async (id) => (askedFor.push(id), DATA[id] ? DATA[id].appointments : []),
@@ -205,6 +209,80 @@ describe('AI assistant endpoints (no database needed)', () => {
     assert.ok(limited.json.error.requestId);
     // The limit is per account, not per IP: another member on the same address is still answered.
     assert.equal((await ask(member(2, 9101), 'Gói giá bao nhiêu?')).status, 200);
+  });
+
+  it('TC-AI-11 the group class timetable and the exercise library are answered from the data (B010)', async () => {
+    useFakes(clock, { now: () => new Date(2026, 11, 16, 9) }); // a Wednesday
+    const cases = [
+      ['When and where is the Yoga Basics class?', 'en', 'view:GROUP_SESSION', /^Yoga Basics: 18\/12\/2026, 19\/12\/2026 18:00–19:00, FITLife Q1 \(Coach An\)$/],
+      ['Lịch lớp Yoga tuần này thế nào?', 'vi', 'view:GROUP_SESSION', /Yoga Basics/],
+      ['Tuần này có lớp yoga nào không?', 'vi', 'view:GROUP_SESSION', /Yoga Basics/], // not the package prices
+      ['What group classes are coming up?', 'en', 'view:GROUP_SESSION', /Yoga Basics/],
+      ['Which equipment and muscle group are listed for Band Row?', 'en', 'view:EXERCISE', /Band Row: Gym, Beginner\. Resistance band; back\./],
+      ['Thư viện có những bài tập nào?', 'vi', 'view:EXERCISE', /Band Row/],
+      ['What time does Q1 open and what amenities does it have?', 'en', 'view:BRANCH', /FITLife Q1: 06:00–22:00; Sauna, Wifi/],
+      ['When does my yoga package expire?', 'en', 'view:PURCHASED_PACKAGE', /PT 10 buổi/], // not the timetable
+    ];
+    for (const [message, language, source, pattern] of cases) {
+      const r = await call('POST', '/ai/chat', { headers: member(1), body: { message, language } });
+      assert.equal(r.data.isRefused, false, message);
+      assert.ok(r.data.sources.includes(source), `${message}: ${r.data.sources}`);
+      assert.match(r.data.answer, pattern, message);
+    }
+  });
+
+  it('TC-AI-12 a question with several tier names gets the tier table; "do I have" gets the own packages (B012)', async () => {
+    const tiers = await call('POST', '/ai/chat', { headers: member(1), body: { message: 'What points and discount apply to Silver, Gold and Platinum?', language: 'en' } });
+    assert.deepEqual(tiers.data.sources, ['view:MEMBER_TIER']);
+    assert.match(tiers.data.answer, /Silver: 0 points, 5%\nGold: 200 points, 10%/);
+    const own = await call('POST', '/ai/chat', { headers: member(1), body: { message: 'What packages do I have and how many PT sessions remain?', language: 'en' } });
+    assert.ok(own.data.sources.includes('view:PURCHASED_PACKAGE'));
+    assert.match(own.data.answer, /7 PT sessions remaining/);
+  });
+
+  it('TC-AI-15 "tomorrow", "this week" and "next week" give only the classes of those days', async () => {
+    useFakes(clock, { now: () => new Date(2026, 11, 16, 9) }); // a Wednesday
+    useFakes(repo, { listUpcomingClasses: async () => ['16', '17', '20', '21', '27', '28'].map((d) => ({ ClassName: 'Yoga', SessionDate: `2026-12-${d}`, StartTime: '18:00', EndTime: '19:00', BranchName: 'Q1', InstructorName: 'An' })) });
+    const days = async (message, language) => {
+      const r = await call('POST', '/ai/chat', { headers: member(1), body: { message, language } });
+      return (r.data.answer.match(/\d{2}(?=\/12\/2026)/g) || []).join(' ');
+    };
+    assert.equal(await days('Hôm nay có lớp yoga nào?', 'vi'), '16');
+    assert.equal(await days('Có lớp yoga nào ngày mai?', 'vi'), '17');
+    assert.equal(await days('Tuần này có lớp yoga nào?', 'vi'), '16 17 20');
+    assert.equal(await days('Which classes are there next week?', 'en'), '21 27');
+    assert.equal(await days('Lịch lớp yoga', 'vi'), '16 17 20 21 27 28');
+    useFakes(clock, { now: () => new Date(2026, 11, 20, 9) }); // on a Sunday, next week starts tomorrow
+    assert.equal(await days('Tuần sau có lớp yoga nào?', 'vi'), '21 27');
+  });
+
+  it('TC-AI-14 exercises are filtered by muscle group and use the words of the app; parking is a FITLife question without data', async () => {
+    const answer = async (message, language) => (await call('POST', '/ai/chat', { headers: member(1), body: { message, language } })).data;
+    // A back squat trains the legs: it is not an exercise for the back.
+    assert.equal((await answer('Bài tập cho nhóm cơ lưng', 'vi')).answer, 'Bài tập cho lưng:\nBand Row: Gym, Cơ bản. Resistance band; back.');
+    assert.equal((await answer('Có bài tập chân nào không?', 'vi')).answer, 'Bài tập cho chân:\nGiãn cơ đùi sau: Giãn cơ, Trung bình\nBarbell Back Squat: Gym, Trung bình. Bar on upper back.');
+    assert.equal((await answer('Which exercises are for legs?', 'en')).answer, 'Exercises for legs:\nGiãn cơ đùi sau: Stretching, Intermediate\nBarbell Back Squat: Gym, Intermediate. Bar on upper back.');
+    // No entry for the muscle group, or no muscle group ("vài" is not "vai"): the whole library.
+    assert.match((await answer('Bài tập cho vai', 'vi')).answer, /^Thư viện chưa ghi bài tập nào cho vai\. Các bài tập hiện có:\nBand Row: .*\nGiãn cơ đùi sau: /);
+    assert.match((await answer('Cho tôi vài bài tập', 'vi')).answer, /^Band Row: .*\nGiãn cơ đùi sau: /);
+    for (const [message, language] of [['Where can I park?', 'en'], ['Where can I park at FITLife?', 'en'], ['Gửi xe ở đâu?', 'vi']]) {
+      const r = await answer(message, language);
+      assert.equal(r.isRefused, false, message);
+      assert.deepEqual(r.sources, [], message);
+      assert.match(r.answer, language === 'vi' ? /^Chưa tìm thấy thông tin phù hợp/ : /^No matching approved information/, message);
+    }
+  });
+
+  it('TC-AI-13 identical own packages are one line with their number, and the sessions are added up', async () => {
+    const pt = DATA[1].packages[0];
+    useFakes(repo, { listPurchasedPackages: async () => [pt, { ...pt, RemainingSessions: 10 }, pt, pt, { ...pt, State: 'Expired', RemainingSessions: 5 }] });
+    const lines = (await ask(member(1), 'Tôi còn bao nhiêu buổi PT?')).data.answer.split('\n').filter((l) => l.includes('buổi PT'));
+    assert.deepEqual(lines, [
+      '3 gói giống nhau, mỗi gói: PT 10 buổi: Hợp lệ, 30/01/2027, 7 buổi PT còn lại',
+      'PT 10 buổi: Hợp lệ, 30/01/2027, 10 buổi PT còn lại',
+      'PT 10 buổi: Hết hạn, 30/01/2027, 5 buổi PT còn lại',
+      'Tổng cộng còn 31 buổi PT.', // valid packages only
+    ]);
   });
 
   it('TC-AI-10 the assistant repository is read only: no write statement in its SQL', () => {

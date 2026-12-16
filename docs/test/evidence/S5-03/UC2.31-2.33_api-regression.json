@@ -1,0 +1,89 @@
+[
+ {
+  "name": "preview",
+  "status": 200,
+  "ok": true
+ },
+ {
+  "name": "sale",
+  "status": 201,
+  "ok": true
+ },
+ {
+  "name": "same key again",
+  "status": 201,
+  "ok": true
+ },
+ {
+  "name": "insufficient stock",
+  "status": 409,
+  "code": "INSUFFICIENT_STOCK",
+  "ok": true
+ },
+ {
+  "name": "price changed",
+  "status": 409,
+  "code": "PRICE_CHANGED",
+  "ok": true
+ },
+ {
+  "name": "mixed cart rolls back",
+  "status": 409,
+  "code": "INSUFFICIENT_STOCK",
+  "ok": true
+ },
+ {
+  "name": "walk-in package refused",
+  "status": 422,
+  "code": "MEMBER_REQUIRED",
+  "ok": true
+ },
+ {
+  "name": "other branch stock",
+  "status": 403,
+  "code": "BRANCH_SCOPE_VIOLATION",
+  "ok": true
+ },
+ {
+  "name": "other branch daily revenue",
+  "status": 403,
+  "code": "BRANCH_SCOPE_VIOLATION",
+  "ok": true
+ },
+ {
+  "name": "other branch invoices filter",
+  "status": 403,
+  "code": "BRANCH_SCOPE_VIOLATION",
+  "ok": true
+ },
+ {
+  "name": "other branch invoice detail",
+  "status": 403,
+  "code": "BRANCH_SCOPE_VIOLATION",
+  "ok": true
+ },
+ {
+  "name": "unassigned receptionist",
+  "status": 403,
+  "code": "BRANCH_SCOPE_VIOLATION",
+  "ok": true
+ },
+ {
+  "name": "receptionist restock",
+  "status": 403,
+  "code": "FORBIDDEN",
+  "ok": true
+ },
+ {
+  "name": "receptionist reports",
+  "status": 403,
+  "code": "FORBIDDEN",
+  "ok": true
+ },
+ {
+  "name": "BM other branch report",
+  "status": 403,
+  "code": "BRANCH_SCOPE_VIOLATION",
+  "ok": true
+ }
+]

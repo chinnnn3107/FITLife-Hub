@@ -56,6 +56,8 @@ async function geminiGenerate({ system, turns, tools, signal }) {
   if (res.status === 429) throw new LlmError('quota', 'Gemini rate limit or quota reached.');
   if (!res.ok) throw new LlmError('provider', `Gemini answered HTTP ${res.status}.`);
   const body = await res.json();
+  // An answer cut at maxOutputTokens looks complete to the member: use the FALLBACK answer instead.
+  if (body.candidates?.[0]?.finishReason === 'MAX_TOKENS') throw new LlmError('provider', 'Gemini stopped at the token limit.');
   const parts = body.candidates?.[0]?.content?.parts;
   if (!Array.isArray(parts) || parts.length === 0) throw new LlmError('provider', 'Gemini returned no content.');
   return {

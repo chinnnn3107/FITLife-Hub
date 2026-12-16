@@ -1,5 +1,5 @@
 -- S4-11C fixtures. Part 1: UC 2.30 and UC 2.31. Part 2 (after GO): the analytics, package-state and
--- staff fixtures of UC 2.8, 2.31-2.36 and 2.54.
+-- staff fixtures of UC 2.8, 2.31-2.36 and 2.54. Part 3: the AI assistant fixtures of UC 2.38 (S5-03).
 -- Run on an isolated copy of the S4-05 Build 2 test database after loading the S4-01 seed.
 -- Example: sqlcmd -S <test-server> -d FITLife_S4_11C_QA -E -C -b -f 65001 -i FITLife_S4-11C_Test_Data.sql
 -- Re-running does not reset stock or points consumed by test cases. Start from a clean snapshot.
@@ -381,6 +381,55 @@ INSERT @out VALUES ('QA-SPA-USED', N'M1 Spa ending D', @pp, NULL);
 COMMIT TRANSACTION;
 
 SELECT Code, Item, Id, Note FROM @out ORDER BY Code, Item;
+GO
+
+-- =========================================================================================
+-- Part 3: AI assistant fixtures of the S5-03 re-test (UC 2.38): AI-FAQ-BRANCH (TC-UC2.38-18), AI-FAQ-SCHEDULE
+-- (TC-UC2.38-20) and AI-FAQ-EXERCISE (TC-UC2.38-21). AI-FAQ-TIERS (TC-UC2.38-19) is the seed of MEMBER_TIER.
+-- The class is on D+3, because the assistant answers the timetable of the next 14 days.
+-- It adds the branch QA Central: run the report cases of Part 2 first when they list every branch.
+-- It does not need Parts 1 and 2. When they are already loaded, run only the statements from here.
+-- =========================================================================================
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+IF DB_NAME() <> N'FITLife_S4_11C_QA'
+    THROW 51000, 'Select FITLife_S4_11C_QA before running the S4-11C fixtures.', 1;
+IF EXISTS (SELECT 1 FROM dbo.BRANCH WHERE BranchName = N'QA Central')
+    THROW 51003, 'Part 3 is already loaded.', 1;
+GO
+
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @D DATE = CAST(GETDATE() AS DATE), @branch INT, @coach INT, @class INT;
+DECLARE @hash VARCHAR(255) = (SELECT PasswordHash FROM dbo.ACCOUNT WHERE AccountID = 11);   -- seed password
+DECLARE @slot INT = (SELECT TimeSlotID FROM dbo.TIME_SLOT WHERE StartTime = '18:00');
+
+INSERT dbo.BRANCH (BranchName, PhoneNumber, Address, OpenTime, CloseTime, MaxCapacity)
+VALUES (N'QA Central', '0999008750', N'1 QA Street, S5-03', '06:00', '22:00', 100);
+SET @branch = SCOPE_IDENTITY();
+INSERT dbo.AMENITY (AmenityName) VALUES (N'Lockers'), (N'Showers');
+INSERT dbo.BRANCH_AMENITY (BranchID, AmenityID)
+SELECT @branch, AmenityID FROM dbo.AMENITY WHERE AmenityName IN (N'Lockers', N'Showers');
+
+EXEC dbo.sp_CreateEmployee @Email = 's503-coach@fitlife.test', @PasswordHash = @hash, @FullName = N'QA Coach A',
+    @PhoneNumber = '0999008751', @Role = 'Instructor', @BaseSalary = 7000000,
+    @HireDate = @D, @BranchID = @branch, @EmployeeID = @coach OUTPUT;
+INSERT dbo.GROUP_CLASS (ClassName, GroupClassCategoryID)
+SELECT N'QA Yoga Basics', GroupClassCategoryID FROM dbo.GROUP_CLASS_CATEGORY WHERE CategoryName = N'Yoga';
+SET @class = SCOPE_IDENTITY();
+INSERT dbo.GROUP_SESSION (SessionDate, GroupClassID, EmployeeID, TimeSlotID, Capacity)
+VALUES (DATEADD(DAY, 3, @D), @class, @coach, @slot, 20);
+
+INSERT dbo.EXERCISE (ExerciseName, Category, Level, Description)
+VALUES (N'QA Band Row', 'Gym', 'Beginner', N'Equipment: resistance band. Muscle group: back.');
+
+COMMIT TRANSACTION;
+
+SELECT ClassName, SessionDate, StartTime, EndTime, BranchName, InstructorName, Status
+FROM dbo.vw_GroupSession_Detail WHERE ClassName = N'QA Yoga Basics';
 GO
 
 /*

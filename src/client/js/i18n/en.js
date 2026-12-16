@@ -168,6 +168,9 @@ export default {
       PT_APPOINTMENT: 'PT appointments',
       WORK_SCHEDULE: 'PT work schedule',
       TIME_SLOT: 'Time slots',
+      GROUP_SESSION: 'Group class timetable',
+      GROUP_CLASS: 'Group classes',
+      EXERCISE: 'Exercise library',
     },
     screens: { OPEN_BOOKINGS: 'Open My schedule ↗' },
     errors: {

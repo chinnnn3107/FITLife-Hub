@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 
 test('the 8 suggested questions are answered from FITLifeDB', { skip: process.env.SQL_TEST_ENABLED !== '1', timeout: 60000 }, async () => {
   require('dotenv').config({ quiet: true });
+  process.env.GEMINI_API_KEY = ''; // FALLBACK mode: the test never calls a real model, even when .env holds a key
   process.env.LOG_LEVEL ??= 'error';
   process.env.JWT_SECRET ??= require('node:crypto').randomBytes(48).toString('hex');
   const service = require('../../src/modules/assistant/assistant.service');
