@@ -89,6 +89,10 @@ Sources name the data used, for example `faq:3`, `view:PACKAGE`, `view:PURCHASED
 
 The instructor of a class appears only in FALLBACK answers, because trainer names are not sent to the model.
 
+A question with "today", "tomorrow", "this week" or "next week" gets only the classes of those days (a week is Monday to Sunday); the timetable covers the next 14 days.
+
+The `EXERCISE` table has no muscle group. A question about the back, chest, shoulders, arms, abs or legs is matched with the exercise names of the list `MUSCLES` in `assistant.service.js`. When nothing matches, the answer says so and shows the whole library.
+
 ## Chat UI behaviour
 
 | Situation | What the Member sees |

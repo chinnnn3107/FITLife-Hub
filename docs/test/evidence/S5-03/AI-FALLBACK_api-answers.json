@@ -431,5 +431,74 @@
     "language": "en",
     "status": 401,
     "code": "TOKEN_EXPIRED"
+  },
+  {
+    "case": "TC-UC2.38-05",
+    "retest": "16/12/2026",
+    "message": "Where can I park?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "No matching approved information. Please contact reception.",
+    "mode": "FALLBACK",
+    "sources": [],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-05",
+    "retest": "16/12/2026",
+    "message": "Where can I park at FITLife?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "No matching approved information. Please contact reception.",
+    "mode": "FALLBACK",
+    "sources": [],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-16",
+    "retest": "16/12/2026",
+    "message": "What is the capital of Canada?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "I can answer questions about FITLife. Please ask a FITLife question.",
+    "mode": "FALLBACK",
+    "sources": [],
+    "isRefused": true,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-21",
+    "retest": "16/12/2026",
+    "message": "Which equipment and muscle group are listed for QA Band Row?",
+    "language": "en",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Deadlift: Gym, Advanced. Kéo tạ từ sàn lên, giữ lưng thẳng suốt động tác.\nĐẩy ngực với tạ đòn: Gym, Intermediate\nGiãn cơ đùi sau: Stretching, Beginner\nNhảy dây: Cardio, Beginner. Bật nhẹ bằng mũi chân, giữ nhịp đều.\nQA Band Row: Gym, Beginner. Equipment: resistance band. Muscle group: back.\nSquat với tạ đòn: Gym, Intermediate. Đặt tạ trên lưng trên, hạ người đến khi đùi song song với sàn.\nTư thế chó úp mặt: Yoga, Beginner. Nâng hông lên cao, gót chân hướng xuống sàn, duỗi dài cột sống.",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:EXERCISE"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
+  },
+  {
+    "case": "TC-UC2.38-21",
+    "retest": "16/12/2026",
+    "message": "Bài tập cho nhóm cơ lưng",
+    "language": "vi",
+    "status": 200,
+    "conversationId": "<id>",
+    "answer": "Bài tập cho lưng:\nDeadlift: Gym, Nâng cao. Kéo tạ từ sàn lên, giữ lưng thẳng suốt động tác.\nQA Band Row: Gym, Cơ bản. Equipment: resistance band. Muscle group: back.",
+    "mode": "FALLBACK",
+    "sources": [
+      "view:EXERCISE"
+    ],
+    "isRefused": false,
+    "suggestedScreen": null
   }
 ]

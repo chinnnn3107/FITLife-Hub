@@ -35,7 +35,7 @@ Run on **15 December 2026**, Node.js 24.11.0, branch `fix/SCRUM-113-packages-pos
 | `npm run test:sql` (`SQL_TEST_ENABLED=1`) | 119 pass, 0 fail |
 | Widget harness | 14/14 passed |
 | `npm run check` | 247 files passed |
-| Assistant suites again after the last fixes (a model answer cut at the token limit is replaced by FALLBACK; one line per class with all its dates; identical own packages are one line with their number; PT and Spa sessions are added up by the API, and a wrong total of the model is replaced by FALLBACK) | `assistant.api` and `assistant.llm` 32/32, SQL suites 18/18 |
+| After the review of PR 120 (16 December 2026): exercises filtered by muscle group, Vietnamese exercise levels, parking questions, class timetable by day or week, PT booking deadlock (B013) | `npm test` 410 pass, 0 fail, 3 skipped; `npm run test:sql` 119 pass, 0 fail |
 | Browser, TC-UC2.38-18 to 21, FALLBACK and live Gemini | Passed; screenshots in [docs/test/evidence/S5-03](../../../docs/test/evidence/S5-03) |
 
 ## Widget harness coverage
