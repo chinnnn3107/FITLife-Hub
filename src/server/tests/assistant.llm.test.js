@@ -12,6 +12,7 @@ const app = require('../src/app');
 const repo = require('../src/modules/assistant/assistant.repository');
 const llm = require('../src/modules/assistant/assistant.llm');
 const service = require('../src/modules/assistant/assistant.service');
+const clock = require('../src/shared/clock');
 
 let server;
 let base;
@@ -325,14 +326,26 @@ describe('AI assistant, LLM mode with a mocked provider', () => {
   });
 
   it('TC-LLM-18 the model reads the class timetable; the instructor name is not sent to the provider', async () => {
+    useFakes(clock, { now: () => new Date(2026, 11, 16, 9) });
     provider(call('get_club_info', { topic: 'classes' }), text('Yoga Basics: 18/12/2026 18:00–19:00, FITLife Q1.'));
     const r = await ask('Lớp Yoga Basics khi nào?');
     assert.equal(r.data.mode, 'LLM');
     assert.ok(r.data.sources.includes('view:GROUP_SESSION'));
     assert.ok(JSON.stringify(requests).includes('Yoga Basics: 18/12/2026'));
     assert.ok(!JSON.stringify(requests).includes('Coach An'));
+    // The model is told the date, or it cannot answer "tomorrow".
+    assert.ok(requests[0].system.includes('Today is Wednesday, 16/12/2026'));
     provider(call('get_club_info', { topic: 'classes' }), text('Yoga Basics: 18/12/2026 17:00.')); // an invented class slot
     assert.equal((await ask('Lớp Yoga Basics khi nào?')).data.mode, 'FALLBACK');
+  });
+
+  it('TC-LLM-20 the model gets only the exercises of the muscle group in the question', async () => {
+    useFakes(repo, { listExercises: async () => ['Deadlift', 'Barbell Back Squat'].map((ExerciseName) => ({ ExerciseName, Category: 'Gym', Level: 'Advanced', Description: null })) });
+    provider(call('get_club_info', { topic: 'exercises' }), text('Deadlift is an exercise for the back.'));
+    const r = await ask('Which exercises are for the back?', { language: 'en' });
+    assert.equal(r.data.mode, 'LLM');
+    assert.ok(JSON.stringify(requests).includes('Deadlift'));
+    assert.ok(!JSON.stringify(requests).includes('Barbell Back Squat'));
   });
 
   it('TC-LLM-10 without GEMINI_API_KEY the assistant answers FALLBACK; the Gemini adapter sends the key in a header and maps errors', async () => {
