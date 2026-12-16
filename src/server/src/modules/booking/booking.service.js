@@ -206,8 +206,10 @@ async function book(body, user) {
   const timeSlotId = body.timeSlotId;
 
   return runInTransaction(async function (tx) {
-    const pkg = await membershipService.getForUpdate(tx, purchasedPackageId);
+    // Lock the work schedule FIRST: a second booking of the same slot then waits here holding no other lock.
+    // With the package read first, its range locks (SERIALIZABLE) block the insert of the first booking: deadlock, 503.
     const slot = await bookingRepository.findScheduleSlot(tx, workScheduleId, timeSlotId);
+    const pkg = await membershipService.getForUpdate(tx, purchasedPackageId);
     if (!slot) {
       throw notFound('workSchedule');
     }
