@@ -2,6 +2,7 @@
 // UC 2.49, API Contract v1.2 Table 4: a training plan of at most 10 MB is accepted. No database is needed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+require('../helpers'); // safe environment values
 const express = require('express');
 const trainingPlans = require('../../src/modules/booking/trainingPlans');
 

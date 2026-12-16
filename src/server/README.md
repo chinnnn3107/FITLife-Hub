@@ -190,7 +190,24 @@ Only one running API may have `SCHEDULER_ENABLED=true`.
 ```bash
 npm run test:unit   # no database
 npm test            # every test; the root-level *.api.test.js use the database of .env
+
+npm run test:coverage            # every test that needs no database, with coverage -> coverage/unit/
+npm run test:agent -- booking    # testing agent: writes the missing unit tests of a module, runs them, makes the report
 ```
+
+System test coverage (the API runs with coverage on while Cypress tests it; needs `.env` and the database), from `docs/test/cypress`:
+
+```bash
+npm run cy:coverage              # all specs -> src/server/coverage/system/
+```
+
+| File in `coverage/unit/`, `coverage/system/` or `coverage/agent/<module>/` | Content |
+| --- | --- |
+| `index.html` | Coverage of each file, line by line |
+| `modules.md` | Statements/lines, functions and branches per module (V8 counts statements as lines) |
+| `test-report.csv` (not for `system`) | Component, test file, test case, Passed/Failed: open in Excel and copy into the unit test report (S5-34) |
+
+`coverage/` is not committed. The numbers the module owners start from are in [`docs/test/FITLife_S5-14_Coverage_Baseline.md`](../../docs/test/FITLife_S5-14_Coverage_Baseline.md). The repository has no Python code any more (the assistant runs in the API, `src/modules/assistant`), so `coverage.py` is not used.
 
 Which tests need a database, and how to run the SQL integration suites, is explained in [tests/README.md](tests/README.md). For this module group the service tests cover check-in checks, double check-in, 500 check-ins at peak, check-out, auto check-out, occupancy and scope, tier rules, points and upgrade, and the year-start rule; the earlier test cases are in `docs/test/FITLife_S3-18_Module_Test_Cases.md`.
 

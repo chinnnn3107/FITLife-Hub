@@ -44,6 +44,14 @@ npm run cy:run -- --spec cypress/e2e/accounts-staff-checkin/uc22-login.cy.js
 npm run cy:open                                                       # the Cypress app
 ```
 
+With code coverage of the API (S5-14). Stop your own server first: this command starts one itself, on port 3000, and stops it at the end. It takes the same options as `cy:run`.
+
+```powershell
+npm run cy:coverage                                                   # report in src/server/coverage/system
+```
+
+If requests time out on a computer with little free memory, close other programs and add `-- --config numTestsKeptInMemory=0`.
+
 ## 4. Results
 
 | What | Where |
