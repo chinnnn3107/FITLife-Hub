@@ -13,9 +13,14 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto; /* small phones: the four tabs scroll inside the pill instead of widening the page */
+  scrollbar-width: none;
 }
 
 .group-tabs button {
+  flex: none;
+  white-space: nowrap;
   padding: var(--space-2) var(--space-4);
   border: 0;
   border-radius: var(--radius-pill);
