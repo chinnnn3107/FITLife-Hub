@@ -77,6 +77,7 @@
 
 .pt-between {
   display: flex;
+  flex-wrap: wrap; /* phone: a long badge ("Chưa có giáo án · …") goes under the title */
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);

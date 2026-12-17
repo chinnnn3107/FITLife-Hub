@@ -47,6 +47,18 @@
   text-align: center;
 }
 
+/* Phone: the week label and the four buttons no longer fit in 150px + buttons; let the label shrink. */
+@media (max-width: 480px) {
+  .sch-nav {
+    width: 100%;
+  }
+
+  .sch-nav b {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 /* One shift in the week table: morning (am), afternoon / evening (pm), cancelled (off) */
 .asch-pill {
   display: inline-block;

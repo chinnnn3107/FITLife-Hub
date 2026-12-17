@@ -580,7 +580,8 @@ a.profile:hover {
 
 .page__actions {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 100%; /* on a phone a filter form wraps inside the page instead of widening it */
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3);
