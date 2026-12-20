@@ -139,6 +139,7 @@ async function correct(measurement) {
       required: !OPTIONAL.includes(name),
       min: name === 'bodyFatPercent' ? 0 : 0.01,
       max: name === 'bodyFatPercent' ? 100 : 999.99,
+      step: 0.01, // B046: without it the browser accepts only 0.01, 1.01, 2.01...
     })),
   });
   if (!v) return;
