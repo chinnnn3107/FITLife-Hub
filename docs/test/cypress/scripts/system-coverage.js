@@ -4,7 +4,7 @@
  * Starts the API with coverage on, runs Cypress, then stops the API through its own shutdown: killing it would
  * lose the coverage data. The report goes to src/server/coverage/system (unit tests use coverage/unit).
  */
-const { fork, spawnSync } = require('node:child_process');
+const { fork, spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { once } = require('node:events');
@@ -42,10 +42,12 @@ async function main() {
       if (server.exitCode !== null || i === 60) throw new Error('The API did not start: check src/server/.env and SQL Server.');
       await wait(1000);
     }
-    const run = spawnSync(process.execPath, [path.resolve(__dirname, '../node_modules/cypress/bin/cypress'), 'run', ...process.argv.slice(2)], {
+    // Not spawnSync: this script must keep copying the API output to the log file while Cypress runs.
+    const run = spawn(process.execPath, [path.resolve(__dirname, '../node_modules/cypress/bin/cypress'), 'run', ...process.argv.slice(2)], {
       cwd: path.resolve(__dirname, '..'), stdio: 'inherit',
     });
-    result = run.status ?? 1;
+    const [code] = await once(run, 'exit');
+    result = code ?? 1;
   } finally {
     if (server.connected) server.disconnect();
     await stopped;

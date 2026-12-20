@@ -82,9 +82,14 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 | `cy.setLanguage('en')` | Language of the next pages of this test. The default is `vi`. |
 | `cy.waitForLoading()` | Waits for spinners and table skeletons to disappear. |
 | `cy.resetData()` | Runs the data reset without a question. Use it in `before()` only. |
-| `cy.apiAs(role, { method, url, body })` | Calls the API as a role of `accounts.json`, to prepare data (`url` without `/api/v1`, for example `/check-ins`). Yields the response and does not fail on an error status. |
+| `cy.apiAs(role, { method, url, body, headers })` | Calls the API as a role of `accounts.json`, to prepare data (`url` without `/api/v1`, for example `/check-ins`). `headers` is optional (for example `Idempotency-Key`). Yields the response and does not fail on an error status. |
 | `cy.newResetLink(email, action)` | Runs `action()` (a click on the screen or a request), then yields the new reset link of `email` from the server log. |
 | `cy.setPasswordByResetLink(email, password)` | Sets the password of an account through "Forgot password". New accounts get a random password, so use it before you log in with one. |
+| `cy.newEmployee(password)` | The Admin creates a new Receptionist of branch 1 with its own email and phone, then its password is set. Yields `{ email, fullName }`. Use it when a test changes a password. |
+| `cy.newMemberData()` | Yields the profile of a new customer (`fullName`, `phoneNumber`, `nationalId`, `gender`, `dateOfBirth`, `email`) whose email, phone and national ID are not used yet. |
+| `cy.newMember()` | The Receptionist sells package 1 "Gym 3 tháng" to a new customer (cash). Yields the profile of `cy.newMemberData` plus `memberId` and `accountId`. Use it when a test changes a member profile or locks an account; its password is random, set one with `cy.setPasswordByResetLink`. |
+| `cy.loginWith(email, password)` | Signs in any account (for example one from `cy.newEmployee`) through the API and opens the session in the browser. Yields `{ accessToken, user }`. |
+| `cy.waitForLoginLimit(needed)` | Login, "Forgot password" and reset share 10 requests per minute. Waits for the next minute when fewer than `needed` are left. Call it at the start of a test that sends many of them. |
 
 Do not lock, terminate or change the password of an account of `accounts.json` that other specs log in with: create your own account, or use `memberToLock` and unlock it in `after()`.
 

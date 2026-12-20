@@ -4,9 +4,14 @@
 //   cy.setLanguage(lang) 'vi' (default) or 'en', for the next pages of this test
 //   cy.waitForLoading()  waits until spinners and table skeletons are gone
 //   cy.resetData()       rebuilds the database (DELETES all data); use in before(), not beforeEach()
-//   cy.apiAs(role, { method, url, body })   calls the API as that role, to prepare data (url without /api/v1)
+//   cy.apiAs(role, { method, url, body, headers })   calls the API as that role, to prepare data (url without /api/v1)
 //   cy.newResetLink(email, action)          runs action(), then yields the new reset link of email from the server log
 //   cy.setPasswordByResetLink(email, pass)  sets the password of an account through "Forgot password" (UC 2.3)
+//   cy.newEmployee(password)                the Admin creates a new Receptionist; yields { email, fullName }
+//   cy.newMemberData()                      yields the profile of a new customer with unused email, phone and national ID
+//   cy.newMember()                          the Receptionist sells "Gym 3 tháng" to a new customer; yields the profile + memberId, accountId
+//   cy.loginWith(email, password)           signs in any account through the API and opens the session in the browser
+//   cy.waitForLoginLimit(needed)            waits for the next minute if fewer than `needed` login requests are left
 
 let language = 'vi';
 beforeEach(() => {
@@ -101,7 +106,7 @@ Cypress.Commands.add('apiAs', (role, options) => {
       method: options.method || 'GET',
       url: '/api/v1' + options.url,
       body: options.body,
-      headers: { Authorization: `Bearer ${token}`, 'Accept-Language': 'en' },
+      headers: { Authorization: `Bearer ${token}`, 'Accept-Language': 'en', ...options.headers },
       failOnStatusCode: false,
     });
   });
@@ -133,5 +138,96 @@ Cypress.Commands.add('setPasswordByResetLink', (email, newPassword) => {
     cy.request('POST', '/api/v1/auth/password/reset', { resetToken: token, newPassword })
       .its('status')
       .should('eq', 204);
+  });
+});
+
+// ---- Own accounts for tests that change a password or lock an account ----
+
+let accountCount = 0;
+
+// A new Receptionist of branch 1 with its own email and phone number, so the test can be run again.
+Cypress.Commands.add('newEmployee', (password) => {
+  accountCount += 1;
+  const stamp = `${Date.now()}${accountCount}`;
+  const employee = {
+    email: `cy.staff.${stamp}@fitlife.test`,
+    fullName: `Cypress Staff ${stamp}`,
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  cy.apiAs('admin', {
+    method: 'POST',
+    url: '/employees',
+    body: {
+      fullName: employee.fullName,
+      phoneNumber: '09' + stamp.slice(-8),
+      email: employee.email,
+      role: 'RECEPTIONIST',
+      hireDate: today,
+      branchId: 1,
+    },
+  })
+    .its('status')
+    .should('eq', 201);
+  // The first password is random: the employee sets it through "Forgot password" (UC 2.1, UC 2.3).
+  cy.setPasswordByResetLink(employee.email, password);
+  cy.wrap(employee, { log: false });
+});
+
+// A new customer of the counter (UC 2.1). The values are made from the time, so they are not used yet.
+Cypress.Commands.add('newMemberData', () => {
+  accountCount += 1;
+  const stamp = `${Date.now()}${accountCount}`;
+  cy.wrap(
+    {
+      fullName: `Cypress Member ${stamp}`,
+      phoneNumber: '09' + stamp.slice(-8),
+      nationalId: stamp.slice(-12),
+      gender: 'FEMALE',
+      dateOfBirth: '2000-01-15',
+      email: `cy.member.${stamp}@fitlife.test`,
+    },
+    { log: false },
+  );
+});
+
+// The Receptionist (branch 1) sells package 1 "Gym 3 tháng" to a new customer, paid in cash.
+// The member's first password is random: use cy.setPasswordByResetLink to log in as them.
+Cypress.Commands.add('newMember', () => {
+  cy.newMemberData().then((member) => {
+    const cart = { newMember: member, lines: [{ type: 'PACKAGE', packageId: 1 }] };
+    cy.apiAs('receptionist', { method: 'POST', url: '/invoices/preview', body: cart }).then((preview) => {
+      expect(preview.status, 'preview of the new member').to.eq(200);
+      const body = { ...cart, paymentMethod: 'CASH', expectedTotalAmount: preview.body.data.totalAmount };
+      const headers = { 'Idempotency-Key': `cypress-${member.nationalId}` };
+      cy.apiAs('receptionist', { method: 'POST', url: '/invoices', body, headers }).then((res) => {
+        expect(res.status, 'checkout of the new member').to.eq(201);
+        cy.wrap({ ...member, ...res.body.data.newMember }, { log: false });
+      });
+    });
+  });
+});
+
+Cypress.Commands.add('loginWith', (email, password) => {
+  login(email, password).then((data) => {
+    cy.visit('/index.html');
+    cy.window().then((win) => {
+      win.sessionStorage.setItem('fitlife.session', JSON.stringify({ token: data.accessToken, user: data.user }));
+    });
+    cy.wrap(data, { log: false });
+  });
+});
+
+// Login, "Forgot password" and reset share 10 requests per minute and IP. This sends one harmless request
+// (an unknown email: nothing is sent) and reads what is left from the RateLimit header of the answer.
+Cypress.Commands.add('waitForLoginLimit', (needed) => {
+  const body = { email: 'nobody.fitlife@gmail.com' };
+  cy.request({ method: 'POST', url: '/api/v1/auth/password/forgot', body, failOnStatusCode: false }).then((res) => {
+    const header = res.headers.ratelimit || '';
+    const remaining = Number((header.match(/remaining=(\d+)/) || [])[1] || 0);
+    const reset = Number((header.match(/reset=(\d+)/) || [])[1] || 60);
+    if (res.status === 429 || remaining < needed) {
+      cy.log(`login limit: ${remaining} left, waiting ${reset + 1} s`);
+      cy.wait((reset + 1) * 1000);
+    }
   });
 });
