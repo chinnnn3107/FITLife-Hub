@@ -19,7 +19,8 @@ uploadDir = path.resolve(uploadDir);
 // multer reads the field "file" of a multipart/form-data request and keeps the file in memory.
 const readOneFile = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_IMAGE_SIZE, files: 1, fields: 0 },
+  // multer refuses a file as soon as it reaches fileSize, so + 1 accepts exactly 3 MB (B043).
+  limits: { fileSize: MAX_IMAGE_SIZE + 1, files: 1, fields: 0 },
 }).single("file");
 
 // Express middleware: reads the uploaded file into req.file.
