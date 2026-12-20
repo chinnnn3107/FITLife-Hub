@@ -1,5 +1,6 @@
 const { defineConfig } = require('cypress');
 const resetData = require('./scripts/reset-data');
+const { resetLinks } = require('./scripts/server-log');
 
 module.exports = defineConfig({
   reporter: 'cypress-mochawesome-reporter',
@@ -17,6 +18,9 @@ module.exports = defineConfig({
         resetData() {
           resetData(true);
           return null;
+        },
+        resetLinks(email) {
+          return resetLinks(email);
         },
       });
       return config;

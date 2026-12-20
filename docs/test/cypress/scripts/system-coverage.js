@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { once } = require('node:events');
 const { setTimeout: wait } = require('node:timers/promises');
+const { LOG_FILE } = require('./server-log');
 
 const SERVER = path.resolve(__dirname, '../../../../src/server');
 const DIR = path.join(SERVER, 'coverage/system');
@@ -25,7 +26,14 @@ async function main() {
     cwd: SERVER,
     execArgv: ['--import', STOP],
     env: { LOG_LEVEL: 'warn', ...process.env, PORT: '3000', NODE_V8_COVERAGE: path.join(DIR, 'tmp') },
+    silent: true,
   });
+  // The output also goes to the log file where the specs of UC 2.3 read the reset links (scripts/server-log.js).
+  const log = fs.createWriteStream(LOG_FILE);
+  server.stdout.pipe(process.stdout);
+  server.stderr.pipe(process.stderr);
+  server.stdout.pipe(log);
+  server.stderr.pipe(log);
   const stopped = once(server, 'exit');
 
   let result = 1;

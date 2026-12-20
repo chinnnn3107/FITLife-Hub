@@ -32,8 +32,10 @@ Start the application in one terminal (it serves the frontend at `http://localho
 
 ```powershell
 cd src/server
-npm start
+npm start *> server.log
 ```
+
+The output goes to `src/server/server.log` (not committed) instead of the terminal: the specs of UC 2.3 read the password reset link there, because with `SMTP_HOST` empty in `.env` the API writes the link to its log instead of sending an email. Another file: `$env:FITLIFE_SERVER_LOG` in the terminal of Cypress. Specs that do not reset passwords also run with a plain `npm start`.
 
 Then, in `docs/test/cypress`:
 
@@ -44,7 +46,7 @@ npm run cy:run -- --spec cypress/e2e/accounts-staff-checkin/uc22-login.cy.js
 npm run cy:open                                                       # the Cypress app
 ```
 
-With code coverage of the API (S5-14). Stop your own server first: this command starts one itself, on port 3000, and stops it at the end. It takes the same options as `cy:run`.
+With code coverage of the API (S5-14). Stop your own server first: this command starts one itself, on port 3000, and stops it at the end. It takes the same options as `cy:run`. It writes the output of that server to `src/server/server.log` too.
 
 ```powershell
 npm run cy:coverage                                                   # report in src/server/coverage/system
@@ -80,6 +82,11 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 | `cy.setLanguage('en')` | Language of the next pages of this test. The default is `vi`. |
 | `cy.waitForLoading()` | Waits for spinners and table skeletons to disappear. |
 | `cy.resetData()` | Runs the data reset without a question. Use it in `before()` only. |
+| `cy.apiAs(role, { method, url, body })` | Calls the API as a role of `accounts.json`, to prepare data (`url` without `/api/v1`, for example `/check-ins`). Yields the response and does not fail on an error status. |
+| `cy.newResetLink(email, action)` | Runs `action()` (a click on the screen or a request), then yields the new reset link of `email` from the server log. |
+| `cy.setPasswordByResetLink(email, password)` | Sets the password of an account through "Forgot password". New accounts get a random password, so use it before you log in with one. |
+
+Do not lock, terminate or change the password of an account of `accounts.json` that other specs log in with: create your own account, or use `memberToLock` and unlock it in `after()`.
 
 `cy.visit` also points the public pages to the real API (`fitlife.apiBaseUrl`).
 
