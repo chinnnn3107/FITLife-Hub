@@ -23,7 +23,7 @@ async function main() {
   fs.rmSync(DIR, { recursive: true, force: true });
   const server = fork('src/server.js', {
     cwd: SERVER,
-    execArgv: ['--import', STOP],
+    execArgv: ['--import', STOP, '--require', path.join(__dirname, 'fake-ai-model.js')], // the fake model is off until a test uses it
     env: { LOG_LEVEL: 'warn', ...process.env, PORT: '3000', NODE_V8_COVERAGE: path.join(DIR, 'tmp') },
   });
   const stopped = once(server, 'exit');
