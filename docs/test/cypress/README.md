@@ -75,11 +75,17 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 
 | Command | Use |
 | --- | --- |
-| `cy.loginAs(role)` | Signs in through the API and keeps the session. Roles: `admin`, `branchManager`, `receptionist`, `pt`, `instructor`, `member` (`cypress/fixtures/accounts.json`). Visit your page afterwards. |
+| `cy.loginAs(role)` | Signs in through the API and keeps the session. Roles: `admin`, `branchManager`, `receptionist`, `pt`, `instructor`, `member` and the other keys of `cypress/fixtures/accounts.json`. Visit your page afterwards. |
+| `cy.apiAs(role, method, path, body)` | Calls the API with the session of that role, to create test data or to check a permission. The first call of a role leaves the current page, so make it before `cy.visit`. |
 | `cy.logout()` | Clicks the log-out button of the portal. |
 | `cy.setLanguage('en')` | Language of the next pages of this test. The default is `vi`. |
 | `cy.waitForLoading()` | Waits for spinners and table skeletons to disappear. |
 | `cy.resetData()` | Runs the data reset without a question. Use it in `before()` only. |
+| `cy.task('sql', text)` | Runs SQL on the test database, for a state that the API cannot create (a session that has ended, points of last year). |
+| `cy.task('closeLoyaltyYear')` | Runs the loyalty year job (UC 2.41) once; gives the number of members, or `'failed'`. |
+| `cy.task('aiModel', replies)` | Gives the AI assistant a scripted model (UC 2.38); `null` switches it off. Works with `npm run cy:coverage` only: with `cy:run` those tests are skipped. |
+
+`cypress/support/values.js` has the money and date formats of the screens. The API allows 300 requests a minute, so a test may wait at its end until the limit is free again.
 
 `cy.visit` also points the public pages to the real API (`fitlife.apiBaseUrl`).
 
