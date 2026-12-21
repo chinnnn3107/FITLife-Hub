@@ -8,6 +8,8 @@ describe('UC 2.2 Log in & access role portal', () => {
   before(() => {
     cy.fixture('accounts').then((data) => (accounts = data));
     cy.env(['FITLIFE_PASSWORD']).then((env) => (password = env.FITLIFE_PASSWORD));
+    // 8 screen logins and 1 API login: start with a full minute, whatever the spec before used.
+    cy.waitForLoginLimit(9);
   });
 
   // ST-UC2.2-08 and -10 lock memberToLock: unlock it even when a test failed.

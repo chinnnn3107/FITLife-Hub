@@ -77,7 +77,7 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 
 | Command | Use |
 | --- | --- |
-| `cy.loginAs(role)` | Signs in through the API and keeps the session. Roles: `admin`, `branchManager`, `receptionist`, `pt`, `instructor`, `member` (`cypress/fixtures/accounts.json`). Visit your page afterwards. |
+| `cy.loginAs(role)` | Signs in through the API and keeps the session. Roles: `admin`, `branchManager`, `branchManager2` (branch 2), `receptionist`, `pt`, `instructor`, `member` (`cypress/fixtures/accounts.json`). Visit your page afterwards. |
 | `cy.logout()` | Clicks the log-out button of the portal. |
 | `cy.setLanguage('en')` | Language of the next pages of this test. The default is `vi`. |
 | `cy.waitForLoading()` | Waits for spinners and table skeletons to disappear. |
@@ -87,7 +87,11 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 | `cy.setPasswordByResetLink(email, password)` | Sets the password of an account through "Forgot password". New accounts get a random password, so use it before you log in with one. |
 | `cy.newEmployee(password)` | The Admin creates a new Receptionist of branch 1 with its own email and phone, then its password is set. Yields `{ email, fullName }`. Use it when a test changes a password. |
 | `cy.newMemberData()` | Yields the profile of a new customer (`fullName`, `phoneNumber`, `nationalId`, `gender`, `dateOfBirth`, `email`) whose email, phone and national ID are not used yet. |
-| `cy.newMember()` | The Receptionist sells package 1 "Gym 3 tháng" to a new customer (cash). Yields the profile of `cy.newMemberData` plus `memberId` and `accountId`. Use it when a test changes a member profile or locks an account; its password is random, set one with `cy.setPasswordByResetLink`. |
+| `cy.newMember(packageId)` | The Receptionist sells a package (default 1 "Gym 3 tháng") to a new customer (cash). Yields the profile of `cy.newMemberData` plus `memberId`, `accountId` and `purchasedPackageId`. Use it when a test changes a member profile or locks an account; its password is random, set one with `cy.setPasswordByResetLink`. |
+| `cy.newStaff(values)` | The Admin creates a new employee: by default a Receptionist of branch 1, hired today, base salary 7,000,000. `values` changes any field (for a PT give `sessionCommission`). Yields the employee of the answer. Use it when a test changes, transfers or terminates an employee. |
+| `cy.tokenOf(email, password)` | Logs in through the API and yields the access token (one login request). |
+| `cy.apiWith(token, { method, url, body })` | Like `cy.apiAs`, with the token of an account the test made. |
+| `cy.bookedPtSession()` | A new PT of branch 1 works tomorrow in shift 3; a new member buys package 4 (PT 10 sessions) and books slot 13 (18:00-19:00). Yields `trainer`, `workDate`, `workScheduleId`, `member`, `memberToken`, `purchasedPackageId`, `appointmentId`. Uses 3 login requests. |
 | `cy.loginWith(email, password)` | Signs in any account (for example one from `cy.newEmployee`) through the API and opens the session in the browser. Yields `{ accessToken, user }`. |
 | `cy.waitForLoginLimit(needed)` | Login, "Forgot password" and reset share 10 requests per minute. Waits for the next minute when fewer than `needed` are left. Call it at the start of a test that sends many of them. |
 

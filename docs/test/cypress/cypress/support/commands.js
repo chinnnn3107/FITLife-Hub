@@ -9,7 +9,11 @@
 //   cy.setPasswordByResetLink(email, pass)  sets the password of an account through "Forgot password" (UC 2.3)
 //   cy.newEmployee(password)                the Admin creates a new Receptionist; yields { email, fullName }
 //   cy.newMemberData()                      yields the profile of a new customer with unused email, phone and national ID
-//   cy.newMember()                          the Receptionist sells "Gym 3 tháng" to a new customer; yields the profile + memberId, accountId
+//   cy.newMember(packageId)                 the Receptionist sells a package (default 1 "Gym 3 tháng") to a new customer; yields the profile + memberId, accountId, purchasedPackageId
+//   cy.newStaff(values)                     the Admin creates a new employee (default: Receptionist of branch 1); yields the employee of the answer
+//   cy.tokenOf(email, password)             logs in through the API; yields the access token
+//   cy.apiWith(token, { method, url, body }) calls the API with that token (for accounts made by the test)
+//   cy.bookedPtSession()                    a new PT with a work schedule tomorrow, booked by a new member; yields the ids
 //   cy.loginWith(email, password)           signs in any account through the API and opens the session in the browser
 //   cy.waitForLoginLimit(needed)            waits for the next minute if fewer than `needed` login requests are left
 
@@ -192,16 +196,97 @@ Cypress.Commands.add('newMemberData', () => {
 
 // The Receptionist (branch 1) sells package 1 "Gym 3 tháng" to a new customer, paid in cash.
 // The member's first password is random: use cy.setPasswordByResetLink to log in as them.
-Cypress.Commands.add('newMember', () => {
+Cypress.Commands.add('newMember', (packageId = 1) => {
   cy.newMemberData().then((member) => {
-    const cart = { newMember: member, lines: [{ type: 'PACKAGE', packageId: 1 }] };
+    const cart = { newMember: member, lines: [{ type: 'PACKAGE', packageId }] };
     cy.apiAs('receptionist', { method: 'POST', url: '/invoices/preview', body: cart }).then((preview) => {
       expect(preview.status, 'preview of the new member').to.eq(200);
       const body = { ...cart, paymentMethod: 'CASH', expectedTotalAmount: preview.body.data.totalAmount };
       const headers = { 'Idempotency-Key': `cypress-${member.nationalId}` };
       cy.apiAs('receptionist', { method: 'POST', url: '/invoices', body, headers }).then((res) => {
         expect(res.status, 'checkout of the new member').to.eq(201);
-        cy.wrap({ ...member, ...res.body.data.newMember }, { log: false });
+        const purchasedPackageId = res.body.data.purchasedPackages[0].purchasedPackageId;
+        cy.wrap({ ...member, ...res.body.data.newMember, purchasedPackageId }, { log: false });
+      });
+    });
+  });
+});
+
+// Today on this computer (the API runs here too), yyyy-MM-dd.
+function localDate(daysFromToday) {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromToday);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+let staffCount = 0;
+
+// A new employee, so a test can change, transfer or terminate them and still be run again.
+Cypress.Commands.add('newStaff', (values = {}) => {
+  staffCount += 1;
+  const stamp = `${Date.now()}${staffCount}`;
+  const body = {
+    fullName: `Cypress Staff ${stamp}`,
+    phoneNumber: '08' + stamp.slice(-8),
+    email: `cy.staff.${stamp}@fitlife.test`,
+    role: 'RECEPTIONIST',
+    hireDate: localDate(0),
+    branchId: 1,
+    baseSalary: 7000000,
+    ...values,
+  };
+  cy.apiAs('admin', { method: 'POST', url: '/employees', body }).then((res) => {
+    expect(res.status, `new employee ${body.role}`).to.eq(201);
+    cy.wrap(res.body.data, { log: false });
+  });
+});
+
+Cypress.Commands.add('tokenOf', (email, password) => {
+  login(email, password).then((data) => cy.wrap(data.accessToken, { log: false }));
+});
+
+Cypress.Commands.add('apiWith', (token, options) => {
+  cy.request({
+    method: options.method || 'GET',
+    url: '/api/v1' + options.url,
+    body: options.body,
+    headers: { Authorization: `Bearer ${token}`, 'Accept-Language': 'en' },
+    failOnStatusCode: false,
+  });
+});
+
+// A new PT of branch 1 works tomorrow in shift 3 "Ca tối" (17:00-22:00). A new member buys package 4
+// "PT 1 kèm 1 (10 buổi)" and books slot 13 (18:00-19:00) of that work schedule. Uses 3 login requests.
+Cypress.Commands.add('bookedPtSession', () => {
+  const password = 'Start2026a';
+  const workDate = localDate(1);
+  cy.newStaff({ role: 'PT', baseSalary: 9000000, sessionCommission: 150000 }).then((trainer) => {
+    const schedule = { employeeId: trainer.employeeId, workDate, shiftIds: [3] };
+    cy.apiAs('admin', { method: 'POST', url: '/work-schedules', body: schedule }).then((created) => {
+      expect(created.status, 'work schedule of the new PT').to.eq(201);
+      const workScheduleId = created.body.data[0].workScheduleId;
+      cy.newMember(4).then((member) => {
+        cy.setPasswordByResetLink(member.email, password);
+        cy.tokenOf(member.email, password).then((memberToken) => {
+          const booking = { purchasedPackageId: member.purchasedPackageId, workScheduleId, timeSlotId: 13 };
+          cy.apiWith(memberToken, { method: 'POST', url: '/pt-appointments', body: booking }).then((booked) => {
+            expect(booked.status, 'booking of the new member').to.eq(201);
+            cy.wrap(
+              {
+                trainer,
+                workDate,
+                workScheduleId,
+                member,
+                memberToken,
+                purchasedPackageId: member.purchasedPackageId,
+                appointmentId: booked.body.data.appointmentId,
+              },
+              { log: false },
+            );
+          });
+        });
       });
     });
   });
