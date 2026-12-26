@@ -299,14 +299,14 @@ async function answerFallback(memberId, message, language) {
   if (matches(q, ['my', 'do i have', 'remain', 'cua toi', 'cua em', 'cua anh', 'toi con', 'toi dang', 'remaining', 'have left', 'bookings', 'lich cua minh', 'lich pt', 'pt schedule', 'so buoi con', 'con bao nhieu buoi', 'sessions left', 'diem', 'points'])) {
     return reply(await MyMembershipTool(memberId, language));
   }
-  if (matches(q, ['san pham', 'binh nuoc', 'water bottle', 'bottle', 'product', 'yoga mat', 'tham yoga', 'whey', 'protein'])) return reply(await ClubInfoTool('products', language));
+  if (matches(q, ['san pham', 'binh nuoc', 'water bottle', 'bottle', 'bottles', 'product', 'products', 'yoga mat', 'yoga mats', 'tham yoga', 'whey', 'protein'])) return reply(await ClubInfoTool('products', language));
   if (matches(q, ['hang', 'tier', 'tiers', 'gold', 'silver', 'platinum'])) return reply(await ClubInfoTool('tiers', language));
   if (matches(q, ['chi nhanh', 'mo cua', 'dong cua', 'branch', 'branches', 'open', 'opening', 'close', 'amenity', 'amenities', 'facilities', 'tien ich', 'sauna'])) return reply(await ClubInfoTool('branches', language));
   if (matches(q, ['khuyen mai', 'promotion', 'promotions', 'phieu giam gia', 'ma giam gia', 'voucher'])) {
     const faq = FaqSearchTool('promotions', language);
     if (faq) return reply(faq);
   }
-  if (matches(q, ['goi', 'gia', 'package', 'price', 'gym', 'pt', 'yoga', 'spa', 'group class'])) return reply(await ClubInfoTool('packages', language));
+  if (matches(q, ['goi', 'gia', 'package', 'packages', 'price', 'prices', 'gym', 'pt', 'yoga', 'spa', 'group class', 'group classes'])) return reply(await ClubInfoTool('packages', language));
   if (!matches(q, FITLIFE_WORDS)) return refusal('outside', language, 'FALLBACK');
   return reply({ answer: say(NO_MATCH, language) });
 }

@@ -49,7 +49,7 @@ export function cardHead(title, subtitle, ...actions) {
 
 /**
  * Modal form. fields: [{ name, label, type ('text' | 'number' | 'date' | 'select'), value, options: [{ value, label }],
- * required, min, max, maxlength, hint }]. Resolves the values ({ name: string }) or null when cancelled.
+ * required, min, max, step, maxlength, hint }]. Resolves the values ({ name: string }) or null when cancelled.
  */
 export function formDialog({ title, text, fields, confirmText = t('common.confirm'), danger = false }) {
   return new Promise((done) => {
@@ -74,6 +74,7 @@ export function formDialog({ title, text, fields, confirmText = t('common.confir
           required: f.required,
           min: f.min,
           max: f.max,
+          step: f.step,
           maxlength: f.maxlength,
         });
       }
