@@ -145,7 +145,8 @@ describe('UC 2.48 Notify freed PT slot', () => {
     });
   });
 
-  it('ST-UC2.48-06 (TC-UC2.48-06) closed requests and slots that have started are not emailed', () => {
+  it('ST-UC2.48-06 (TC-UC2.48-06) closed requests and slots that have started are not emailed', function () {
+    if (new Date().getHours() < 6) this.skip(); // the first slot of today (06:00) has not started yet
     quietDay(105).then((date) => {
       newMember().then((closed) => {
         newMember().then((started) => {

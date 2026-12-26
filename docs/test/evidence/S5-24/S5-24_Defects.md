@@ -7,17 +7,22 @@ Defects found by the Cypress system tests of PT booking, group sessions and trai
 | S5-24-01 | Training plan download answers 500 when the project path has a folder starting with a dot | UC 2.49 | Low | Nguyen Thi Ngoc Trinh | 20/12/2026 | Fix ready, not merged | Not created |
 | S5-24-02 | Group classes screen lists only the first 100 sessions, so later sessions cannot be managed | UC 2.10 | Medium | Nguyen Thi Ngoc Trinh | 20/12/2026 | Open | Not created |
 | S5-24-03 | Book PT can book another day than the one shown when an old answer arrives late | UC 2.11 | High | Nguyen Thi Ngoc Trinh | 26/12/2026 | Fix ready, not merged | Not created |
-| S5-24-04 | My PT sessions can list the sessions of the filter chosen before when an old answer arrives late | UC 2.15 | Medium | Nguyen Thi Ngoc Trinh | 26/12/2026 | Open | Not created |
+| S5-24-04 | My PT sessions can list the sessions of the filter chosen before when an old answer arrives late | UC 2.15 | Medium | Nguyen Thi Ngoc Trinh | 26/12/2026 | Fix ready, not merged | Not created |
 
-## Test runs (26/12/2026, freshly reset data)
+## Test runs (26/12 and 27/12/2026)
 
 | Run | Passed | Report |
 | --- | :---: | --- |
 | Before the fixes | 87 of 88 (ST-UC2.49-01 failed) | `S5-24_cypress-report_before-fixes.html` |
 | With the fixes of S5-24-01 and S5-24-03, before merging `dev` | 90 of 90 | Not kept |
-| With the same fixes, after merging `dev` | 89 of 90 (ST-UC2.15-03 failed) | `S5-24_cypress-report.html` |
+| With the same fixes, after merging `dev` | 89 of 90 (ST-UC2.15-03 failed) | `S5-24_cypress-report_run-26-12.html` |
+| With the fix of S5-24-04 too, 27/12 at 00:09 | 90 of 91 (ST-UC2.48-06 failed) | `S5-24_cypress-report.html` |
 
-The results in the mapping sheet are those of the last run. Until the fix branch is merged, ST-UC2.11-10 and ST-UC2.11-11 fail, and ST-UC2.49-01 fails when the project path has a dot folder.
+All runs used freshly reset data, except the last one, which ran on the data left by the run before it.
+
+The failure of ST-UC2.48-06 in the last run is not a defect: the scenario needs a slot of today that has started, and at 00:23 the 06:00 slot had not started, so the email was correct. The scenario passed in the run of 26/12 and is now skipped before 06:00.
+
+The results in the mapping sheet are those of the last run, and of the run of 26/12 for ST-UC2.48-06. Until the fix branch is merged, ST-UC2.11-10, ST-UC2.11-11 and ST-UC2.15-06 fail, ST-UC2.15-03 can fail, and ST-UC2.49-01 fails when the project path has a dot folder.
 
 ## S5-24-01: Training plan download
 
@@ -50,9 +55,9 @@ The results in the mapping sheet are those of the last run. Until the fix branch
 
 ## S5-24-04: My PT sessions shows the old filter
 
-- **Found by:** ST-UC2.15-03 (TC-UC2.15-04). It fails only now and then: it passed in the runs before.
+- **Found by:** ST-UC2.15-03 (TC-UC2.15-04). It failed only now and then, so ST-UC2.15-06 now delays the old answer to show the defect every time.
 - **Steps:** open My PT sessions as a PT with coming sessions; change the filter to a period without sessions while the first list is still loading.
 - **Expected:** "No PT sessions in this period." **Actual:** the filter shows the new period (from 30/01/2028), but the list still holds the sessions of the first one (27/12/2026).
 - **Cause:** `load()` in `src/client/js/pages/staff/sessions.js` shows the answer that arrives last, also when it belongs to an earlier filter. S5-24-03 has the same cause on another screen.
-- **Suggested fix:** ignore the answer of an earlier request.
+- **Fix:** `load()` ignores the answer of an earlier request, on branch `fix/SCRUM-129-training-plan-download`. ST-UC2.15-06 fails before the fix and passes after it.
 - **Evidence:** `S5-24-04_ST-UC2.15-03.png`.

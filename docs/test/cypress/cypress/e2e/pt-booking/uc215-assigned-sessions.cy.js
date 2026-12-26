@@ -92,4 +92,25 @@ describe('UC 2.15 View assigned PT sessions', () => {
       cy.location('pathname').should('eq', '/pages/member/home.html');
     });
   });
+
+  it('ST-UC2.15-06 (defect S5-24-04) the late answer of the filter chosen before is ignored', () => {
+    const later = day(400);
+    freeSlot(COACH, 1, 3).then((slot) => {
+      newMember().then((m) => {
+        appointment({ purchasedPackageId: m.purchasedPackageId, trainerId: COACH.id, date: slot.date, timeSlotId: slot.timeSlotId });
+        cy.intercept('GET', '**/pt-appointments?from=*', (req) => {
+          if (req.query.from === later) return;
+          req.alias = 'oldFilter';
+          req.on('response', (res) => res.setDelay(3000));
+        });
+        visitAs(COACH.email, SESSIONS);
+        showDay(later, '7');
+        cy.get('#list .empty-state').should('have.text', 'No PT sessions in this period.');
+        cy.wait('@oldFilter').its('response.body.data').should('not.be.empty');
+        cy.wait(500); // time for the page to handle the late answer
+        cy.get('#list .empty-state').should('have.text', 'No PT sessions in this period.');
+        cy.get('#list-title').should('have.text', '0 sessions');
+      });
+    });
+  });
 });
