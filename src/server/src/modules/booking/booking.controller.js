@@ -28,7 +28,8 @@ async function downloadTrainingPlan(req, res) {
   const filePath = await bookingService.getTrainingPlanFile(req.params.purchasedPackageId, req.user);
   res.type('application/pdf');
   res.setHeader('Cache-Control', 'private, no-store');
-  res.sendFile(filePath);
+  // The project or PLAN_UPLOAD_DIR may be below a folder that starts with a dot; send refuses those paths by default.
+  res.sendFile(filePath, { dotfiles: 'allow' });
 }
 
 // PUT /purchased-packages/{id}/training-plan (multipart, field "file")

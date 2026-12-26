@@ -73,19 +73,24 @@ function item(a) {
   return sessionItem(a, { title: a.member.fullName, lines, actions });
 }
 
+let lastRequest = 0; // number of the last request of the list
+
 async function load() {
+  const request = ++lastRequest;
   const from = $('from').value || toIsoDate();
   const to = toIsoDate(addDays(new Date(`${from}T00:00:00`), Number($('days').value) - 1));
   list.setAttribute('aria-busy', 'true');
   try {
     const { data, meta } = await ptBooking.listAppointments({ from, to, status: $('status').value || undefined, sort: 'date', pageSize: 100 });
+    if (request !== lastRequest) return; // the filter changed meanwhile: this answer is out of date
     $('list-title').textContent = t('staff.sessions.count', { n: meta?.totalItems ?? data.length });
     replaceChildren(list, data.length ? data.map(item) : el('li', { class: 'empty-state' }, el('p', {}, t('staff.sessions.empty'))));
   } catch (err) {
+    if (request !== lastRequest) return;
     showError(err);
     replaceChildren(list, el('li', { class: 'empty-state' }, el('p', {}, t('staff.sessions.loadError'))));
   } finally {
-    list.removeAttribute('aria-busy');
+    if (request === lastRequest) list.removeAttribute('aria-busy');
   }
 }
 

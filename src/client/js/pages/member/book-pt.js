@@ -38,6 +38,7 @@ const state = {
   branchId: '', // '' = not chosen yet (the prototype asks for a branch first)
   date: null, // selected day
   day: null, // answer of available-slots for the day (every branch: the limits do not depend on the branch)
+  dayLoading: false, // the answer of the selected day has not arrived yet
   timeSlotId: null, // selected time slot
   choice: null, // selected free slot of a PT { workScheduleId, trainer, branch, timeSlot }
   requests: [], // booking requests of the package
@@ -336,25 +337,35 @@ function renderRequests() {
 
 function renderAll() {
   renderLimits();
-  renderSlots(false);
+  renderSlots(state.dayLoading);
   renderTrainers();
   renderSummary();
 }
 
 // ------------------------------------------------------------------ loading
 
+let dayRequest = 0; // number of the last available-slots request
+
 async function loadDay() {
+  const request = ++dayRequest;
   state.timeSlotId = null;
   state.choice = null;
+  state.day = null; // never show the slots of the day chosen before
+  state.dayLoading = true;
   renderSlots(true);
   renderTrainers();
+  renderSummary();
+  let day = null;
   try {
     // Every branch: the limits count the whole package; the slots are filtered by the chosen branch.
-    state.day = await ptBooking.availableSlots(state.pkg.purchasedPackageId, { date: state.date });
+    day = await ptBooking.availableSlots(state.pkg.purchasedPackageId, { date: state.date });
   } catch (err) {
-    state.day = null;
-    showError(err);
+    if (request === dayRequest) showError(err);
   }
+  // Another day or package was chosen meanwhile: this answer is out of date.
+  if (request !== dayRequest) return;
+  state.day = day;
+  state.dayLoading = false;
   renderAll();
 }
 
