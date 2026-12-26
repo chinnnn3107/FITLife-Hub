@@ -2,6 +2,7 @@ const { defineConfig } = require('cypress');
 const resetData = require('./scripts/reset-data');
 const serverTasks = require('./scripts/server-task');
 const { aiModel } = require('./scripts/fake-ai-model');
+const { resetLinks } = require('./scripts/server-log');
 
 module.exports = defineConfig({
   reporter: 'cypress-mochawesome-reporter',
@@ -17,11 +18,15 @@ module.exports = defineConfig({
     specPattern: 'cypress/e2e/**/*.cy.js',
     setupNodeEvents(on, config) {
       require('cypress-mochawesome-reporter/plugin')(on);
-      on('task', { ...serverTasks, aiModel });
       on('task', {
+        ...serverTasks,
+        aiModel,
         resetData() {
           resetData(true);
           return null;
+        },
+        resetLinks(email) {
+          return resetLinks(email);
         },
       });
       return config;
