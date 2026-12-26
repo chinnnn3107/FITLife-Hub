@@ -100,7 +100,7 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 
 Do not lock, terminate or change the password of an account of `accounts.json` that other specs log in with: create your own account, or use `memberToLock` and unlock it in `after()`.
 
-`cypress/support/values.js` has the money and date formats of the screens. The API allows 300 requests a minute, so a test may wait at its end until the limit is free again.
+`cypress/support/values.js` has the money and date formats of the screens, `cypress/support/groupClasses.js` the test data of the group class specs. The API allows 300 requests a minute, so a test may wait at its end until the limit is free again.
 
 `cy.visit` also points the public pages to the real API (`fitlife.apiBaseUrl`).
 

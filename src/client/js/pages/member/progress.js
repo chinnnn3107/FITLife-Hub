@@ -141,7 +141,9 @@ function setup() {
     load();
   });
   $('reset').addEventListener('click', () => {
-    $('period').reset();
+    // B047: not form.reset(), because the button with id "reset" hides that method.
+    $('from').value = '';
+    $('to').value = '';
     load();
   });
   return load();
