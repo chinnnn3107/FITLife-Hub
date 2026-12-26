@@ -4,3 +4,6 @@ cypress/screenshots/
 cypress/videos/
 cypress/downloads/
 cypress/reports/
+
+# API output written while the specs run (FITLIFE_SERVER_LOG)
+server.log

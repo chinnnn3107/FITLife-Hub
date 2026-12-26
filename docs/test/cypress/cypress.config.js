@@ -1,5 +1,6 @@
 const { defineConfig } = require('cypress');
 const resetData = require('./scripts/reset-data');
+const testData = require('./scripts/test-data');
 
 module.exports = defineConfig({
   reporter: 'cypress-mochawesome-reporter',
@@ -16,8 +17,10 @@ module.exports = defineConfig({
       on('task', {
         resetData() {
           resetData(true);
+          testData.tasks.tokenClear(); // the new data may reuse the ids of the old accounts
           return null;
         },
+        ...testData.tasks,
       });
       return config;
     },
