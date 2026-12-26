@@ -1,0 +1,190 @@
+{
+ "total": {
+  "lines": {
+   "total": 683,
+   "covered": 683,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 683,
+   "covered": 683,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 34,
+   "covered": 34,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 153,
+   "covered": 152,
+   "skipped": 0,
+   "pct": 99.34
+  },
+  "branchesTrue": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/server/src/jobs/auto-check-out.job.js": {
+  "lines": {
+   "total": 23,
+   "covered": 23,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 23,
+   "covered": 23,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/server/src/modules/membership/check-in.controller.js": {
+  "lines": {
+   "total": 36,
+   "covered": 36,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 36,
+   "covered": 36,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 11,
+   "covered": 11,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/server/src/modules/membership/check-in.repository.js": {
+  "lines": {
+   "total": 189,
+   "covered": 189,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 9,
+   "covered": 9,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 189,
+   "covered": 189,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 40,
+   "covered": 40,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/server/src/modules/membership/check-in.routes.js": {
+  "lines": {
+   "total": 70,
+   "covered": 70,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 70,
+   "covered": 70,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 6,
+   "covered": 6,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "src/server/src/modules/membership/check-in.service.js": {
+  "lines": {
+   "total": 323,
+   "covered": 323,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 16,
+   "covered": 16,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 323,
+   "covered": 323,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 86,
+   "covered": 85,
+   "skipped": 0,
+   "pct": 98.83
+  }
+ },
+ "src/server/src/modules/membership/package-validity.js": {
+  "lines": {
+   "total": 42,
+   "covered": 42,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 42,
+   "covered": 42,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  }
+ }
+}
