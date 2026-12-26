@@ -1,5 +1,6 @@
 // Shared commands of all system tests. Read README.md before adding one.
 //   cy.loginAs(role)     role = a key of fixtures/accounts.json; signs in through the API (no screen)
+//   cy.apiAs(role, method, path, body) calls the API with the session of that role: test data and permission checks
 //   cy.logout()          clicks the log-out button of the portal
 //   cy.setLanguage(lang) 'vi' (default) or 'en', for the next pages of this test
 //   cy.waitForLoading()  waits until spinners and table skeletons are gone
@@ -71,6 +72,25 @@ Cypress.Commands.add('loginAs', (role) => {
   );
 });
 
+// The first call of a role signs in and leaves the current page: make it before cy.visit. Later calls keep the page.
+// Returns the response, also a 4xx.
+let tokens = {};
+function apiAsInBrowserSession(role, method, path, body) {
+  if (!tokens[role]) {
+    cy.loginAs(role);
+    cy.getAllSessionStorage().then((all) => {
+      tokens[role] = JSON.parse(all[Cypress.config('baseUrl')]['fitlife.session']).token;
+    });
+  }
+  return cy.then(() => cy.request({
+    method,
+    url: `/api/v1${path}`,
+    body,
+    failOnStatusCode: false,
+    headers: { Authorization: `Bearer ${tokens[role]}`, 'Accept-Language': 'en', 'Idempotency-Key': crypto.randomUUID() },
+  }));
+}
+
 Cypress.Commands.add('logout', () => {
   cy.get('.profile + button.iconbtn').filter(':visible').click();
   cy.get('#login-form').should('be.visible');
@@ -83,6 +103,9 @@ Cypress.Commands.add('waitForLoading', () => {
 Cypress.Commands.add('resetData', () => {
   cy.task('resetData', null, { timeout: 300000 });
   Cypress.session.clearAllSavedSessions();
+  cy.then(() => (tokens = {}));
+  // The first query of a new database is slow: wait for it here, not in the first test.
+  cy.request({ url: '/api/v1/products?branchId=1', timeout: 60000, retryOnStatusCodeFailure: true });
 });
 
 // ---- Preparing data through the API ----
@@ -104,7 +127,9 @@ function apiToken(role) {
 }
 
 // Does not fail on an error status: the test checks res.status itself when it matters.
-Cypress.Commands.add('apiAs', (role, options) => {
+// Two forms: (role, { method, url, body, headers }) and (role, method, path, body).
+Cypress.Commands.add('apiAs', (role, options, path, body) => {
+  if (typeof options === 'string') return apiAsInBrowserSession(role, options, path, body);
   apiToken(role).then((token) => {
     cy.request({
       method: options.method || 'GET',

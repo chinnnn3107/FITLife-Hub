@@ -77,12 +77,12 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 
 | Command | Use |
 | --- | --- |
-| `cy.loginAs(role)` | Signs in through the API and keeps the session. Roles: `admin`, `branchManager`, `branchManager2` (branch 2), `receptionist`, `pt`, `instructor`, `member` (`cypress/fixtures/accounts.json`). Visit your page afterwards. |
+| `cy.loginAs(role)` | Signs in through the API and keeps the session. Roles: `admin`, `branchManager`, `branchManager2` (branch 2), `receptionist`, `pt`, `instructor`, `member` and the other keys of `cypress/fixtures/accounts.json`. Visit your page afterwards. |
 | `cy.logout()` | Clicks the log-out button of the portal. |
 | `cy.setLanguage('en')` | Language of the next pages of this test. The default is `vi`. |
 | `cy.waitForLoading()` | Waits for spinners and table skeletons to disappear. |
 | `cy.resetData()` | Runs the data reset without a question. Use it in `before()` only. |
-| `cy.apiAs(role, { method, url, body, headers })` | Calls the API as a role of `accounts.json`, to prepare data (`url` without `/api/v1`, for example `/check-ins`). `headers` is optional (for example `Idempotency-Key`). Yields the response and does not fail on an error status. |
+| `cy.apiAs(role, { method, url, body, headers })` | Calls the API as a role of `accounts.json`, to prepare data (`url` without `/api/v1`, for example `/check-ins`). `headers` is optional (for example `Idempotency-Key`). Yields the response and does not fail on an error status. Also accepts `(role, method, path, body)`: that form sends an `Idempotency-Key`, and its first call of a role leaves the current page, so make it before `cy.visit`. |
 | `cy.newResetLink(email, action)` | Runs `action()` (a click on the screen or a request), then yields the new reset link of `email` from the server log. |
 | `cy.setPasswordByResetLink(email, password)` | Sets the password of an account through "Forgot password". New accounts get a random password, so use it before you log in with one. |
 | `cy.newEmployee(password)` | The Admin creates a new Receptionist of branch 1 with its own email and phone, then its password is set. Yields `{ email, fullName }`. Use it when a test changes a password. |
@@ -94,8 +94,13 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 | `cy.bookedPtSession()` | A new PT of branch 1 works tomorrow in shift 3; a new member buys package 4 (PT 10 sessions) and books slot 13 (18:00-19:00). Yields `trainer`, `workDate`, `workScheduleId`, `member`, `memberToken`, `purchasedPackageId`, `appointmentId`. Uses 3 login requests. |
 | `cy.loginWith(email, password)` | Signs in any account (for example one from `cy.newEmployee`) through the API and opens the session in the browser. Yields `{ accessToken, user }`. |
 | `cy.waitForLoginLimit(needed)` | Login, "Forgot password" and reset share 10 requests per minute. Waits for the next minute when fewer than `needed` are left. Call it at the start of a test that sends many of them. |
+| `cy.task('sql', text)` | Runs SQL on the test database, for a state that the API cannot create (a session that has ended, points of last year). |
+| `cy.task('closeLoyaltyYear')` | Runs the loyalty year job (UC 2.41) once; gives the number of members, or `'failed'`. |
+| `cy.task('aiModel', replies)` | Gives the AI assistant a scripted model (UC 2.38); `null` switches it off. Works with `npm run cy:coverage` only: with `cy:run` those tests are skipped. |
 
 Do not lock, terminate or change the password of an account of `accounts.json` that other specs log in with: create your own account, or use `memberToLock` and unlock it in `after()`.
+
+`cypress/support/values.js` has the money and date formats of the screens. The API allows 300 requests a minute, so a test may wait at its end until the limit is free again.
 
 `cy.visit` also points the public pages to the real API (`fitlife.apiBaseUrl`).
 
