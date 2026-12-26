@@ -35,7 +35,7 @@ cd src/server
 npm start *> server.log
 ```
 
-The output goes to `src/server/server.log` (not committed) instead of the terminal: the specs of UC 2.3 read the password reset link there, because with `SMTP_HOST` empty in `.env` the API writes the link to its log instead of sending an email. Another file: `$env:FITLIFE_SERVER_LOG` in the terminal of Cypress. Specs that do not reset passwords also run with a plain `npm start`.
+The output goes to `src/server/server.log` (not committed) instead of the terminal: the specs of UC 2.3 read the password reset link there, because with `SMTP_HOST` empty in `.env` the API writes the link to its log instead of sending an email. The freed-slot specs (`pt-booking/uc248-*`) read the emails there too. Another file: `$env:FITLIFE_SERVER_LOG` in the terminal of Cypress. Specs that do not reset passwords also run with a plain `npm start`.
 
 Then, in `docs/test/cypress`:
 
@@ -72,6 +72,10 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 - Each title starts with `ST-UC<number>-<nn>` and names the manual test case: `ST-UC2.20-01 (TC-UC2.20-01) ...`.
 - A scenario asserts what the user sees and does not depend on another spec.
 - Fill your rows of the mapping sheet (scenario ID, spec file, source test case, result).
+
+### Test data of the PT booking specs (`scripts/test-data.js`, `cypress/e2e/pt-booking/pt.js`)
+
+The `pt-booking` specs make their own data in `FITLifeDB` through Cypress tasks (`ptSql`, `ptMember`, `newEmployee`, `ptAppointment`, `freeSlot`, `uploadPlan`, `serverLog`). The tasks connect with `src/server/.env`. Each scenario creates a new member, and each spec creates its own PTs (`COACH` at branch 2, `COACH1` at branch 1, named "PT test ..."), finds a free slot at run time and adds a work schedule when the days are full, so the specs run again without a reset. UC 2.47 and 2.48 first cancel the unused work schedules that earlier runs gave the "PT test" PTs from D+31 on, so the request days have no free PT. ST-UC2.48-06 needs a slot of today that has started, so it is skipped before 06:00. After many runs the Group classes screen can hold more than the 100 sessions it lists (defect S5-24-02 in `docs/test/evidence/S5-24/S5-24_Defects.md`), so run on freshly reset data for the report. `pt.js` holds the shared helpers (log in once per run, API calls, slots, requests, freed-slot emails).
 
 ### Shared commands (`cypress/support/commands.js`)
 

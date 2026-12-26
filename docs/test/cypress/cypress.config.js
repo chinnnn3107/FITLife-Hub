@@ -3,6 +3,7 @@ const resetData = require('./scripts/reset-data');
 const serverTasks = require('./scripts/server-task');
 const { aiModel } = require('./scripts/fake-ai-model');
 const { resetLinks } = require('./scripts/server-log');
+const testData = require('./scripts/test-data');
 
 module.exports = defineConfig({
   reporter: 'cypress-mochawesome-reporter',
@@ -23,11 +24,13 @@ module.exports = defineConfig({
         aiModel,
         resetData() {
           resetData(true);
+          testData.tasks.tokenClear(); // the new data may reuse the ids of the old accounts
           return null;
         },
         resetLinks(email) {
           return resetLinks(email);
         },
+        ...testData.tasks, // PT booking specs
       });
       return config;
     },

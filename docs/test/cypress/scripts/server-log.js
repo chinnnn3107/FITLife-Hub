@@ -38,4 +38,4 @@ function resetLinks(email) {
   return links;
 }
 
-module.exports = { resetLinks, LOG_FILE };
+module.exports = { readLog, resetLinks, LOG_FILE };
