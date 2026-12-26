@@ -8,7 +8,7 @@ The columns below are the columns of the Bug report sheet, so a row can be copie
 
 | Column | Value |
 |---|---|
-| Defect ID | B043 (proposed: the last ID in the Bug report is B042; check that nobody used B043 before adding it) |
+| Defect ID | B048 (proposed: B043 to B047 are used in the open pull requests of S5-19, S5-25 and S5-26) |
 | Defect Title | POST /invoices returns purchasedPackages.startDate as a UTC timestamp instead of a yyyy-MM-dd date |
 | Function ID | UC 2.1 (found by TC-UC2.1-01; the code belongs to the sales module, S5-21) |
 | Severity | Low (proposed): the database date is right and the POS screen shows the right day; a client that reads the text as yyyy-MM-dd gets the day before |
@@ -57,7 +57,7 @@ This may be a mistake in the test case data rather than a defect: the team decid
 
 | Column | Value |
 |---|---|
-| Defect ID | B044 (proposed, only if the team says it is a defect) |
+| Defect ID | B049 (proposed, only if the team says it is a defect) |
 | Defect Title | POST /work-shifts checks the slot boundaries before the shift name, so a used name with a wrong start time gives 422 SHIFT_NOT_ON_SLOT_BOUNDARY instead of 409 DUPLICATE_VALUE |
 | Function ID | UC 2.24 (found by TC-UC2.24-06, step "Morning 05:00-06:00"; the code belongs to the workSchedule module, S5-18) |
 | Severity | Low (proposed): the shift is refused either way, only the error code differs |
@@ -84,13 +84,13 @@ The manual run of TC-UC2.24-06 has no actual result written (column F is empty).
 - If the order of the checks is right (UC 2.24 does not say which error comes first): the test case data is wrong.
   S5-01 changes the step to free times on the slot boundaries, for example "Ca sáng 22:00-23:00" once the slot 22:00-23:00
   exists (TC-UC2.24-01), and the Cypress step gets the same data.
-- If the name must be checked first: B044 goes to the Bug report and the workSchedule owner (S5-18) changes the order in `src/`.
+- If the name must be checked first: B049 goes to the Bug report and the workSchedule owner (S5-18) changes the order in `src/`.
 
 ## Finding 3: the Staff page breaks when there are more than 100 employees
 
 | Column | Value |
 |---|---|
-| Defect ID | B045 (proposed, if the team calls it a defect and not a known limit) |
+| Defect ID | B050 (proposed, if the team calls it a defect and not a known limit) |
 | Defect Title | Staff page shows only the first 100 employees and sends one request per employee, so with more than 100 employees new employees are missing and the API answers 429 |
 | Function ID | UC 2.25, UC 2.37 (also UC 2.1 and UC 2.27 on the Employee Salary page); client page `management/staff.js` (and `payroll.js`) |
 | Severity | Medium (proposed): with more than 100 employees the Admin cannot find, edit, transfer or terminate the newer employees on the page |
