@@ -32,8 +32,10 @@ Start the application in one terminal (it serves the frontend at `http://localho
 
 ```powershell
 cd src/server
-npm start
+npm start *> server.log
 ```
+
+The output goes to `src/server/server.log` (not committed) instead of the terminal: the specs of UC 2.3 read the password reset link there, because with `SMTP_HOST` empty in `.env` the API writes the link to its log instead of sending an email. Another file: `$env:FITLIFE_SERVER_LOG` in the terminal of Cypress. Specs that do not reset passwords also run with a plain `npm start`.
 
 Then, in `docs/test/cypress`:
 
@@ -44,7 +46,7 @@ npm run cy:run -- --spec cypress/e2e/accounts-staff-checkin/uc22-login.cy.js
 npm run cy:open                                                       # the Cypress app
 ```
 
-With code coverage of the API (S5-14). Stop your own server first: this command starts one itself, on port 3000, and stops it at the end. It takes the same options as `cy:run`.
+With code coverage of the API (S5-14). Stop your own server first: this command starts one itself, on port 3000, and stops it at the end. It takes the same options as `cy:run`. It writes the output of that server to `src/server/server.log` too.
 
 ```powershell
 npm run cy:coverage                                                   # report in src/server/coverage/system
@@ -75,11 +77,25 @@ Copy [`uc22-login.cy.js`](cypress/e2e/accounts-staff-checkin/uc22-login.cy.js).
 
 | Command | Use |
 | --- | --- |
-| `cy.loginAs(role)` | Signs in through the API and keeps the session. Roles: `admin`, `branchManager`, `receptionist`, `pt`, `instructor`, `member` (`cypress/fixtures/accounts.json`). Visit your page afterwards. |
+| `cy.loginAs(role)` | Signs in through the API and keeps the session. Roles: `admin`, `branchManager`, `branchManager2` (branch 2), `receptionist`, `pt`, `instructor`, `member` (`cypress/fixtures/accounts.json`). Visit your page afterwards. |
 | `cy.logout()` | Clicks the log-out button of the portal. |
 | `cy.setLanguage('en')` | Language of the next pages of this test. The default is `vi`. |
 | `cy.waitForLoading()` | Waits for spinners and table skeletons to disappear. |
 | `cy.resetData()` | Runs the data reset without a question. Use it in `before()` only. |
+| `cy.apiAs(role, { method, url, body, headers })` | Calls the API as a role of `accounts.json`, to prepare data (`url` without `/api/v1`, for example `/check-ins`). `headers` is optional (for example `Idempotency-Key`). Yields the response and does not fail on an error status. |
+| `cy.newResetLink(email, action)` | Runs `action()` (a click on the screen or a request), then yields the new reset link of `email` from the server log. |
+| `cy.setPasswordByResetLink(email, password)` | Sets the password of an account through "Forgot password". New accounts get a random password, so use it before you log in with one. |
+| `cy.newEmployee(password)` | The Admin creates a new Receptionist of branch 1 with its own email and phone, then its password is set. Yields `{ email, fullName }`. Use it when a test changes a password. |
+| `cy.newMemberData()` | Yields the profile of a new customer (`fullName`, `phoneNumber`, `nationalId`, `gender`, `dateOfBirth`, `email`) whose email, phone and national ID are not used yet. |
+| `cy.newMember(packageId)` | The Receptionist sells a package (default 1 "Gym 3 tháng") to a new customer (cash). Yields the profile of `cy.newMemberData` plus `memberId`, `accountId` and `purchasedPackageId`. Use it when a test changes a member profile or locks an account; its password is random, set one with `cy.setPasswordByResetLink`. |
+| `cy.newStaff(values)` | The Admin creates a new employee: by default a Receptionist of branch 1, hired today, base salary 7,000,000. `values` changes any field (for a PT give `sessionCommission`). Yields the employee of the answer. Use it when a test changes, transfers or terminates an employee. |
+| `cy.tokenOf(email, password)` | Logs in through the API and yields the access token (one login request). |
+| `cy.apiWith(token, { method, url, body })` | Like `cy.apiAs`, with the token of an account the test made. |
+| `cy.bookedPtSession()` | A new PT of branch 1 works tomorrow in shift 3; a new member buys package 4 (PT 10 sessions) and books slot 13 (18:00-19:00). Yields `trainer`, `workDate`, `workScheduleId`, `member`, `memberToken`, `purchasedPackageId`, `appointmentId`. Uses 3 login requests. |
+| `cy.loginWith(email, password)` | Signs in any account (for example one from `cy.newEmployee`) through the API and opens the session in the browser. Yields `{ accessToken, user }`. |
+| `cy.waitForLoginLimit(needed)` | Login, "Forgot password" and reset share 10 requests per minute. Waits for the next minute when fewer than `needed` are left. Call it at the start of a test that sends many of them. |
+
+Do not lock, terminate or change the password of an account of `accounts.json` that other specs log in with: create your own account, or use `memberToLock` and unlock it in `after()`.
 
 `cy.visit` also points the public pages to the real API (`fitlife.apiBaseUrl`).
 

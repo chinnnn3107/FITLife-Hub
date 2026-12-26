@@ -1,9 +1,12 @@
 {
   "admin": { "email": "nam.nguyen@gmail.com", "fullName": "Nguyễn Hoàng Nam" },
   "branchManager": { "email": "bao.tran@gmail.com", "fullName": "Trần Quốc Bảo" },
+  "branchManager2": { "email": "minhanh.nguyen@gmail.com", "fullName": "Nguyễn Minh Anh" },
   "receptionist": { "email": "lan.vo@gmail.com", "fullName": "Võ Ngọc Lan" },
+  "receptionist2": { "email": "linh.tran@gmail.com", "fullName": "Trần Bảo Linh" },
   "pt": { "email": "huy.pham@gmail.com", "fullName": "Phạm Đức Huy" },
   "instructor": { "email": "chi.huynh@gmail.com", "fullName": "Huỳnh Mai Chi" },
   "member": { "email": "hung.hoang@gmail.com", "fullName": "Hoàng Gia Hưng" },
+  "memberToLock": { "email": "han.phan@gmail.com", "fullName": "Phan Ngọc Hân", "accountId": 16, "memberId": 5 },
   "leftEmployee": { "email": "tung.pham@gmail.com", "fullName": "Phạm Thanh Tùng" }
 }
