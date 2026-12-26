@@ -1,6 +1,6 @@
 // UC 2.48 Notify freed PT slot: a cancellation or a new PT work schedule frees a slot; the job (every minute)
 // emails the members with a matching Pending booking request. Without SMTP_HOST the API logs each email, so the
-// specs read the API output (FITLIFE_SERVER_LOG). Each scenario waits up to about two minutes for the job.
+// specs read the API output (README, section 3). Each scenario waits up to about two minutes for the job.
 // TC-UC2.48-07 (the mail server fails, the slot is tried again) needs a failing SMTP server: not automated.
 // Source test cases: docs/test/FITLife_S4-06B_Test_Cases.xlsx (TC-UC2.48-xx).
 import { STAFF, day, offsetOf, shown, startOf, visitAs, api, sql, newMember, newPt, appointment, requestDay, retireTestSchedules, sendRequest, requestStatus, freedSlotEmails, waitForFreedSlotEmail } from './pt';

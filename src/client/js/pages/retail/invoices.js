@@ -79,6 +79,7 @@ function setUpInvoicesPage(page) {
 
   async function loadInvoices() {
     replaceChildren(detail); // B004: an opened invoice may belong to another branch or date
+    if (!dateInput.value) dateInput.value = localDay(); // B044: a cleared date means today, also in the heading
     const query = { branchId: branchSelect.value, date: dateInput.value, page: pageNumber, pageSize: 20 };
     const [result, revenue] = await Promise.all([
       api.get('/invoices', { query: query, raw: true }),

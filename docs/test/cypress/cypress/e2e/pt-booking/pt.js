@@ -84,7 +84,7 @@ export function api(email, method, url, body) {
 
 // ---------- data ----------
 
-export const sql = (query, params = {}) => cy.task('sql', { query, params }, { log: false });
+export const sql = (query, params = {}) => cy.task('ptSql', { query, params }, { log: false });
 export const newMember = (options = {}) => cy.task('ptMember', options);
 export const appointment = (options) => cy.task('ptAppointment', options);
 
@@ -207,14 +207,13 @@ export const requestStatus = (requestId) =>
 
 // ---------- freed-slot emails (UC 2.48) ----------
 // Without SMTP_HOST the API logs each freed-slot email (warn "freed PT slot email", field to). The specs read
-// the API output from the file FITLIFE_SERVER_LOG (see the README) and look for the member's email address.
+// the API output from its log file (README, section 3) and look for the member's email address.
 
 const FREED_MAIL = 'freed PT slot email';
 
 /** The addresses of every freed-slot email in the API output so far (yields an array). */
 export function freedSlotEmails() {
   return cy.task('serverLog', null, { log: false }).then((log) => {
-    expect(log, 'API output file FITLIFE_SERVER_LOG (see the README)').to.be.a('string');
     // One pino-pretty entry starts with "[HH:MM:ss]"; its fields follow on indented lines.
     const entries = log.split(/\n(?=\[\d\d:\d\d:\d\d\])/).filter((e) => e.includes(FREED_MAIL));
     return entries.map((e) => (e.match(/to: "([^"]+)"/) || [])[1]).filter(Boolean);

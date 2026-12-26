@@ -1,21 +1,23 @@
 # S5-24 Defects (SCRUM-129)
 
-Defects found by the Cypress system tests of PT booking, group sessions and training plan. They are **not yet in** `docs/test/FITLife_Test_Report_v1.0.xlsx`. The IDs below are temporary: B043 to B047 are already used by the pull requests of S5-19, S5-25 and S5-26, so give the final IDs when the bug report is consolidated.
+Defects found by the Cypress system tests of PT booking, group sessions and training plan. They are **not yet in** `docs/test/FITLife_Test_Report_v1.0.xlsx`. The IDs below are temporary: B043 to B047 are already used by S5-19, S5-25 and S5-26, and B048 is proposed by S5-23, so give the final IDs when the bug report is consolidated.
 
 | ID | Title | Function | Severity | Reported by | Date | Status | Jira |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S5-24-01 | Training plan download answers 500 when the project path has a folder starting with a dot | UC 2.49 | Low | Nguyen Thi Ngoc Trinh | 20/12/2026 | Fix ready, not merged | Not created |
 | S5-24-02 | Group classes screen lists only the first 100 sessions, so later sessions cannot be managed | UC 2.10 | Medium | Nguyen Thi Ngoc Trinh | 20/12/2026 | Open | Not created |
 | S5-24-03 | Book PT can book another day than the one shown when an old answer arrives late | UC 2.11 | High | Nguyen Thi Ngoc Trinh | 26/12/2026 | Fix ready, not merged | Not created |
+| S5-24-04 | My PT sessions can list the sessions of the filter chosen before when an old answer arrives late | UC 2.15 | Medium | Nguyen Thi Ngoc Trinh | 26/12/2026 | Open | Not created |
 
 ## Test runs (26/12/2026, freshly reset data)
 
 | Run | Passed | Report |
 | --- | :---: | --- |
 | Before the fixes | 87 of 88 (ST-UC2.49-01 failed) | `S5-24_cypress-report_before-fixes.html` |
-| With the fixes of S5-24-01 and S5-24-03 | 90 of 90 | `S5-24_cypress-report.html` |
+| With the fixes of S5-24-01 and S5-24-03, before merging `dev` | 90 of 90 | Not kept |
+| With the same fixes, after merging `dev` | 89 of 90 (ST-UC2.15-03 failed) | `S5-24_cypress-report.html` |
 
-The results in the mapping sheet are those of the run with the fixes. Until the fix branch is merged, ST-UC2.11-10 and ST-UC2.11-11 fail, and ST-UC2.49-01 fails when the project path has a dot folder.
+The results in the mapping sheet are those of the last run. Until the fix branch is merged, ST-UC2.11-10 and ST-UC2.11-11 fail, and ST-UC2.49-01 fails when the project path has a dot folder.
 
 ## S5-24-01: Training plan download
 
@@ -45,3 +47,12 @@ The results in the mapping sheet are those of the run with the fixes. Until the 
 - **Also:** choosing a branch while a day loads offered the slots of the day chosen before.
 - **Fix:** `loadDay()` ignores the answer of an earlier request and clears the old slots while it loads, on branch `fix/SCRUM-129-training-plan-download`. Both scenarios fail before the fix and pass after it.
 - **Evidence:** `S5-24-03_book-pt_stale-day.png` (the summary shows 31/12/2026; the database held 2026-12-29).
+
+## S5-24-04: My PT sessions shows the old filter
+
+- **Found by:** ST-UC2.15-03 (TC-UC2.15-04). It fails only now and then: it passed in the runs before.
+- **Steps:** open My PT sessions as a PT with coming sessions; change the filter to a period without sessions while the first list is still loading.
+- **Expected:** "No PT sessions in this period." **Actual:** the filter shows the new period (from 30/01/2028), but the list still holds the sessions of the first one (27/12/2026).
+- **Cause:** `load()` in `src/client/js/pages/staff/sessions.js` shows the answer that arrives last, also when it belongs to an earlier filter. S5-24-03 has the same cause on another screen.
+- **Suggested fix:** ignore the answer of an earlier request.
+- **Evidence:** `S5-24-04_ST-UC2.15-03.png`.

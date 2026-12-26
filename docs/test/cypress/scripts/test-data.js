@@ -3,7 +3,7 @@
 // triggers and procedures check the data and compute the remaining sessions and commissions themselves.
 // The connection is the one of the API: src/server/.env (FITLIFE_SERVER_ENV names another file).
 //
-//   sql({ query, params })        runs one query, returns the rows
+//   ptSql({ query, params })      runs one query, returns the rows
 //   ptMember({ name, plan, issuedDaysAgo, remainingSessions })
 //                                 a new member with a new PT package (10 sessions)
 //   newEmployee({ role, branchId, commission, name })
@@ -12,13 +12,14 @@
 //                                 one appointment; the work schedule of the trainer is created when it is missing
 //   freeSlots({ trainerId, from, to, branchId })
 //                                 free slots of the trainers from date to date (vw_PT_FreeSlot), soonest first
-//   serverLog()                   the text the API wrote to FITLIFE_SERVER_LOG (see README.md)
+//   serverLog()                   the text the API wrote to its log file (scripts/server-log.js)
 //   uploadPlan({ url, token, fixture | size | text, type, name }) -> { status, body }
 //   tokenGet(email) / tokenSet({ email, data }) / tokenClear()
 //                                 login tokens kept for the whole run (the API allows 10 logins per minute)
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomInt } = require('node:crypto');
+const { readLog } = require('./server-log');
 
 const SERVER = path.resolve(__dirname, '../../../../src/server');
 const mssql = require(path.join(SERVER, 'node_modules/mssql'));
@@ -221,13 +222,6 @@ async function freeSlot({ trainerId, firstSlot, from, to, past = false }) {
   return null;
 }
 
-// The API output (pino-pretty writes colours: they are removed).
-function serverLog() {
-  const file = process.env.FITLIFE_SERVER_LOG;
-  if (!file || !fs.existsSync(file)) return null; // the spec says the file is missing
-  return fs.readFileSync(file, 'utf8').replace(/\x1b\[[0-9;]*m/g, ''); // eslint-disable-line no-control-regex
-}
-
 const tokens = new Map();
 
 // PUT a training plan as multipart/form-data (field "file"), which cy.request cannot send as binary.
@@ -256,13 +250,13 @@ async function uploadPlan({ url, token, fixture, size, text, type = 'application
 
 module.exports = {
   tasks: {
-    sql: ({ query, params }) => run(query, params),
+    ptSql: ({ query, params }) => run(query, params),
     ptMember,
     newEmployee,
     ptAppointment,
     freeSlots,
     freeSlot,
-    serverLog,
+    serverLog: readLog,
     uploadPlan,
     tokenGet: (email) => tokens.get(email) || null,
     tokenSet: ({ email, data }) => {
