@@ -57,7 +57,7 @@ FITLife-Hub/
 │   │   └── UI_Design/                          # UI Design Document and mockups
 │   ├── management/
 │   │   ├── FITLife_Software_Development_Plan_v1.1.pdf
-│   │   ├── FITLife_Tools_Setup_Documentation.pdf
+│   │   ├── FITLife_Tools_Setup_Documentation_v1.1.docx
 │   │   └── weekly_reports/                     # Weekly progress reports
 │   ├── requirements/
 │   │   ├── FITLife_Vision_Document_v1.1.pdf
