@@ -26,10 +26,10 @@ Live demo: 2:30 without part D, 2:50 with part D. The video shows all four parts
 A run changes the data, so do all these steps again before the next run.
 
 1. Stop the API.
-2. Rebuild the demo database, in the folder `src/database`. **This deletes all data in `FITLifeDB`.** Use the server name of your machine.
+2. Rebuild the demo database, in the folder `src/database`. **This deletes all data in `FITLifeDB`.** Use the server name of your machine. The script asks for the `sa` password.
 
    ```powershell
-   .\run-all.ps1 -Server "localhost" -WindowsAuth
+   .\run-all.ps1 -Server "localhost" -User sa
    ```
 
 3. Start the API in `src/server` with `npm start`. Open `http://localhost:3000/health`: it must show `"status":"ok"` and the database `"up"`.
