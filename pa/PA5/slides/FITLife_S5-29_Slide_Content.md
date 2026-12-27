@@ -157,12 +157,3 @@ If a step fails, do not try again. Show the two pictures and say the same text.
 | What if the server stops in the middle of a booking? | The transaction is not committed, so SQL Server undoes it. No session is lost. |
 | How do you protect the data? | Login token, role check, hashed passwords with bcrypt and rate limits. |
 | Is the system deployed? | Not yet. It runs on our own computers. Render and Azure SQL Database are the plan. |
-
-## 4. To confirm
-
-| Item | Who | Detail |
-| --- | --- | --- |
-| Number of slides | Hien | The task asks for 5 slides. This part has 4, because the team structure is on slide 2. |
-| Place of the PT booking demo | Hien, Hung | It runs on slide 11 with the member Bùi Khánh Vy, as S5-35 suggests. It does not change the member of slides 16 and 19. |
-| SDP v1.2 and SAD v1.2 | Trinh | They are on the branch of SCRUM-139 and not on `dev` yet. Merge them before the submission. |
-| Hosting | Trinh | If the system is deployed before 29/12, change slide 10 and the last answer in Section 3. |
