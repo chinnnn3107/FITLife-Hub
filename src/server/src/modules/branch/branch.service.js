@@ -79,7 +79,7 @@ async function checkAmenitiesExist(tx, amenityIds) {
   const existingIds = await branchRepository.findExistingAmenityIds(tx, uniqueIds);
   const missingIds = uniqueIds.filter((id) => !existingIds.includes(id));
   if (missingIds.length > 0) {
-    throw validation([{ field: 'amenityIds', code: 'INVALID_VALUE', message: 'Unknown amenity: ' + missingIds.join(', ') }]);
+    throw validation([{ field: 'amenityIds', code: 'INVALID_VALUE', message: msg('Tiện ích không tồn tại: ' + missingIds.join(', '), 'Unknown amenity: ' + missingIds.join(', ')) }]);
   }
   return uniqueIds;
 }
@@ -138,7 +138,7 @@ async function updateBranch(branchId, changes) {
     const closeTime = changes.closeTime ?? current.CloseTime;
     if (openTime >= closeTime) {
       const field = changes.closeTime ? 'closeTime' : 'openTime';
-      throw validation([{ field: field, code: 'OUT_OF_RANGE', message: 'Opening time must be before closing time (BRA-02).' }]);
+      throw validation([{ field: field, code: 'OUT_OF_RANGE', message: msg('Giờ mở cửa phải trước giờ đóng cửa (BRA-02).', 'Opening time must be before closing time (BRA-02).') }]);
     }
 
     await checkDuplicates(tx, changes, branchId);

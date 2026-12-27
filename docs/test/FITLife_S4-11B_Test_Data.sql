@@ -34,7 +34,7 @@ IF EXISTS (SELECT 1 FROM dbo.ACCOUNT WHERE Email LIKE 'test06b.%@gmail.com')
 
 BEGIN TRANSACTION;
 
-DECLARE @hash VARCHAR(255) = (SELECT PasswordHash FROM dbo.ACCOUNT WHERE Email = 'adam.nelson@gmail.com');
+DECLARE @hash VARCHAR(255) = (SELECT PasswordHash FROM dbo.ACCOUNT WHERE Email = 'hung.hoang@gmail.com');
 DECLARE @today DATE = CAST(GETDATE() AS DATE);
 -- First Tuesday on or after today + 5 days (DATEDIFF from a Monday does not depend on SET DATEFIRST).
 DECLARE @D DATE = DATEADD(DAY, 5, @today);
@@ -198,7 +198,7 @@ DECLARE @james INT = (SELECT MIN(WorkScheduleID) FROM dbo.WORK_SCHEDULE WHERE Em
 
 DECLARE @apt TABLE (Code VARCHAR(5), MemberEmail VARCHAR(100), WorkScheduleID INT, TimeSlotID INT);
 INSERT INTO @apt VALUES
-('APT-3', 'adam.nelson@gmail.com'    , @olivia, 2),
+('APT-3', 'hung.hoang@gmail.com'     , @olivia, 2),
 ('APT-4', 'test06b.m10@gmail.com'    , @olivia, 3),
 ('APT-5', 'test06b.m11@gmail.com'    , @olivia, 4),
 ('APT-6', 'test06b.m6@gmail.com'     , @olivia, 1),

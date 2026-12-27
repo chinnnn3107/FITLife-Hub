@@ -31,12 +31,13 @@ src/database/
 │                                        errors 50100–50199
 ├── migrations/                          Reserved for reviewed, versioned database upgrades
 └── seed/
-    └── 06-demo-seed.sql                 Demo data (run through the procedures) + verification queries
+    └── 06-demo-seed.sql                 Vietnamese demo data, dates relative to the run day (run through the
+                                         procedures) + verification queries
 ```
 
 The number in each file name is the global run order. Files are kebab-case, as required by the SAD naming conventions.
 
-Related design documents in `docs/analysis and design/`: *FITLife Conceptual And Logical Design v1.2* (Table 25 relational schema, Table 26 integrity constraints, business rules in section 3.4) and the draw.io diagrams `FITLife-ERD.json` (page "ERD") and `FITLife-RM.json` (page "RM", ver 1.2); use cases: *FITLife Use Case Specification v1.2* (UC 2.1–2.54). The seed is adapted from the FITLife Mock Data document (snapshot 2026-11-04), which is not yet stored in the repository.
+Related design documents in `docs/analysis and design/`: *FITLife Conceptual And Logical Design v1.2* (Table 25 relational schema, Table 26 integrity constraints, business rules in section 3.4) and the draw.io diagrams `FITLife-ERD.json` (page "ERD") and `FITLife-RM.json` (page "RM", ver 1.2); use cases: *FITLife Use Case Specification v1.2* (UC 2.1–2.54). The seed (SCRUM-122) is one Vietnamese data set for the demo, the manual test runs and the automated SQL tests.
 
 ## 3. Connection settings
 
@@ -135,22 +136,27 @@ Open and execute the seven files in the same order. If Vietnamese text looks bro
 
 ## 5. Verifying the seed
 
-The seed creates invoices, PT appointments (with training plans and notes), a Spa visit, a PT booking request, group session registrations, the transfer of James Parker and the leave of Andrew Collins through the stored procedures, so stock, points, tiers, remaining sessions and commissions are computed by the database itself. The end of `seed/06-demo-seed.sql` prints verification queries. Expected results:
+**Dates follow the day the seed runs.** `D` below is that day: `D-200` is 200 days earlier, `D+3` three days later. Packages, work schedules, PT appointments and group sessions therefore stay valid on the demo day: **run `run-all.ps1` again shortly before a demo.** Points and tiers below assume that `D-200` and `D` fall in the same calendar year; otherwise `sp_CreateInvoice` closes the old points year first (LOY-04) and the points split by year.
+
+The seed creates invoices, PT appointments (with training plans, notes and ratings), a Spa visit, a PT booking request, group session registrations, check-ins, the transfer of Phạm Đức Huy and the leave of Phạm Thanh Tùng through the stored procedures, so stock, points, tiers, remaining sessions and commissions are computed by the database itself. The end of `seed/06-demo-seed.sql` prints verification queries. Expected results:
 
 | Check | Expected |
 |---|---|
-| Points 2026 and tier, members 1–4 (`vw_Member_Loyalty`) | 138 Gold / 40 Silver / 21 Silver / 122 Gold, `Difference = 0` |
-| `TotalAmount`, invoices 1–7 (`vw_Invoice_Totals`) | 8,190,000 / 2,150,000 / 5,500,000 / 4,050,000 / 285,000 (Gold 5% = 15,000) / 12,290,000 / 150,000 |
+| Points and tier, members 1–5 (`vw_Member_Loyalty`) | 138 Gold / 40 Silver / 21 Silver / 122 Gold / 40 Silver, `Difference = 0` |
+| `TotalAmount`, invoices 1–11 (`vw_Invoice_Totals`) | 8,190,000 / 2,150,000 / 5,500,000 / 4,050,000 / 285,000 (Gold 5% = 15,000) / 12,290,000 / 150,000 / 4,000,000 / 150,000 / 2,790,000 / 300,000 (today) |
 | Problems (`vw_Invoice_Inconsistent`, `vw_Account_Owner`) | no rows |
-| Package state on 2026-11-15 (`fn_PurchasedPackage_State`) | 1–3 Expired, 4–7 Valid; `RemainingSessions` 1 = 0, 3 = 0 (Spa used), 7 = 7; `PlanURL` set on 1 and 7 |
-| Stock (`vw_Inventory_Status`) | (1,1) 20, (1,3) 7, (1,5) 46, (1,6) 0, (2,1) 11, (2,5) 29 |
-| PT commission (`vw_PT_MonthlyCommission`) | James, branch 1: Jan 200,000, Feb 800,000, Mar 800,000, Apr 200,000; Andrew, branch 2: Sep 180,000, Oct 180,000 |
-| Revenue by day (`vw_Revenue_ByDay`) | branch 1: 8,190,000 / 5,500,000 / 4,050,000 / 285,000; branch 2: 2,150,000 / 12,290,000 / 150,000 |
-| Branch managers (`vw_Branch_Manager`) | 1 Michael Turner, 2 Hannah Reed |
-| Mia's appointments (`vw_PTAppointment_Detail`) | 25/09 Completed (4★), 02/10 Completed, 20/10 Cancelled by System, 20/11 Booked with PT 3 |
-| Booking requests (`vw_BookingRequest_Detail`) | 1 Pending: Mia, 2026-11-27, slot 12, branch 2 |
-| Group sessions (`vw_GroupSession_Detail`) | 1 Completed (1 registered), 2 Scheduled (1), 3 Scheduled (0, Betty cancelled); all branch 1 |
-| BMI (`vw_BodyMeasurement`) | Adam 26.94 → 25.47, Mia 20.96 |
+| Packages today (`vw_PurchasedPackage_Today`) | 1–3 Expired, 4–7 Valid, 8 UsedUp; `RemainingSessions` 1 = 0, 3 = 0 (Spa used), 7 = 7, 8 = 0; `PlanURL` set on 1, 7 and 8 |
+| Stock (`vw_Inventory_Status`) | (1,1) 20, (1,3) 7, (1,5) 46, (1,6) 0 (needs restock), (2,1) 11, (2,5) 29 |
+| PT commission, all months (`vw_PT_MonthlyCommission`) | Huy (3) branch 1: 10 sessions, 2,000,000; Hà (4) branch 1: 10 sessions, 1,500,000; Tùng (8) branch 2: 2 sessions, 360,000 |
+| Revenue today (`vw_Revenue_ByDay`) | branch 1: 300,000 (1 invoice) |
+| Work schedules D-7 … D+14 | Lan (2), Huy (3), Hà (4), Linh (7): 22 Scheduled rows each |
+| Branch managers (`vw_Branch_Manager`) | 1 Trần Quốc Bảo, 2 Nguyễn Minh Anh |
+| Vy's appointments (`vw_PTAppointment_Detail`) | D-35 Completed (4★), D-28 Completed, D-14 Cancelled by System, D+3 Booked with PT 3 |
+| Booking requests (`vw_BookingRequest_Detail`) | 1 Pending: Vy, D+16, slot 12 (17:00), branch 2 |
+| Group sessions (`vw_GroupSession_Detail`) | 1 Completed (1 registered, D-5), 2 Scheduled (1, D+2), 3 Scheduled (0, Hương cancelled, D+4), 4 and 5 Scheduled (0); all branch 1 |
+| BMI (`vw_BodyMeasurement`) | Hưng 26.94 → 25.47, Vy 20.96 |
+
+Check-ins: 22 closed visits in the last months; when the seed runs between 06:30 and 21:30 it also leaves Hưng (branch 1) and Vy (branch 2) checked in, so the live occupancy is not empty.
 
 ## 6. Changing the schema
 
@@ -158,9 +164,31 @@ The seed creates invoices, PT appointments (with training plans and notes), a Sp
 - **After deployment** (Azure SQL with real data): never rebuild. Add a script to `migrations/` named `NNN-short-description.sql` (`001-add-member-photo-url.sql`) that changes the existing database without losing data, and update the files in `schema/` too so a fresh build gives the same result.
 - New stored procedures go to `procedures/` (files run in name order); `run-all.ps1` always runs `procedures/` before `seed/`.
 
-## 7. Notes
+## 7. Demo accounts and data
 
-- **Demo password:** all 15 seeded accounts use `abc123` (stored as bcrypt). Development only.
+Every account uses the password **`abc123`** (stored as bcrypt; development only). Dates are relative to the day the seed runs (`D`).
+
+| ID | Email | Role | Name | Branch | Demo data |
+|---|---|---|---|---|---|
+| 6 | `nam.nguyen@gmail.com` | Admin | Nguyễn Hoàng Nam | 1 | |
+| 1 | `bao.tran@gmail.com` | Branch Manager | Trần Quốc Bảo | 1 FITLife Thảo Điền | |
+| 9 | `minhanh.nguyen@gmail.com` | Branch Manager | Nguyễn Minh Anh | 2 FITLife Phú Nhuận | |
+| 2 | `lan.vo@gmail.com` | Receptionist | Võ Ngọc Lan | 1 | morning shift D-7 … D+14 |
+| 5 | `khoa.do@gmail.com` | Receptionist | Đỗ Minh Khoa | 1 | |
+| 7 | `linh.tran@gmail.com` | Receptionist | Trần Bảo Linh | 2 | evening shift D-7 … D+14 |
+| 10 | `trang.le@gmail.com` | Receptionist | Lê Thu Trang | 2 | one cancelled shift |
+| 3 | `huy.pham@gmail.com` | PT | Phạm Đức Huy | 2 (moved from 1 on D-30) | evening shift D-7 … D+14; Vy's session on D+3 |
+| 4 | `ha.le@gmail.com` | PT | Lê Thu Hà | 1 | morning shift D-7 … D+14; taught Hân's 10 sessions (ratings 5, 4, 5) |
+| 8 | `tung.pham@gmail.com` | PT | Phạm Thanh Tùng | left on D-17 | account Disabled: login is rejected |
+| 15 | `chi.huynh@gmail.com` | Instructor | Huỳnh Mai Chi | 1 | group sessions D-5 (done), D+2, D+4, D+7, D+9 |
+| 11 | `hung.hoang@gmail.com` | Member 1 | Hoàng Gia Hưng | | Gold, 138 points; Gym 12 months valid; PT package expired (all sessions used); 2 body measurements |
+| 12 | `huong.ngo@gmail.com` | Member 2 | Ngô Thanh Hương | | Group class package valid; registered for session D+2 |
+| 13 | `giahuy.ly@gmail.com` | Member 3 | Lý Gia Huy | | only expired packages (Gym 3 months, Spa used): check-in is refused |
+| 14 | `vy.bui@gmail.com` | Member 4 | Bùi Khánh Vy | | Gold; Gym 12 months and PT (7 sessions left) valid; PT session on D+3, booking request on D+16 |
+| 16 | `han.phan@gmail.com` | Member 5 | Phan Ngọc Hân | | PT package still valid but used up (0 sessions left) |
+
+## 8. Notes
+
 - **Roles:** `Admin`, `BranchManager`, `PT`, `Instructor`, `Receptionist` for employees and `Member` (EMP-01, ACC-03). Instructors teach group sessions and have no work schedules. The branch manager is not a column of `BRANCH`: it is the working employee with `Role = BranchManager` whose open assignment is at that branch (`vw_Branch_Manager`, at most one per branch, BRA-03).
 - **Branch assignments are half-open** `[StartDate, EndDate)`: a transfer on day D closes the old assignment with `EndDate = D` and opens the new one with `StartDate = D` (ASG-01). The branch of a work schedule or PT session is the assignment that covers its date (ASG-03, PT-08).
 - **Derived data is not stored** (section 4.4): package `StartDate` (= invoice date), `EndDate`, owner and state (`vw_PurchasedPackage`, `fn_PurchasedPackage_State(@AsOfDate)`), invoice subtotal and tier discount (`vw_Invoice_Totals`), occupancy (`fn_Branch_Occupancy`, `vw_Branch_CurrentOccupancy`), session date/branch (`vw_PTAppointment_Detail`), free PT slots (`vw_PT_FreeSlot`), commission and gross pay (`vw_PT_MonthlyCommission`, `fn_Employee_MonthlyGrossPay`), revenue (`vw_Revenue_ByDay`, `vw_Revenue_ByMonth`), group session branch and free places (`vw_GroupSession_Detail`), BMI (`vw_BodyMeasurement`), expired booking requests (`vw_BookingRequest_Detail.IsExpired`).

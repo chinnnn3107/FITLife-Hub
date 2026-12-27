@@ -54,23 +54,30 @@ function checkTierLadder(tiers) {
       details.push({
         field: "tierName",
         code: "DUPLICATE_VALUE",
-        message: 'Tier name "' + tier.tierName + '" is already used.',
+        message: msg(
+          'Tên hạng "' + tier.tierName + '" đã được dùng.',
+          'Tier name "' + tier.tierName + '" is already used.',
+        ),
       });
     }
     if (usedRanks.includes(tier.tierRank)) {
       details.push({
         field: "tierRank",
         code: "DUPLICATE_VALUE",
-        message: "Rank " + tier.tierRank + " is already used.",
+        message: msg(
+          "Thứ hạng " + tier.tierRank + " đã được dùng.",
+          "Rank " + tier.tierRank + " is already used.",
+        ),
       });
     }
     if (usedPoints.includes(tier.minYearlyPoints)) {
       details.push({
         field: "minYearlyPoints",
         code: "DUPLICATE_VALUE",
-        message:
-          tier.minYearlyPoints +
-          " points is already the threshold of another tier.",
+        message: msg(
+          tier.minYearlyPoints + " điểm đã là ngưỡng của một hạng khác.",
+          tier.minYearlyPoints + " points is already the threshold of another tier.",
+        ),
       });
     }
     usedNames.push(name);
@@ -87,14 +94,12 @@ function checkTierLadder(tiers) {
       details.push({
         field: "minYearlyPoints",
         code: "TIER_ORDER",
-        message:
-          'A higher rank needs a higher threshold: "' +
-          higher.tierName +
-          '" (rank ' +
-          higher.tierRank +
-          ") must need more than " +
-          lower.minYearlyPoints +
-          " points.",
+        message: msg(
+          'Hạng cao hơn cần ngưỡng điểm cao hơn: "' + higher.tierName + '" (hạng ' + higher.tierRank +
+            ") phải cần hơn " + lower.minYearlyPoints + " điểm.",
+          'A higher rank needs a higher threshold: "' + higher.tierName + '" (rank ' + higher.tierRank +
+            ") must need more than " + lower.minYearlyPoints + " points.",
+        ),
       });
     }
   }

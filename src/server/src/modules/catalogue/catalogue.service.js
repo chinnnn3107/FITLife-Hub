@@ -13,7 +13,7 @@ function checkSessions(packageType, totalSessions) {
       {
         field: "totalSessions",
         code: "REQUIRED",
-        message: "totalSessions is required for PT and Spa packages (PKG-02).",
+        message: msg("Gói PT và Spa phải có số buổi (PKG-02).", "totalSessions is required for PT and Spa packages (PKG-02)."),
       },
     ]);
 
@@ -22,7 +22,7 @@ function checkSessions(packageType, totalSessions) {
       {
         field: "totalSessions",
         code: "NOT_ALLOWED",
-        message: "Only PT and Spa packages have totalSessions (PKG-02).",
+        message: msg("Chỉ gói PT và Spa mới có số buổi (PKG-02).", "Only PT and Spa packages have totalSessions (PKG-02)."),
       },
     ]);
 }

@@ -1,7 +1,8 @@
 /**
  * pages/staff/occupancy.html - "Mật độ & lịch sử check-in" of the Receptionist (UI/UX Prototype, UC 2.22).
  * API (Contract v1.2): GET /branches (public, with live occupancy of every branch),
- *                      GET /check-ins?date&status&pageSize (the Receptionist's own branch).
+ *                      GET /check-ins?from&to&timeSlotId&memberId&status&pageSize (the Receptionist's own branch),
+ *                      GET /time-slots, GET /members?q (member filter).
  */
 import { mountShell } from '../../layout/shell.js';
 import { api } from '../../api/apiClient.js';
@@ -9,7 +10,7 @@ import { renderTable, renderTableLoading } from '../../components/table.js';
 import { statusBadge } from '../../components/badge.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { formatDate, formatTime, toIsoDate } from '../../utils/format.js';
-import { formatMemberCode } from '../../utils/memberCode.js';
+import { formatMemberCode, parseScan } from '../../utils/memberCode.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { t, hasKey } from '../../i18n/index.js';
 
@@ -48,15 +49,43 @@ function renderOccupancy(branches) {
   );
 }
 
+// UC 2.22: the log of the branch for a period (one day when from = to), a time slot and / or a member.
+function filters() {
+  const from = $('from').value || toIsoDate();
+  const to = $('to').value || from;
+  return { from, to, timeSlotId: $('slot').value, memberId: $('member').value, status: $('status').value };
+}
+
+function subtitle(f) {
+  const period = f.from === f.to ? formatDate(f.from) : `${formatDate(f.from)} – ${formatDate(f.to)}`;
+  const parts = [period];
+  if (f.timeSlotId) parts.push($('slot').selectedOptions[0]?.textContent || '');
+  if (f.memberId) parts.push($('member').selectedOptions[0]?.textContent || '');
+  return tx('logSub', { branch: ctx.user.branchName || '—', date: parts.filter(Boolean).join(' · ') });
+}
+
+function showToError(text) {
+  $('to-error').textContent = text || '';
+  $('to-error').hidden = !text;
+  $('to').toggleAttribute('aria-invalid', Boolean(text));
+}
+
 async function loadLog() {
-  const date = $('date').value || toIsoDate();
-  const status = $('status').value;
-  $('log-sub').textContent = tx('logSub', { branch: ctx.user.branchName || '—', date: formatDate(date) });
+  const f = filters();
+  showToError('');
+  if (f.from > f.to) {
+    showToError(tx('periodInvalid')); // the API answers 422 on "to" too
+    renderTable($('log'), columns, [], { emptyText: tx('empty') });
+    return;
+  }
+  $('log-sub').textContent = subtitle(f);
   renderTableLoading($('log'), columns, 4);
   try {
-    const list = ctx.session.mock
-      ? MOCK.log
-      : await api.get('/check-ins', { query: { date, ...(status ? { status } : {}), pageSize: 100 } });
+    const query = { from: f.from, to: f.to, pageSize: 100 };
+    if (f.timeSlotId) query.timeSlotId = f.timeSlotId;
+    if (f.memberId) query.memberId = f.memberId;
+    if (f.status) query.status = f.status;
+    const list = ctx.session.mock ? MOCK.log : await api.get('/check-ins', { query });
     renderTable($('log'), columns, list || [], { emptyText: tx('empty') });
   } catch (err) {
     showError(err);
@@ -64,13 +93,73 @@ async function loadLog() {
   }
 }
 
+async function loadSlots() {
+  if (ctx.session.mock) return;
+  try {
+    const slots = (await api.get('/time-slots')) || [];
+    $('slot').append(...slots.map((s) => el('option', { value: s.timeSlotId }, `${s.startTime} – ${s.endTime}`)));
+  } catch (err) {
+    showError(err);
+  }
+}
+
+/** Fills the member select with the members matching a code, a phone number or a name. */
+async function findMembers() {
+  const text = $('member-q').value.trim();
+  const keep = el('option', { value: '' }, tx('allMembers'));
+  if (!text) {
+    replaceChildren($('member'), keep);
+    return;
+  }
+  const scan = parseScan(text);
+  try {
+    const query = scan?.memberId ? { memberId: scan.memberId } : scan?.phone ? { phone: scan.phone } : { q: text };
+    const matches = ctx.session.mock ? [] : (await api.get('/members', { query: { ...query, pageSize: 20 } })) || [];
+    replaceChildren(
+      $('member'),
+      keep,
+      matches.map((m) => el('option', { value: m.memberId }, `${m.fullName} · ${formatMemberCode(m.memberId)}`)),
+    );
+    if (matches.length) $('member').value = String(matches[0].memberId);
+    else toastNoMember();
+  } catch (err) {
+    showError(err);
+  }
+}
+
+function toastNoMember() {
+  $('member-q').setCustomValidity(tx('noMember'));
+  $('member-q').reportValidity();
+  $('member-q').addEventListener('input', () => $('member-q').setCustomValidity(''), { once: true });
+}
+
+function resetFilters() {
+  $('from').value = toIsoDate();
+  $('to').value = toIsoDate();
+  $('slot').value = '';
+  $('status').value = '';
+  $('member-q').value = '';
+  replaceChildren($('member'), el('option', { value: '' }, tx('allMembers')));
+  loadLog();
+}
+
 if (ctx) {
   $('eyebrow').textContent = tx('eyebrow', { branch: ctx.user.branchName || '—' });
-  $('date').value = toIsoDate();
-  $('date').addEventListener('change', loadLog);
-  $('status').addEventListener('change', loadLog);
+  $('from').value = toIsoDate();
+  $('to').value = toIsoDate();
+  $('log-filters').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if ($('member-q').value.trim() && !$('member').value) await findMembers();
+    loadLog();
+  });
+  ['from', 'to', 'slot', 'member', 'status'].forEach((id) => $(id).addEventListener('change', loadLog));
+  $('member-q').addEventListener('change', async () => {
+    await findMembers();
+    loadLog();
+  });
+  $('reset').addEventListener('click', resetFilters);
   (ctx.session.mock ? Promise.resolve(MOCK.branches) : api.get('/branches', { auth: false }))
     .then((b) => renderOccupancy(b || []))
     .catch(showError);
-  loadLog();
+  loadSlots().then(loadLog);
 }

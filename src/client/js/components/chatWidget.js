@@ -1,9 +1,9 @@
-import { api } from '../api/apiClient.js';
 import { icon } from './icons.js';
+import { askAssistant, deleteConversation, chatErrorText, chatMeta } from './chatMessage.js';
 import { el, replaceChildren } from '../utils/dom.js';
 import { setLoading } from '../utils/form.js';
 import { showError } from '../utils/errorDisplay.js';
-import { t, getLang } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 
 /**
  * @param {object} [opts]
@@ -63,17 +63,14 @@ export function mountChatWidget({ mock = false } = {}) {
       replaceChildren(list, el('li', { class: 'chat-widget__hint' }, t('chat.intro')), renderSuggestions());
       return;
     }
-    replaceChildren(list, history.map((m) => el('li', { class: `chat-widget__msg chat-widget__msg--${m.role}` },
+    replaceChildren(list, history.map((m) => el('li', { class: `chat-widget__msg chat-widget__msg--${m.role}`, role: m.role === 'error' ? 'alert' : null },
       el('div', {}, m.text),
-      m.mode ? el('small', {}, t('chat.mode', { mode: m.mode }), ' · ',
-        t(m.isRefused ? 'chat.refused' : m.mode === 'FALLBACK' ? 'chat.fallback' : 'chat.answered')) : null,
-      m.sources?.length ? el('small', {}, t('chat.source', { source: m.sources.join(', ') })) : null,
-      m.suggestedScreen ? el('p', {}, t('chat.action')) : null,
+      chatMeta(m, 'chat-widget__meta'),
     )), renderSuggestions());
     list.scrollTop = list.scrollHeight;
   }
 
-  /** Send one question; returns the API data, or null on error (already shown by showError). */
+  /** Send one question; returns the API data, or null on error (shown in the chat, the question goes back to the input). */
   async function send(text) {
     const message = String(text || '').trim();
     if (!message || busy || message.length > 500) return null;
@@ -83,14 +80,17 @@ export function mountChatWidget({ mock = false } = {}) {
     try {
       const data = mock
         ? { answer: t('chat.mockAnswer'), mode: 'FALLBACK', sources: [], isRefused: false }
-        : await api.post('/ai/chat', { body: { message, conversationId: conversationId ?? undefined, language: getLang() } });
+        : await askAssistant(message, conversationId);
       if (data?.conversationId) conversationId = data.conversationId;
-      history.push({ ...data, role: 'assistant', text: data?.answer || '' });
+      history.push({ ...data, role: 'assistant', text: data?.answer || t('chat.errors.empty') });
       renderHistory();
       return data;
     } catch (err) {
-      showError(err);
+      if (err?.name === 'AbortError') return null;
       if (err.status === 404) conversationId = null;
+      history.push({ role: 'error', text: chatErrorText(err) });
+      renderHistory();
+      if (!input.value) input.value = message;
       return null;
     } finally {
       setBusy(false);
@@ -112,7 +112,7 @@ export function mountChatWidget({ mock = false } = {}) {
     if (busy) return;
     setBusy(true);
     try {
-      if (!mock && conversationId !== null) await api.delete(`/ai/conversations/${conversationId}`);
+      if (!mock && conversationId !== null) await deleteConversation(conversationId);
       conversationId = null;
       history.length = 0;
       renderHistory();

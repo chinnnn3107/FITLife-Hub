@@ -70,6 +70,10 @@ function lookup(dict, key) {
  * @param {object} [params] values for {placeholders}
  */
 export function t(key, params) {
+  // English singular: when n is 1 and the language has a "<key>One" text, use it ("1 day", not "1 days").
+  if (params && Number(params.n) === 1 && typeof lookup(LANGUAGES[currentLang].dict, key + 'One') === 'string') {
+    key = key + 'One';
+  }
   let text = lookup(LANGUAGES[currentLang].dict, key);
   if (typeof text !== 'string') {
     text = lookup(en, key);

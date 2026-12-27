@@ -9,6 +9,9 @@ async function runAnalyticsCases(t, pool, request) {
   const get = (name, query = {}, role = "admin", status = 200) =>
     request("GET", "/reports/" + name + "?" + new URLSearchParams(query), { role, status });
   const range = (from, to = from, branchId = 1) => ({ from, to, branchId });
+  // The seed dates follow the day it ran: D-195 = work schedule 1, D-188 = 2, D-181 = 3, D-174 = 4, D-167 = 5,
+  // D-160 = 6 (Hung's PT sessions with Huy at branch 1), D+3 = Vy's Booked session with Huy at branch 2.
+  const seedDay = (offset) => addDays(day, offset);
   const empty = range("2000-01-01");
   const retention = (query) => get("retention", { branchId: 1, pageSize: 100, ...query });
 
@@ -102,13 +105,15 @@ async function runAnalyticsCases(t, pool, request) {
   });
 
   await t.test("TC-UC2.35-01 occupancy assigns the 18:00 boundary to the next slot", async () => {
+    // D-27: the seed has one check-in of Hung at branch 1 (17:45-19:10).
+    const visitDay = seedDay(-27);
     await pool.request().query(`
       INSERT INTO dbo.CHECK_IN (MemberID, BranchID, CheckInTime, CheckOutTime) VALUES
-        (1, 1, '2026-11-02T17:05:00', '2026-11-02T17:15:00'),
-        (1, 1, '2026-11-02T17:20:00', '2026-11-02T17:30:00'),
-        (1, 1, '2026-11-02T18:00:00', '2026-11-02T18:15:00');
+        (1, 1, '${visitDay}T17:05:00', '${visitDay}T17:15:00'),
+        (1, 1, '${visitDay}T17:20:00', '${visitDay}T17:30:00'),
+        (1, 1, '${visitDay}T18:00:00', '${visitDay}T18:15:00');
     `);
-    const rows = await get("occupancy", range("2026-11-02"));
+    const rows = await get("occupancy", range(visitDay));
     assert.equal(rows[0].timeSlot.startTime, "17:00");
     for (const [hour, count] of [["17:00", 3], ["18:00", 1]]) {
       const row = rows.find((item) => item.timeSlot.startTime === hour);
@@ -119,33 +124,34 @@ async function runAnalyticsCases(t, pool, request) {
   });
 
   await t.test("TC-UC2.35-02 PT utilisation distinguishes booked, completed and cancelled", async () => {
-    const b1 = await get("pt-utilisation", range("2026-01-15", "2026-01-22"));
-    const b2 = await get("pt-utilisation", range("2026-11-20", "2026-11-20", 2));
+    const b1 = await get("pt-utilisation", range(seedDay(-195), seedDay(-188)));
+    const b2 = await get("pt-utilisation", range(seedDay(3), seedDay(3), 2));
     assert.deepEqual(b1.map((r) => [r.trainer.trainerId, r.bookedCount, r.completedCount]), [[3, 0, 1]]);
     assert.deepEqual(b2.map((r) => [r.trainer.trainerId, r.bookedCount, r.completedCount]), [[3, 1, 0]]);
   });
 
   await t.test("TC-UC2.35-03 booking demand is grouped by branch, date and slot", async () => {
-    const date = "2026-11-27";
+    const date = seedDay(16);   // Vy's Pending booking request
     const b2 = await get("booking-demand", range(date, date, 2));
     assert.deepEqual(b2.map((r) => [r.date, r.branch.branchId, r.timeSlot.startTime, r.requestCount]), [[date, 2, "17:00", 1]]);
     assert.deepEqual(await get("booking-demand", range(date)), []);
-    assert.deepEqual(await get("booking-demand", range("2026-11-28", "2026-11-28", 2)), []);
+    assert.deepEqual(await get("booking-demand", range(seedDay(17), seedDay(17), 2)), []);
   });
 
   await t.test("TC-UC2.35-04 group fill counts registered places and excludes cancelled sessions", async () => {
     // Session 2 has one seeded registration. Add seven members with paid Group Class packages.
     for (let key = 30; key < 37; key++) {
-      const member = await createMember(pool, key, "2026-11-10");
-      const invoice = await issueInvoice(pool, { date: "2026-11-10", member, packages: [3] });
-      await pool.request().input("member", member).input("invoice", invoice.InvoiceID).query(`
+      const member = await createMember(pool, key, seedDay(-10));
+      const invoice = await issueInvoice(pool, { date: seedDay(-10), member, packages: [3] });
+      await pool.request().input("member", member).input("invoice", invoice.InvoiceID)
+        .input("now", seedDay(-9) + "T10:00:00").query(`
         DECLARE @purchase int = (SELECT PurchasedPackageID FROM dbo.PURCHASED_PACKAGE WHERE InvoiceID = @invoice);
         EXEC dbo.sp_RegisterGroupSession @MemberID = @member, @GroupSessionID = 2,
-          @PurchasedPackageID = @purchase, @Now = '2026-11-11T10:00:00';
+          @PurchasedPackageID = @purchase, @Now = @now;
       `);
     }
     await pool.request().query("UPDATE dbo.GROUP_SESSION SET Status = 'Cancelled' WHERE GroupSessionID = 3");
-    const rows = await get("group-fill-rate", range("2026-11-21", "2026-11-22"));
+    const rows = await get("group-fill-rate", range(seedDay(2), seedDay(4)));   // seed sessions 2 (D+2) and 3 (D+4)
     assert.deepEqual(rows.map((r) => [r.groupClass.groupClassId, r.instructor.instructorId, r.sessionCount,
       r.registeredCount, r.capacity, Number(r.fillRate)]), [[2, 11, 1, 8, 20, 40]]);
   });
@@ -174,7 +180,7 @@ async function runAnalyticsCases(t, pool, request) {
       EXEC dbo.sp_RatePTAppointment @AppointmentID = @five, @MemberID = 1, @Rating = 5;
       EXEC dbo.sp_RatePTAppointment @AppointmentID = @three, @MemberID = 1, @Rating = 3;
     `);
-    const [row] = await get("pt-ratings", range("2026-02-05", "2026-02-19"));
+    const [row] = await get("pt-ratings", range(seedDay(-181), seedDay(-167)));
     assert.equal(row.trainer.trainerId, 3);
     assert.equal(row.sessionsTaught, 3);
     assert.equal(Number(row.averageRating), 4);
@@ -182,7 +188,7 @@ async function runAnalyticsCases(t, pool, request) {
   });
 
   await t.test("TC-UC2.36-02 partial: branch and period filters reconcile completed session details", async (caseTest) => {
-    const query = range("2026-01-15", "2026-01-22");
+    const query = range(seedDay(-195), seedDay(-188));
     const [summary] = await get("pt-ratings", query);
     const rows = (await pool.request().input("from", query.from).input("to", query.to)
       .input("trainer", summary.trainer.trainerId).query(`
@@ -203,7 +209,7 @@ async function runAnalyticsCases(t, pool, request) {
   });
 
   await t.test("TC-UC2.36-04 partial: completed unrated sessions keep a trainer without a score", async (caseTest) => {
-    const [row] = await get("pt-ratings", range("2026-02-26"));
+    const [row] = await get("pt-ratings", range(seedDay(-160)));
     assert.equal(row.trainer.trainerId, 3);
     assert.equal(row.sessionsTaught, 1);
     assert.equal(row.averageRating, null);
@@ -213,7 +219,7 @@ async function runAnalyticsCases(t, pool, request) {
   });
 
   await t.test("TC-UC2.36-06 rating access is branch-scoped for Manager and denied to desk", async () => {
-    const { from, to } = range("2026-01-01", "2026-12-31");
+    const { from, to } = range(seedDay(-365), day);
     const b1 = await get("pt-ratings", { from, to, branchId: 1 });
     const b2 = await get("pt-ratings", { from, to, branchId: 2 });
     assert.ok(b1.length > 0 && b2.length > 0);

@@ -7,8 +7,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: var(--space-6);
-  padding: var(--space-6) var(--space-8);
-  align-items: start;
+  align-items: start; /* no own padding: .page already gives the margin, so the cards line up with the page header */
 }
 
 /* .card sets `display`, which would beat the [hidden] attribute */
@@ -64,8 +63,8 @@
 }
 
 .checkin-scan__input {
-  width: 200px;
-  flex: none;
+  flex: 1 1 200px; /* fills the line when the bar wraps, so the placeholder is not cut */
+  min-width: 200px;
 }
 
 /* Eligibility result (prototype .ck-name / .ck-verify / .ck-check) */
@@ -105,7 +104,7 @@
   height: 96px;
   border-radius: 50%;
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
   font-size: 30px;
   font-weight: var(--weight-bold);
 }
@@ -115,9 +114,11 @@
   color: var(--color-danger);
 }
 
+/* min-width: 0 keeps the column inside the card; without it the two action buttons push it out */
 .checkin-result__checks {
   display: grid;
   align-content: start;
+  min-width: 0;
 }
 
 .checkin-checks {
@@ -167,6 +168,7 @@
 
 .checkin-result__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-4);
 }
@@ -216,9 +218,14 @@
 
 .checkin-feed__head {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap; /* Vietnamese title + hint do not fit in 340px: the hint goes under the title */
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-1) var(--space-4);
+}
+
+.checkin-feed__head .card__title {
+  white-space: nowrap;
 }
 
 .checkin-feed {
@@ -276,17 +283,9 @@
   .checkin-result__body {
     grid-template-columns: 1fr;
   }
-
-  .checkin {
-    padding: 0;
-  }
 }
 
 @media (max-width: 40rem) {
-  .checkin-scan__input {
-    width: 100%;
-  }
-
   .checkin-result__actions {
     flex-direction: column;
   }

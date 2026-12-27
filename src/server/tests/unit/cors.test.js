@@ -1,6 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+require('../helpers'); // safe environment values
 Object.assign(process.env,{NODE_ENV:'test',DB_SERVER:'unused',DB_USER:'unused',DB_PASSWORD:'unused',CORS_ORIGINS:'http://localhost:5500',LOG_LEVEL:'silent'});
 const {corsMiddleware}=require('../../src/middleware/security');
 function request(origin,{host='localhost:3000',protocol='http',method='GET'}={}) {

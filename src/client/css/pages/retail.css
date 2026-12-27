@@ -350,7 +350,7 @@
   height: 64px;
   border-radius: 50%;
   background: var(--color-primary-tint);
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
 }
@@ -396,6 +396,7 @@
   display: grid;
   gap: var(--space-3);
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr); /* the column never grows past the card: wide tables scroll inside .table-wrap */
 }
 
 .report-pt .table {

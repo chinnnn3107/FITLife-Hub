@@ -31,14 +31,16 @@ export class ApiError extends Error {
    * @param {string} p.message  message safe to show the user
    * @param {Array<{field:string,code?:string,message:string}>} [p.details] field errors
    * @param {string} [p.requestId] same value as the X-Request-Id header, for support
+   * @param {number} [p.retryAfter] seconds of the Retry-After header (429)
    */
-  constructor({ status, code, message, details = [], requestId = null }) {
+  constructor({ status, code, message, details = [], requestId = null, retryAfter = null }) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.details = details;
     this.requestId = requestId;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -54,6 +56,10 @@ const CODE_BY_STATUS = {
   500: 'INTERNAL_ERROR',
   503: 'SERVICE_UNAVAILABLE',
 };
+
+// A page sends several requests at once. Only the first 401 may choose the login message: by the next one
+// the session is already cleared, so it would always say "session expired".
+let sentToLogin = false;
 
 function newRequestKey() {
   if (window.crypto?.randomUUID) return window.crypto.randomUUID();
@@ -96,6 +102,7 @@ function toApiError(response, body) {
     message: err.message || '',
     details: Array.isArray(err.details) ? err.details : [],
     requestId: err.requestId || response.headers.get('X-Request-Id') || null,
+    retryAfter: Number(response.headers.get('Retry-After')) || null,
   });
 }
 
@@ -175,9 +182,13 @@ export async function request(method, path, opts = {}) {
 
   if (!response.ok) {
     const error = toApiError(response, data);
-    if (error.status === 401 && redirectOn401) {
+    if (error.status === 401 && redirectOn401 && !sentToLogin) {
+      sentToLogin = true;
+      // A dev preview (mock) session was never logged in: ask to log in instead of "session expired".
+      const neverLoggedIn = Boolean(getSession()?.mock);
       clearSession();
-      goTo('index.html?reason=session-expired');
+      const page = (window.location.pathname.split('/pages/')[1] || '').replace(/\.html$/, '');
+      goTo(neverLoggedIn ? `index.html?reason=login-required&page=${encodeURIComponent(page)}` : 'index.html?reason=session-expired');
     }
     throw error;
   }

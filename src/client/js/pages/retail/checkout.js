@@ -5,6 +5,7 @@
 import { start, api, el, replaceChildren, text, input, select, field, invoiceView, all, formatCurrency, showError, variantName } from './ui.js';
 import { createCheckoutState } from './checkoutState.js';
 import { appUrl } from '../../core/paths.js';
+import { tierLabel } from '../../components/rewards.js';
 
 const page = start('checkout', ['RECEPTIONIST']);
 if (page) {
@@ -125,7 +126,7 @@ function setUpCheckoutPage(page) {
 
   function selectMember(member) {
     selectedMember = member;
-    const tierName = member.tier ? member.tier.tierName : '';
+    const tierName = member.tier ? tierLabel(member.tier) : '';
     replaceChildren(selectedText, el('b', {}, member.fullName), [member.phoneNumber, tierName].filter(Boolean).map((part) => ' · ' + part).join(''));
     replaceChildren(foundList);
     invalidate();
@@ -161,7 +162,7 @@ function setUpCheckoutPage(page) {
   }
 
   function packageCard(pkg) {
-    const meta = [pkg.durationDays ? text('days').replace('{n}', pkg.durationDays) : null, pkg.totalSessions ? text('sessions').replace('{n}', pkg.totalSessions) : null]
+    const meta = [pkg.durationDays ? text('days', { n: pkg.durationDays }) : null, pkg.totalSessions ? text('sessions', { n: pkg.totalSessions }) : null]
       .filter(Boolean)
       .join(' · ');
     return el(
@@ -425,6 +426,10 @@ function setUpCheckoutPage(page) {
       }
       markUsedValues(err);
       showError(err);
+      if (err.code === 'PRICE_CHANGED') {
+        // UC 2.31 AF2 (B003): reload the prices and preview again, so the cart and the total show the revised amount.
+        loadCatalog().then(() => { renderCart(); return preview(); }).catch(showError);
+      }
     } finally {
       // While a request is pending, the cart must not change.
       restore(Boolean(state.pending));
@@ -502,6 +507,11 @@ function setUpCheckoutPage(page) {
   }
 
   async function init() {
+    // UC 2.5 AF3 (B013): the Members page opens checkout.html?customer=new to sell a package to a new customer.
+    if (new URLSearchParams(window.location.search).get('customer') === 'new') {
+      mode.value = 'newMember';
+      mode.dispatchEvent(new Event('change'));
+    }
     setTab('packages');
     renderCart();
     renderTotals(null);

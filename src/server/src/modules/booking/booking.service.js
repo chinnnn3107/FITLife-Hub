@@ -206,8 +206,10 @@ async function book(body, user) {
   const timeSlotId = body.timeSlotId;
 
   return runInTransaction(async function (tx) {
-    const pkg = await membershipService.getForUpdate(tx, purchasedPackageId);
+    // Lock the work schedule FIRST: a second booking of the same slot then waits here holding no other lock.
+    // With the package read first, its range locks (SERIALIZABLE) block the insert of the first booking: deadlock, 503.
     const slot = await bookingRepository.findScheduleSlot(tx, workScheduleId, timeSlotId);
+    const pkg = await membershipService.getForUpdate(tx, purchasedPackageId);
     if (!slot) {
       throw notFound('workSchedule');
     }
@@ -216,10 +218,10 @@ async function book(body, user) {
 
     // The work schedule must be of a working PT, Scheduled, and the time slot inside its shift (PT-02).
     if (slot.Role !== 'PT') {
-      throw validation([{ field: 'workScheduleId', code: 'NOT_A_PT', message: 'The work schedule is not of a PT (PT-01).' }]);
+      throw validation([{ field: 'workScheduleId', code: 'NOT_A_PT', message: msg('Lịch làm việc này không phải của PT (PT-01).', 'The work schedule is not of a PT (PT-01).') }]);
     }
     if (!slot.InsideShift) {
-      throw validation([{ field: 'timeSlotId', code: 'OUTSIDE_SHIFT', message: 'The time slot is not inside the shift of the work schedule (PT-02).' }]);
+      throw validation([{ field: 'timeSlotId', code: 'OUTSIDE_SHIFT', message: msg('Khung giờ không nằm trong ca của lịch làm việc (PT-02).', 'The time slot is not inside the shift of the work schedule (PT-02).') }]);
     }
     if (slot.EmployeeStatus !== 'Working') {
       throw bookingError('TRAINER_NOT_WORKING');

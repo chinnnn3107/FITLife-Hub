@@ -67,7 +67,7 @@ function alreadyMeasuredToday(measureDate) {
 function checkValues(v) {
   const details = [];
   if (v.muscleMass !== null && v.muscleMass >= v.weight) {
-    details.push({ field: 'muscleMass', code: 'OUT_OF_RANGE', message: 'The muscle mass must be less than the weight (BOD-03).' });
+    details.push({ field: 'muscleMass', code: 'OUT_OF_RANGE', message: msg('Khối lượng cơ phải nhỏ hơn cân nặng (BOD-03).', 'The muscle mass must be less than the weight (BOD-03).') });
   }
   if (details.length > 0) throw validation(details);
 }

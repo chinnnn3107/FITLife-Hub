@@ -46,7 +46,7 @@ const ratingColumns = [
 const analysisColumns = [
   { key: 'pt', label: tx('cols.pt'), render: (r) => r.trainer?.fullName || '—' },
   { key: 'taught', label: tx('cols.taught'), align: 'num', render: (r) => formatNumber(r.sessionsTaught) },
-  { key: 'avg', label: tx('cols.average'), align: 'num', render: (r) => (r.averageRating == null ? '—' : `${Number(r.averageRating).toFixed(1)} ★`) },
+  { key: 'avg', label: tx('cols.average'), align: 'num', render: (r) => (r.averageRating == null ? tx('noReviewsYet') : `${Number(r.averageRating).toFixed(1)} ★`) },
   { key: 'dist', label: tx('cols.distribution'), render: (r) => [5, 4, 3, 2, 1].map((s) => r.distribution?.[s] ?? 0).join(' · ') },
 ];
 

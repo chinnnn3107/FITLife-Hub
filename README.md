@@ -4,7 +4,7 @@ A responsive web application for a fitness center chain with several branches. I
 
 The target users are the staff and Members of gyms in Vietnam. The interface is therefore in **Vietnamese by default**, with English as an option (language switch in the top bar), and the demo is given in Vietnamese.
 
-> **Status: Sprint 4 - Construction, Build 2 (release `sprint-4`).** The application runs end to end: browser → Express REST API → SQL Server. The use cases in [Working use cases](#-working-use-cases-build-2) were executed against the running build and are recorded in the test reports in [`docs/test/`](docs/test/). Work planned for Sprint 5 is listed in the Roadmap below.
+> **Status: Sprint 6 - Transition, final release for PA5 (`sprint-6`).** The application runs end to end: browser → Express REST API → SQL Server, with the AI assistant on Gemini and the Vietnamese demo seed. All 54 use cases are implemented and tested; the results are in [Working use cases](#-working-use-cases) and [Testing](#-testing). How to prepare and check the demo machine is in [Demo environment](#-demo-environment).
 
 ## ✨ Key Features
 
@@ -18,13 +18,13 @@ The target users are the staff and Members of gyms in Vietnam. The interface is 
 - ⭐ **Loyalty Tiers** - Tier rules, points per invoice, upgrade during the year and the yearly re-evaluation job on 1 January (UC 2.40, 2.41).
 - 📏 **Body Measurements & Exercise Library** - Measurements recorded by the Receptionist with BMI, progress for the Member; exercise library managed by the Admin and browsed by Members (UC 2.50 - 2.53).
 - 📊 **Reports** - Invoices and daily branch revenue, revenue dashboard, membership growth, peak hours and utilisation, PT ratings (UC 2.32 - 2.36).
-- 🤖 **Bounded AI Assistant** - FAQ answers and the Member's own information from FITLife data only, through read-only tools, with refusal and fallback messages; it never changes data (UC 2.38, 2.39). Runs as a separate demo server in Build 2.
+- 🤖 **Bounded AI Assistant** - FAQ answers and the Member's own information from FITLife data only, through read-only tools, with refusal and fallback messages; it never changes data (UC 2.38, 2.39). Runs in the API on Google Gemini and answers in FALLBACK mode without a key.
 
 Real online payment, online package purchase and package freeze are out of scope (agreed with the lecturer); packages are sold at the reception counter.
 
-## ✅ Working use cases (Build 2)
+## ✅ Working use cases
 
-The main flow of these use cases is implemented and was tested on the running application. Each row links to its test report.
+All 54 use cases of the [Use-Case Specification v1.3](docs/requirements/FITLife_Use_Case_Specification_v1.3.docx) are implemented and were tested on the running application. The table shows examples of the main flows and links to the first test report of each group.
 
 | Use case | Actor | Where in the application | Test report |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ The main flow of these use cases is implemented and was tested on the running ap
 | UC 2.40 Manage member tiers | Admin | Management portal → Member tiers | [S4-11D](docs/test/FITLife_S4-11D_Test_Report.xlsx) |
 | UC 2.23 Manage branches | Admin | Management portal → Branches | [S4-11D](docs/test/FITLife_S4-11D_Test_Report.xlsx) |
 
-The consolidated results are in [FITLife_Test_Cases_v1.0.xlsx](docs/test/FITLife_Test_Cases_v1.0.xlsx) and [FITLife_Test_Report_v1.0.xlsx](docs/test/FITLife_Test_Report_v1.0.xlsx).
+The final results of every use case, after the re-tests, are in [FITLife_Test_Cases_v1.1.xlsx](docs/test/FITLife_Test_Cases_v1.1.xlsx) and [FITLife_Test_Report_v1.1.xlsx](docs/test/FITLife_Test_Report_v1.1.xlsx).
 
 ## 📁 Project Structure
 
@@ -47,7 +47,7 @@ FITLife-Hub/
 ├── README.md                                   # This file
 ├── docs/
 │   ├── analysis and design/
-│   │   ├── FITLife_Software_Architecture_Document_v1.1.docx
+│   │   ├── FITLife_Software_Architecture_Document_v1.2.docx
 │   │   ├── FITLife_API_Contract_Specification_v1.2.docx
 │   │   ├── FITLife_Conceptual_And_Logical_Design_v1.2.docx
 │   │   ├── FITLife_Conceptual_ERD.html         # Interactive ERD
@@ -56,23 +56,25 @@ FITLife-Hub/
 │   │   ├── FITLife_AI_Assistant_Prompt_and_Guardrail_Document_v1_0.docx
 │   │   └── UI_Design/                          # UI Design Document and mockups
 │   ├── management/
-│   │   ├── FITLife_Software_Development_Plan_v1.1.pdf
-│   │   ├── FITLife_Tools_Setup_Documentation.pdf
+│   │   ├── FITLife_Software_Development_Plan_v1.2.docx
+│   │   ├── FITLife_Tools_Setup_Documentation_v1.1.docx
 │   │   └── weekly_reports/                     # Weekly progress reports
 │   ├── requirements/
-│   │   ├── FITLife_Vision_Document_v1.1.pdf
-│   │   ├── FITLife_Use_Case_Specification_v1.2.docx   # UC 2.1 - 2.54
+│   │   ├── FITLife_Vision_Document_v1.2.docx
+│   │   ├── FITLife_Use_Case_Specification_v1.3.docx   # UC 2.1 - 2.54
 │   │   ├── FITLife-Interview-Form-Question-Guide-S1-03.pdf
 │   │   └── Interview Records/                  # Stakeholder interview recordings
 │   ├── templates/                              # Course RUP document and test templates
 │   └── test/
-│       ├── FITLife_Test_Plan_v1.1.docx         # System test plan
-│       ├── FITLife_S4-06*_Test_Cases.xlsx      # Test cases per use-case group
-│       ├── FITLife_S4-11*_Test_Report.xlsx     # Test execution reports
-│       ├── FITLife_S4-11*_Test_Data.sql        # Data used for each test run
-│       ├── FITLife_Test_Cases_v1.0.xlsx        # Consolidated test cases
-│       ├── FITLife_Test_Report_v1.0.xlsx       # Consolidated test report
-│       └── evidence/                           # Screenshots of the test runs
+│       ├── FITLife_Test_Plan_v1.2.docx         # System test plan
+│       ├── FITLife_Test_Cases_v1.1.xlsx        # 475 test cases of the 54 use cases
+│       ├── FITLife_Test_Report_v1.1.xlsx       # Test results, defects and re-tests
+│       ├── FITLife_Automated_Testing_Report_v1.0.docx  # Unit tests, Cypress tests and coverage
+│       ├── FITLife_Feature_Scenario_Mapping.xlsx       # Features and Cypress scenarios
+│       ├── reports/                            # Coverage and Cypress reports (HTML)
+│       ├── cypress/                            # Automated system tests
+│       ├── FITLife_S4-*, FITLife_S5-*          # Test cases, reports and data of each task
+│       └── evidence/                           # Screenshots and logs of the test runs
 ├── pa/                                         # Assignment submissions PA0 - PA5
 └── src/
     ├── client/                                 # Frontend (no build step)
@@ -92,8 +94,8 @@ FITLife-Hub/
     │   │   ├── middleware/                     # Authentication, roles, security, errors
     │   │   ├── modules/                        # One folder per business module (see below)
     │   │   └── jobs/                           # Scheduled jobs (node-cron)
-    │   ├── tests/                              # Unit, API and SQL integration tests
-    │   ├── assistant/                          # AI assistant demo server (Python) and its tests
+    │   ├── tests/                              # Unit, API and SQL integration tests, testing agent
+    │   ├── assistant/                          # Guides of the AI assistant (the code is in modules/assistant)
     │   └── .env.example                        # Environment template
     └── database/                               # SQL Server
         ├── run-all.ps1                         # Rebuilds and seeds FITLifeDB
@@ -114,7 +116,7 @@ Each part has its own README with details: [frontend](src/client/README.md), [ba
 - **Node.js 20** or later and npm.
 - **Microsoft SQL Server 2019** or later (Express is fine) with **SQL Server Authentication** (Mixed Mode) enabled, and the `sqlcmd` command-line tool. The backend connects only with a SQL login (user + password). Help: [database README, section 3](src/database/README.md#3-connection-settings).
 - Windows PowerShell (for the database script), Git and a modern browser.
-- Python 3.10 or later, only for the AI assistant demo.
+- Optional: a Google Gemini API key for the AI assistant ([get one here](https://aistudio.google.com/apikey)). Without it the assistant still answers, in FALLBACK mode.
 
 ### 2. Clone the repository
 
@@ -175,6 +177,9 @@ Change these only if your SQL Server is different:
 | `DB_INSTANCE` | empty | Named instance with SQL Browser, for example `SQLEXPRESS` (then `DB_PORT` is ignored) |
 | `DB_PORT` | `1433` | The instance listens on another port |
 | `DB_USER` | `sa` | You use another SQL login, for example `fitlife_app` |
+| `CLIENT_URL` | `http://localhost:5500` | Set `http://localhost:3000` when you open the app from the API (step 5); it is the address in the password reset link |
+| `GEMINI_API_KEY` | empty | Put your Gemini key to get real AI answers; empty = FALLBACK answers only |
+| `SMTP_HOST` | empty | Leave empty for the demo: the password reset link is written to the API log instead of being emailed |
 
 Leave `DB_NAME=FITLifeDB` and the other values as they are. All variables are listed in [Configuration](#-configuration).
 
@@ -185,7 +190,7 @@ npm install
 npm start
 ```
 
-The API is ready when the log shows `FITLife web login http://localhost:3000/`. Outside production it also serves the frontend from `src/client`. If it stops at once, read the message: `Invalid environment configuration` names the missing or wrong variable (for example `JWT_SECRET`), and `ELOGIN` means the SQL login or password is wrong (see [backend README, Troubleshooting](src/server/README.md#9-troubleshooting)). Use `npm run dev` to restart automatically on changes.
+The API is ready when the log shows `FITLife web login http://localhost:3000/`. Check it with **http://localhost:3000/health**: it must return `"status":"ok"` and `"database":{"status":"up","name":"FITLifeDB"}` (HTTP 503 with `"degraded"` means the API cannot reach SQL Server). Outside production it also serves the frontend from `src/client`. If it stops at once, read the message: `Invalid environment configuration` names the missing or wrong variable (for example `JWT_SECRET`), and `ELOGIN` means the SQL login or password is wrong (see [backend README, Troubleshooting](src/server/README.md#9-troubleshooting)). Use `npm run dev` to restart automatically on changes.
 
 ### 5. Open the application
 
@@ -208,22 +213,18 @@ Every account created by the seed uses the password **`abc123`**.
 
 | Role | Email | Portal |
 | --- | --- | --- |
-| Admin | `william.hayes@gmail.com` | Management |
-| Branch Manager | `michael.turner@gmail.com` | Management |
-| Receptionist | `emily.carter@gmail.com` | Staff |
-| Personal Trainer | `james.parker@gmail.com` | Staff |
-| Instructor | `sophia.ramirez@gmail.com` | Staff |
-| Member | `adam.nelson@gmail.com` | Member |
+| Admin | `nam.nguyen@gmail.com` | Management |
+| Branch Manager | `bao.tran@gmail.com` | Management |
+| Receptionist | `lan.vo@gmail.com` | Staff |
+| Personal Trainer | `huy.pham@gmail.com` | Staff |
+| Instructor | `chi.huynh@gmail.com` | Staff |
+| Member | `hung.hoang@gmail.com` | Member |
 
-`andrew.collins@gmail.com` belongs to an employee who has left, so the login is rejected (alternative flow of UC 2.2). The data used for each test run is in `docs/test/FITLife_S4-11*_Test_Data.sql`; run a script in SSMS after the seed to reproduce that run.
+`tung.pham@gmail.com` belongs to an employee who has left, so the login is rejected (alternative flow of UC 2.2). All 16 seed accounts and the demo data of each member are listed in [src/database/README.md](src/database/README.md#7-demo-accounts-and-data). The data used for each test run is in `docs/test/FITLife_S4-11*_Test_Data.sql`; run a script in SSMS after the seed to reproduce that run.
 
-### 7. AI assistant demo
+### 7. AI assistant
 
-```powershell
-python -B src/server/assistant/server.py
-```
-
-Open **http://127.0.0.1:8080** and log in with `an@fitlife.demo` or `binh@fitlife.demo`, password `demo123`. This server serves the same frontend with the assistant API on synthetic data; the other portal pages need the Express API above. Details: [assistant README](src/server/assistant/README.md), [TESTING.md](src/server/assistant/TESTING.md) and the [Prompt & Guardrail Document](docs/analysis%20and%20design/FITLife_AI_Assistant_Prompt_and_Guardrail_Document_v1_0.docx).
+The assistant is part of the Express API (`POST /ai/chat`, `DELETE /ai/conversations/{id}`) and reads the same SQL Server data. Log in as the Member `hung.hoang@gmail.com` and open the chat button (bottom right) or **AI assistant** in the menu. Details: [assistant README](src/server/assistant/README.md), [TESTING.md](src/server/assistant/TESTING.md) and the [Prompt & Guardrail Document](docs/analysis%20and%20design/FITLife_AI_Assistant_Prompt_and_Guardrail_Document_v1_0.docx).
 
 ## 🎯 Features & API
 
@@ -247,7 +248,7 @@ All endpoints are under `/api/v1` and follow the [API Contract Specification v1.
 | Retail & Inventory (`catalog`, `inventory`) | products, variants, images, stock | 2.30 | Đạt [DatPham211](https://github.com/DatPham211) |
 | POS & Invoices (`sales`) | checkout lookups, invoices, Spa visits | 2.31, 2.32, 2.54 | Đạt [DatPham211](https://github.com/DatPham211) |
 | Reports (`reporting`) | revenue, growth, peak hours, PT ratings | 2.33 - 2.36 | Đạt [DatPham211](https://github.com/DatPham211) |
-| AI Assistant (`assistant/`, demo) | `/assistant/*` on the demo server | 2.38, 2.39 | Đạt [DatPham211](https://github.com/DatPham211) |
+| AI Assistant (`assistant`) | `/ai/chat`, `/ai/conversations/{id}` | 2.38, 2.39 | Đạt [DatPham211](https://github.com/DatPham211) |
 
 The full list of endpoints, request and response bodies and error codes of each module is in the API Contract and in the [backend README](src/server/README.md).
 
@@ -272,10 +273,10 @@ Shared responsive frontend (HTML / CSS / JavaScript ES modules, VI/EN)
               SQL Server  FITLifeDB
               tables · triggers · views · stored procedures
 
-              AI assistant demo (Python) → read-only tools → FITLife data, guardrails, fallback
+              AI assistant module → guardrails → read-only FITLife data → Google Gemini API, or fallback
 ```
 
-The design is described in the [Software Architecture Document v1.1](docs/analysis%20and%20design/FITLife_Software_Architecture_Document_v1.1.docx) and the database in the [Conceptual and Logical Design v1.2](docs/analysis%20and%20design/FITLife_Conceptual_And_Logical_Design_v1.2.docx).
+The design is described in the [Software Architecture Document v1.2](docs/analysis%20and%20design/FITLife_Software_Architecture_Document_v1.2.docx) and the database in the [Conceptual and Logical Design v1.2](docs/analysis%20and%20design/FITLife_Conceptual_And_Logical_Design_v1.2.docx).
 
 ### Technical Stack
 
@@ -288,8 +289,8 @@ The design is described in the [Software Architecture Document v1.1](docs/analys
 | Security | JWT (8 hours), `bcryptjs`, role checks on the server, session revocation, Helmet, CORS allowlist, rate limiting on login and password endpoints |
 | Jobs | `node-cron` in time zone Asia/Ho_Chi_Minh |
 | Mail | `nodemailer` for password recovery (the link is logged when SMTP is not configured) |
-| AI | Python demo server with read-only tools, refusal rules and fallback messages |
-| Tests | `node:test` (unit, API, SQL integration), Python tests for the assistant, manual system tests from the Test Plan |
+| AI | Google Gemini API called by the backend, with read-only FITLife data, guardrails, refusal rules and fallback messages |
+| Tests | `node:test` (unit, API, SQL integration) with a testing agent, `c8` for coverage, Cypress for system tests, manual system tests from the Test Plan |
 
 ### User Roles & Portals
 
@@ -322,6 +323,8 @@ The API reads `src/server/.env` (never committed; copy `.env.example`). Main var
 | `JWT_EXPIRES_IN` | `8h` | Token life: one working shift, no refresh token |
 | `CLIENT_URL` | `http://localhost:3000` | Address of the frontend, used in the password reset link (`http://localhost:5500` when it is served by Live Server) |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | empty | Mail for password recovery; empty writes the link to the log |
+| `AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini`, -, `gemini-3.5-flash-lite` | AI assistant model; an empty key or `AI_PROVIDER=none` gives FALLBACK answers only |
+| `AI_TIMEOUT_MS` | `10000` | Time limit of one model call; on timeout or quota error the answer is FALLBACK |
 | `SCHEDULER_ENABLED` | `true` | Runs the scheduled jobs; only one API instance may have it on |
 | `DEV_AUTH` | `false` | Development only; keep `false` |
 
@@ -348,29 +351,87 @@ npm run check       # syntax check of every source file
 npm run test:unit   # unit tests, no database needed
 npm run test:api    # HTTP contract tests with stubbed repositories, no database
 npm test            # all tests; the root-level *.api.test.js use the database in .env (build and seed it first)
+npm run test:coverage   # all tests that need no database, with the coverage report in coverage/unit
+npm run test:agent -- booking   # testing agent: generates and runs the unit tests of one module (or: all)
 ```
 
-The SQL integration suite runs only with `SQL_TEST_ENABLED=1` and creates and removes its own test database (see [tests/README.md](src/server/tests/README.md)). The assistant has its own tests, described in [TESTING.md](src/server/assistant/TESTING.md).
+The SQL integration suite runs only with `SQL_TEST_ENABLED=1` and creates and removes its own test database (see [tests/README.md](src/server/tests/README.md)). The assistant tests are part of `npm test`, described in [TESTING.md](src/server/assistant/TESTING.md).
 
-### System test documents
+The testing agent needs an AI coding agent on the machine; see [tests/README.md, section 4](src/server/tests/README.md#4-testing-agent-s5-14).
+
+### System tests (Cypress)
+
+At least five scenarios for each of the 54 use cases. Needs Node.js 22 and the database; the first run needs the setup in the [Cypress README](docs/test/cypress/README.md). `db:reset` **deletes all data** in `FITLifeDB` and loads the demo data again.
+
+```powershell
+cd docs/test/cypress
+npm install
+npm run db:reset
+npm run cy:run        # all specs, with the application already running
+npm run cy:coverage   # all specs with the coverage of the API; stop your own server first
+```
+
+### Results (27/12/2026)
+
+| Measurement | Result |
+| --- | --- |
+| Manual system tests | 475 of 475 test cases passed |
+| Unit tests | 2,648 of 2,648 passed |
+| Cypress scenarios | 418 of 421 passed; the 3 failures are the open defects B048, B049 and B060 |
+| Statement coverage | 99.6% (unit tests), 93.2% (system tests) |
+| Functional coverage | 98.5% |
+| Defects | 60 found, 55 closed, 5 open (2 medium, 3 low) |
+
+### Test documents
 
 | Document | Content |
 | --- | --- |
-| [Test Plan v1.1](docs/test/FITLife_Test_Plan_v1.1.docx) | Scope, environment, test case ID convention, schedule |
-| [S4-06A Test Cases](docs/test/FITLife_S4-06A_Test_Cases.xlsx) | Accounts, staff and check-in (14 use cases) |
-| [S4-06B Test Cases](docs/test/FITLife_S4-06B_Test_Cases.xlsx) | PT booking, group sessions and training plan (13 use cases) |
-| [S4-06C Test Cases](docs/test/FITLife_S4-06C_Test_Cases.xlsx) | Packages, POS, revenue and AI assistant (13 use cases) |
-| [S4-06D Test Cases](docs/test/FITLife_S4-06D_Test_Cases.xlsx) | Branches, loyalty, group classes and body measurements (14 use cases) |
-| S4-11A - S4-11D Test Reports | Execution of the use cases in [Working use cases](#-working-use-cases-build-2), with data scripts and [evidence](docs/test/evidence/) |
-| [Test Cases v1.0](docs/test/FITLife_Test_Cases_v1.0.xlsx) / [Test Report v1.0](docs/test/FITLife_Test_Report_v1.0.xlsx) | Consolidated test cases and report |
+| [Test Plan v1.2](docs/test/FITLife_Test_Plan_v1.2.docx) | Scope, environment, test case ID convention, schedule |
+| [Test Cases v1.1](docs/test/FITLife_Test_Cases_v1.1.xlsx) | 475 test cases of the 54 use cases |
+| [Test Report v1.1](docs/test/FITLife_Test_Report_v1.1.xlsx) | Results by use case, defects and re-tests |
+| [Automated Testing Report v1.0](docs/test/FITLife_Automated_Testing_Report_v1.0.docx) | Testing agent, unit tests, Cypress tests and coverage |
+| [Feature and Scenario Mapping](docs/test/FITLife_Feature_Scenario_Mapping.xlsx) | Features of each use case and the scenarios that cover them |
+| [Coverage report](docs/test/reports/FITLife_Coverage_Report.html) / [Cypress report](docs/test/reports/FITLife_Cypress_Report.html) | HTML reports; download them to open them |
+| [Evidence](docs/test/evidence/) | Screenshots and logs of the test runs |
 
 Done means: acceptance criteria met, a teammate-approved pull request, relevant tests passing, documentation updated, and no known blocker or critical defect.
 
+## 🎬 Demo environment
+
+The demo, the rehearsals and the presentation run on a **local demo machine** set up with [Quick Start](#-quick-start). The cloud deployment (S5-34) is still in progress; when it is ready, this machine stays as the backup.
+
+### Before each rehearsal or the demo
+
+1. **Pull the frozen code** (`main` after the code freeze) and run `npm install` in `src/server`.
+2. **Check `.env`:** `CLIENT_URL=http://localhost:3000`, `GEMINI_API_KEY` filled in (ask the AI owner for the key; never commit it), `SMTP_HOST` empty so that the password reset link appears in the API log, `SCHEDULER_ENABLED=true`.
+3. **Run the checks** in `src/server`: `npm run check` and `npm test` must pass. The root-level `*.api.test.js` and `*.service.test.js` files run against `FITLifeDB` and leave some test rows (packages, work schedules), so run them **before** step 4.
+4. **Rebuild the database on the day.** The seed dates are relative to the day it runs (yesterday's sessions, today's shifts, bookings in the next days), so run `run-all.ps1` again on the demo day (see [step 3](#3-create-and-seed-the-database)). It deletes all data: the test rows of step 3 and what was created in the previous rehearsal.
+5. **Start the API** with `npm start` and open http://localhost:3000/health: `"status":"ok"` and `"database":{"status":"up"}`.
+6. **Prepare the browser:** set `localStorage.setItem('fitlife.apiBaseUrl', '/api/v1')` once ([step 5](#5-open-the-application)), leave the language on Tiếng Việt, and log in once with each [demo account](#6-demo-accounts) to be sure it works.
+7. **Run the demo scenario** from start to end: Receptionist check-in and counter checkout, Member PT booking and AI assistant question, Branch Manager / Admin reports. In the chat, an answer without the *Câu trả lời dự phòng* (fallback) label shows that the Gemini key works.
+
+### Backup
+
+- A **second machine** (another member's laptop) is set up the same way from this README, with its own SQL Server, `.env` and seed, and is checked with the same steps the day before. It needs no Internet except for the Gemini answers.
+- Without Internet the whole demo still works; only the assistant switches to FALLBACK answers.
+- If the data is changed during a rehearsal, run `run-all.ps1` again to get the seed back.
+
+### Common problems
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `/health` returns 503 `degraded` | SQL Server is stopped or `.env` points to the wrong instance: start the service, check `DB_SERVER`, `DB_INSTANCE`, `DB_PORT` |
+| `Invalid environment configuration` at start | A required variable is missing; the message names it (usually `JWT_SECRET` or `DB_PASSWORD`) |
+| Pages show sample data, or the dashboard numbers do not match the seed | The `fitlife.apiBaseUrl` step was not done in this browser |
+| Login rejected for a demo account | The database was not seeded, or the account is `tung.pham@gmail.com` (rejected on purpose) |
+| Port 3000 already in use | Another API is still running: close it, or set `PORT` and `CLIENT_URL` to another port |
+| Every AI answer has the *Câu trả lời dự phòng* (fallback) label | `GEMINI_API_KEY` is empty or wrong, the quota is used up, or there is no Internet |
+
 ## 🚢 Deployment
 
-Build 2 runs locally (API, frontend and SQL Server on one machine), as described in [Quick Start](#-quick-start). Outside production the API serves the frontend itself.
+The application runs locally (API, frontend and SQL Server on one machine), as described in [Quick Start](#-quick-start). Outside production the API serves the frontend itself.
 
-For a production deployment the SAD plans: the frontend as static files, the API on a Node.js host, Azure SQL Database, `NODE_ENV=production` (the API then stops serving the frontend and the default upload folder), persistent folders for `IMAGE_UPLOAD_DIR` and `PLAN_UPLOAD_DIR`, SMTP configured, and `SCHEDULER_ENABLED=true` on one instance only.
+The target hosting is Render for the web client and the API, and Azure SQL Database for the database. The move to Azure SQL and the deployment are in progress. A production deployment needs `NODE_ENV=production` (the API then stops serving the frontend and the default upload folder), persistent folders for `IMAGE_UPLOAD_DIR` and `PLAN_UPLOAD_DIR`, SMTP configured, and `SCHEDULER_ENABLED=true` on one instance only.
 
 Each sprint build is published on the [Releases page](https://github.com/chinnnn3107/FITLife-Hub/releases):
 
@@ -378,10 +439,11 @@ Each sprint build is published on the [Releases page](https://github.com/chinnnn
 | --- | --- | --- |
 | `sprint-1` | S1 | Inception documents: proposal, Vision, plan, interviews, first UI sketches |
 | `sprint-4` | S4 | Build 2: working application, Test Plan, test cases and test reports |
+| `sprint-6` | S6 | Final release for PA5: all 54 use cases, AI assistant on Gemini, unit and Cypress tests with coverage, updated documents |
 
 ## 🗺️ Roadmap
 
-The project combines the RUP phases with five two-week Scrum sprints.
+The project combines the RUP phases with six Scrum sprints. The plan is in the [Software Development Plan v1.2](docs/management/FITLife_Software_Development_Plan_v1.2.docx).
 
 | Sprint | Dates (2026) | Phase / milestone | Outcome |
 | --- | --- | --- | --- |
@@ -389,7 +451,8 @@ The project combines the RUP phases with five two-week Scrum sprints.
 | S2 | 19/10 - 01/11 | Elaboration | ✅ Use-case specification, revised Vision and SDP v1.1, conceptual ERD, revised prototype; PA2 |
 | S3 | 02/11 - 15/11 | Elaboration / Build 1 | ✅ Conceptual & Logical Design, SAD, API Contract, database scripts, backend and frontend foundation, login and RBAC, first modules (branches, check-in, loyalty, packages, PT booking, retail, AI assistant foundation); PA3 |
 | S4 | 16/11 - 29/11 | Construction / Build 2 | ✅ All modules continued and integrated, group classes, staff, members, body measurements, UI aligned with the prototype, Test Plan, test cases for the 54 use cases, test execution and reports, SAD v1.1, AI guardrail document; PA4, release `sprint-4` |
-| S5 | 30/11 - 13/12 | Construction / Build 3 | ⏳ Remaining reports and screens, AI assistant integrated with the API, regression and fixes from the test reports, final deployment and demo; PA5 |
+| S5 | 30/11 - 13/12 | Construction / Build 3 | ✅ Defects of Build 2 fixed and re-tested, remaining reports and screens, AI assistant in the API on Gemini, Vietnamese demo data, Cypress and unit testing agent set up |
+| S6 | 14/12 - 29/12 | Transition | ⏳ Unit tests and Cypress scenarios with coverage, test reports and documents updated, release `sprint-6`; PA5 on 27/12 and the presentation on 29/12. Cloud deployment in progress |
 
 ## 🤝 Contributing
 

@@ -62,4 +62,7 @@ router.use(require('./modules/sales/sales.routes'));
 router.use(require('./modules/reporting/reporting.routes'));
 router.use(require('./modules/inventory/inventory.routes'));
 
+// S4 (SCRUM-112): AI assistant, POST /ai/chat and DELETE /ai/conversations/{id} (UC 2.38, 2.39). Member only, read only.
+router.use('/ai', require('./modules/assistant/assistant.routes'));
+
 module.exports = router;

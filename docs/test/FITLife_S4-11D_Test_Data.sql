@@ -40,8 +40,8 @@ SET XACT_ABORT ON;
 SET NOCOUNT ON;
 
 -- Guards (same batch as the data, so THROW stops the whole script)
-IF NOT EXISTS (SELECT 1 FROM dbo.ACCOUNT WHERE Email = 'sophia.ramirez@gmail.com')
-    THROW 51000, 'The demo seed (06-demo-seed.sql) is not loaded: sophia.ramirez@gmail.com is missing.', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.ACCOUNT WHERE Email = 'chi.huynh@gmail.com')
+    THROW 51000, 'The demo seed (06-demo-seed.sql) is not loaded: chi.huynh@gmail.com is missing.', 1;
 IF EXISTS (SELECT 1 FROM dbo.ACCOUNT WHERE Email = 'noah.fischer@gmail.com')
     THROW 51001, 'This script has already been run on this database (noah.fischer@gmail.com exists).', 1;
 

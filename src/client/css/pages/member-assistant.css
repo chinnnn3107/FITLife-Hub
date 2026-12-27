@@ -204,3 +204,9 @@
 .ai-conversation .card__header > div {
   flex: 1 1 20rem;
 }
+
+.chat-line--error .message {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}

@@ -284,7 +284,11 @@ describe('Work shifts and work schedules (UC 2.16, 2.24, 2.26)', () => {
     await workScheduleService.createSchedules({ employeeId: 3, workDate: WORK_DATE, shiftIds: [3] }, managerOfBranch1);
 
     assert.equal(queuedSlots.length, 5);
-    assert.deepEqual(queuedSlots[0], { date: WORK_DATE, timeSlotId: 12, branchId: 1 });
+    const { trainerName, branchName, ...slot } = queuedSlots[0];
+    assert.deepEqual(slot, { date: WORK_DATE, timeSlotId: 12, branchId: 1 });
+    // The email names the PT and the branch of the free slot (UC 2.48 step 3).
+    assert.ok(trainerName, 'the PT is named');
+    assert.ok(branchName, 'the branch is named');
   });
 
   it('TC-WS-14 an Instructor cannot get a work schedule (422 EMPLOYEE_NOT_SCHEDULABLE, GRP-03)', async () => {

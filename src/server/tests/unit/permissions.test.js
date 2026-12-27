@@ -1,6 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+require('../helpers'); // safe environment values
 const {filters}=require('../../src/modules/reporting/reporting.service');
 const {today,camel}=require('../../src/shared/salesUtils');
 test('Receptionist sees today at own branch only',()=>{

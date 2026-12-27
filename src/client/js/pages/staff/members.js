@@ -56,7 +56,7 @@ function setup({ root }) {
   function showNotFound(scannedCode) {
     replaceChildren(profile,
       muted(label('notFound', { query: scannedCode })),
-      el('p', {}, el('a', { class: 'btn btn--primary btn--sm', href: appUrl('pages/staff/checkout.html') },
+      el('p', {}, el('a', { class: 'btn btn--primary btn--sm', href: appUrl('pages/staff/checkout.html?customer=new') },
         t('memberData.members.createWithPackage'))));
   }
 

@@ -98,7 +98,7 @@ test('real SQL Server checkout, concurrency, rollback, snapshots and revenue', {
       await inventory.change(manager,1,5,{quantity:30},true);
     });
     await t.test('SQL unique constraint rejects duplicate null variant attributes',async()=>{
-      await assert.rejects(catalog.addVariant(2,{size:'1L',flavour:null,colour:'Black',price:150000,isOnSale:true}),{code:'DUPLICATE_VALUE'});
+      await assert.rejects(catalog.addVariant(2,{size:'1L',flavour:null,colour:'Xanh',price:150000,isOnSale:true}),{code:'DUPLICATE_VALUE'});
     });
     await t.test('new member, PT purchased package and points commit together',async()=>{
       const result=await checkout({discountAmount:0,newMember:{fullName:'Checkout candidate',phoneNumber:'0909999001',nationalId:'079999999001',gender:'FEMALE',dateOfBirth:'2000-01-01',email:'new@example.test'},lines:[{type:'PACKAGE',packageId:4,trainerId:3}]});

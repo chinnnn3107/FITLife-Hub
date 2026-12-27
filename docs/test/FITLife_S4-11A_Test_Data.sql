@@ -27,7 +27,7 @@ IF EXISTS (SELECT 1 FROM dbo.ACCOUNT WHERE Email LIKE 'test.%@gmail.com')
 
 BEGIN TRANSACTION;
 
-DECLARE @hash VARCHAR(255) = (SELECT PasswordHash FROM dbo.ACCOUNT WHERE Email = 'adam.nelson@gmail.com');
+DECLARE @hash VARCHAR(255) = (SELECT PasswordHash FROM dbo.ACCOUNT WHERE Email = 'hung.hoang@gmail.com');
 DECLARE @people TABLE (Ord INT, FullName NVARCHAR(100), Phone VARCHAR(15), NationalID VARCHAR(12),
                      Gender VARCHAR(10), Email VARCHAR(100), IssuedAt DATETIME);
 INSERT INTO @people VALUES

@@ -14,8 +14,8 @@
  *   </body>
  *
  * mountShell() also guards access: no session -> login page; wrong role for
- * this portal -> that role's own portal. In DEV_MODE a mock user is created
- * when nobody is logged in, so pages can be opened directly.
+ * this portal, or for this page (nav item `roles`, see canOpen in navConfig.js) -> that role's own portal.
+ * In DEV_MODE a mock user is created when nobody is logged in, so pages can be opened directly.
  * Exception: portal 'public' (pages/public/) skips the guard entirely - anyone
  * can open it, logged in or not.
  *
@@ -27,7 +27,7 @@ import { getSession, clearSession } from '../core/session.js';
 import { api } from '../api/apiClient.js';
 import { appUrl, goTo, isCurrentPage } from '../core/paths.js';
 import { startMockSession, defaultRoleFor } from '../core/devSession.js';
-import { navFor } from './navConfig.js';
+import { navFor, canOpen } from './navConfig.js';
 import { el, initials } from '../utils/dom.js';
 import { icon } from '../components/icons.js';
 import { mountChatWidget } from '../components/chatWidget.js';
@@ -35,14 +35,15 @@ import { publicFooter } from './publicFooter.js';
 import { watchStatValues } from '../utils/fitStatValues.js';
 import { t, applyTranslations, setLang, getLang, otherLang, LANGUAGES } from '../i18n/index.js';
 
-function resolveSession(portal) {
+function resolveSession(portal, active) {
   let session = getSession();
   if (!session && DEV_MODE) session = startMockSession(defaultRoleFor(portal));
   if (!session) {
-    goTo('index.html');
+    // A visitor: the login page says why (and, for some pages, what the visitor needs first).
+    goTo(`index.html?reason=login-required&page=${encodeURIComponent(`${portal}/${active || ''}`)}`);
     return null;
   }
-  const allowed = PORTALS[portal].roles.includes(session.user.role);
+  const allowed = PORTALS[portal].roles.includes(session.user.role) && canOpen(portal, active, session.user.role);
   if (!allowed) {
     const own = portalForRole(session.user.role);
     goTo(own ? PORTALS[own].home : 'index.html');
@@ -268,7 +269,7 @@ export function mountShell({ portal, active, chatWidget = true } = {}) {
   });
 
   const isPublic = portal === 'public';
-  const session = isPublic ? getSession() : resolveSession(portal);
+  const session = isPublic ? getSession() : resolveSession(portal, active);
   if (!session && !isPublic) return null;
   const user = session?.user || null;
 

@@ -231,7 +231,7 @@ async function checkOut(user, body) {
     memberId = user.personId;
   }
   if (!memberId) {
-    throw validation([{ field: 'memberId', code: 'REQUIRED', message: 'memberId is required.' }]);
+    throw validation([{ field: 'memberId', code: 'REQUIRED', message: msg('Cần chọn hội viên (memberId).', 'memberId is required.') }]);
   }
 
   const open = await checkInRepository.findOpenCheckIn(null, memberId);

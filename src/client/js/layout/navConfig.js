@@ -83,7 +83,7 @@ export const NAV = {
 
     // UC 2.9, 2.30: packages, products and stock on one screen, as in the prototype (Admin; Branch Manager: stock).
     { id: 'catalog', href: 'pages/management/catalog.html', icon: 'box', group: 'operations', roles: [ADMIN, BRANCH_MANAGER] },
-    { id: 'member-tiers', href: 'pages/management/member-tiers.html', icon: 'card', group: 'operations' }, // UC 2.40 (read: every role; add / edit / delete: Admin only, guard inside the page)
+    { id: 'member-tiers', href: 'pages/management/member-tiers.html', icon: 'card', group: 'operations', roles: [ADMIN] }, // UC 2.40: managed by the Admin only (TC-UC2.40-11); other roles read the tiers through GET /member-tiers
     { id: 'invoices', href: 'pages/management/invoices.html', icon: 'receipt', group: 'operations' }, // UC 2.42
     { id: 'branches', href: 'pages/management/branches.html', icon: 'building', group: 'operations' }, // UC 2.23 (read: every role; add / edit: Admin only, guard inside the page)
     { id: 'time-slots', href: 'pages/management/time-slots.html', icon: 'clock', group: 'operations' }, // UC 2.24 (read: every role; add / edit / delete: Admin only, guard inside the page)
@@ -91,6 +91,19 @@ export const NAV = {
     { id: 'account', href: 'pages/account/settings.html', icon: 'settings', group: 'operations' }, // UC 2.4
   ],
 };
+
+/**
+ * May the role open the page of nav item `active` in this portal? A page is closed to a role when it has a nav item
+ * that lists `roles` and no item with the same page lets the role in (UC 2.2 AF2: a page opened by URL by another
+ * role goes back to the role's own portal). Pages without a nav item are left to their own checks.
+ */
+export function canOpen(portal, active, role) {
+  const items = NAV[portal] || [];
+  const item = items.find((i) => i.id === active);
+  if (!item) return true;
+  const page = item.href.split('#')[0];
+  return items.some((i) => i.href.split('#')[0] === page && (!i.roles || i.roles.includes(role)));
+}
 
 const camel = (id) => id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 

@@ -219,12 +219,16 @@ async function prepareInvoice(tx, user, input, lockedMember) {
   return { lines: pricedLines, ...totals };
 }
 
-function priceChanged() {
-  fail(
+// UC 2.31 AF2: the refusal carries the revised total so the screen can show it for reconfirmation.
+function priceChanged(totalAmount) {
+  throw new AppError(
     409,
     "PRICE_CHANGED",
-    "Số tiền đã thay đổi. Hãy tính lại và xác nhận thanh toán.",
-    "The total changed. Preview and reconfirm payment.",
+    msg(
+      "Số tiền đã thay đổi. Hãy tính lại và xác nhận thanh toán.",
+      "The total changed. Preview and reconfirm payment.",
+    ),
+    totalAmount === undefined ? undefined : [{ field: "expectedTotalAmount", code: "PRICE_CHANGED", totalAmount: totalAmount }],
   );
 }
 
@@ -255,7 +259,7 @@ async function checkout(user, input) {
 
     // Steps 1-2: check and price the cart. The total must be the one the customer paid.
     const draft = await prepareInvoice(tx, user, body, lockedMember);
-    if (draft.totalAmount !== body.expectedTotalAmount) priceChanged();
+    if (draft.totalAmount !== body.expectedTotalAmount) priceChanged(draft.totalAmount);
 
     // Step 1: create the new member and their account.
     let newMember = null;

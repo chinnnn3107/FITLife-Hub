@@ -15,7 +15,7 @@ import { renderTable, renderTableLoading } from '../../components/table.js';
 import { badge } from '../../components/badge.js';
 import { cells, rowButton, rowActions, registrationsDialog } from '../../components/groupSession.js';
 import { dayLabel } from '../../components/ptSession.js';
-import { el } from '../../utils/dom.js';
+import { el, replaceChildren } from '../../utils/dom.js';
 import { toIsoDate, addDays } from '../../utils/format.js';
 import { showError } from '../../utils/errorDisplay.js';
 import { t } from '../../i18n/index.js';
@@ -60,13 +60,70 @@ function fillStats(sessions) {
   $('stat-waiting').textContent = sessions.filter((s) => s.status === 'SCHEDULED' && s.hasEnded).length;
 }
 
+// UC 2.45, step 2: the instructor views the sessions as a list, by day or by week (Monday to Sunday).
+const view = { mode: 'all', anchor: TODAY, sessions: [] };
+
+function weekOf(day) {
+  const d = new Date(`${day}T00:00:00`);
+  const monday = addDays(d, -((d.getDay() + 6) % 7));
+  return { from: toIsoDate(monday), to: toIsoDate(addDays(monday, 6)) };
+}
+
+function renderInstructor() {
+  let rows = view.sessions;
+  let empty = t('group.staff.emptyIns');
+  let sub = t('group.staff.listSubIns');
+  if (view.mode === 'day') {
+    rows = rows.filter((s) => s.sessionDate === view.anchor);
+    empty = t('group.staff.emptyDay');
+    sub = t('group.staff.rangeDay', { date: dayLabel(view.anchor) });
+  } else if (view.mode === 'week') {
+    const { from, to } = weekOf(view.anchor);
+    rows = rows.filter((s) => s.sessionDate >= from && s.sessionDate <= to);
+    empty = t('group.staff.emptyWeek');
+    sub = t('group.staff.rangeWeek', { from: dayLabel(from), to: dayLabel(to) });
+  }
+  $('list-sub').textContent = sub;
+  $('view-date').value = view.anchor;
+  $('view-day-field').hidden = view.mode === 'all';
+  $('view-nav').hidden = view.mode === 'all';
+  replaceChildren(
+    $('view-tabs'),
+    ['all', 'day', 'week'].map((mode) =>
+      el('button', { type: 'button', 'aria-pressed': String(view.mode === mode), onClick: () => setView(mode) }, t(`group.staff.views.${mode}`)),
+    ),
+  );
+  renderTable($('list'), instructorColumns, rows, { emptyText: empty });
+}
+
+function setView(mode, anchor = view.anchor) {
+  view.mode = mode;
+  view.anchor = anchor || TODAY;
+  renderInstructor();
+}
+
+function moveView(step) {
+  const days = view.mode === 'week' ? 7 : 1;
+  setView(view.mode, toIsoDate(addDays(new Date(`${view.anchor}T00:00:00`), step * days)));
+}
+
+function setupViewBar() {
+  $('view-bar').hidden = false;
+  $('view-bar').addEventListener('submit', (e) => e.preventDefault());
+  $('view-date').addEventListener('change', () => setView(view.mode, $('view-date').value));
+  $('view-prev').addEventListener('click', () => moveView(-1));
+  $('view-next').addEventListener('click', () => moveView(1));
+  $('view-today').addEventListener('click', () => setView(view.mode, TODAY));
+}
+
 async function loadInstructor() {
   const table = $('list');
   renderTableLoading(table, instructorColumns, 4);
   try {
     const { data } = await groupClasses.listSessions({ pageSize: 100 });
     fillStats(data);
-    renderTable(table, instructorColumns, data, { emptyText: t('group.staff.emptyIns') });
+    view.sessions = data;
+    renderInstructor();
   } catch (err) {
     showError(err);
     renderTable(table, instructorColumns, [], { emptyText: t('group.common.loadError') });
@@ -130,6 +187,7 @@ if (ctx) {
     $('list-title').textContent = t('group.staff.listTitleIns');
     $('list-sub').textContent = t('group.staff.listSubIns');
     $('stats').hidden = false;
+    setupViewBar();
     loadInstructor();
   } else {
     $('eyebrow').textContent = t('group.staff.eyebrowRec', { branch: ctx.user.branchName || '' });

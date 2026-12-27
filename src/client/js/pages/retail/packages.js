@@ -29,7 +29,7 @@ export function setUpPackagesPage(page) {
     replaceChildren(list, table([
       ['name', function (pkg) { return [el('b', {}, pkg.packageName), el('small', {}, '#' + pkg.packageId)]; }],
       ['packageType', function (pkg) { return text('type.' + pkg.packageType); }],
-      ['durationDays', function (pkg) { return text('days').replace('{n}', pkg.durationDays); }],
+      ['durationDays', function (pkg) { return text('days', { n: pkg.durationDays }); }],
       ['totalSessions', function (pkg) { return pkg.totalSessions ? String(pkg.totalSessions) : '—'; }],
       ['price', function (pkg) { return formatCurrency(pkg.price); }],
       ['onSale', function (pkg) { return badge(text(pkg.isOnSale ? 'yes' : 'no'), pkg.isOnSale ? 'success' : 'neutral'); }],

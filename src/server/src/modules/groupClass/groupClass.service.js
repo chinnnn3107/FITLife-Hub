@@ -46,15 +46,33 @@ function groupError(code) {
   return conflict(code, msg(messages[0], messages[1]));
 }
 
+// UC 2.42 AF3: 409 MEMBER_SLOT_OVERLAP that names the activity the member already has in the slot.
+// details: [{ conflict: { type, groupSessionId | appointmentId, className | ptName, date, timeSlot } }]
+function overlapError(overlap) {
+  const time = overlap.timeSlot.startTime + '-' + overlap.timeSlot.endTime;
+  const vi =
+    overlap.type === 'PT_APPOINTMENT'
+      ? 'Bạn đã có lịch hẹn PT với ' + overlap.ptName + ' vào ' + overlap.date + ' ' + time + '.'
+      : 'Bạn đã đăng ký buổi ' + overlap.className + ' vào ' + overlap.date + ' ' + time + '.';
+  const en =
+    overlap.type === 'PT_APPOINTMENT'
+      ? 'You already have a PT appointment with ' + overlap.ptName + ' on ' + overlap.date + ' ' + time + '.'
+      : 'You are already registered for ' + overlap.className + ' on ' + overlap.date + ' ' + time + '.';
+  const error = conflict('MEMBER_SLOT_OVERLAP', msg(vi, en));
+  error.details = [{ conflict: overlap }];
+  return error;
+}
+
 function capacityError(maxCapacity) {
+  const limit = maxCapacity ? ' (' + maxCapacity + ')' : '';
   return validation([
     {
       field: 'capacity',
       code: 'OUT_OF_RANGE',
-      message:
-        'The capacity must be above 0, not above the maximum capacity of the branch' +
-        (maxCapacity ? ' (' + maxCapacity + ')' : '') +
-        ' and not below the registered places.',
+      message: msg(
+        'Sức chứa phải lớn hơn 0, không vượt quá sức chứa tối đa của chi nhánh' + limit + ' và không nhỏ hơn số chỗ đã đăng ký.',
+        'The capacity must be above 0, not above the maximum capacity of the branch' + limit + ' and not below the registered places.',
+      ),
     },
   ]);
 }
@@ -151,7 +169,7 @@ function toClass(groupClass) {
 // The category of a class must exist (422, it is a field of the body).
 async function checkCategoryExists(tx, categoryId) {
   if (!(await repository.findCategory(tx, categoryId))) {
-    throw validation([{ field: 'groupClassCategoryId', code: 'NOT_FOUND', message: 'The category does not exist.' }]);
+    throw validation([{ field: 'groupClassCategoryId', code: 'NOT_FOUND', message: msg('Danh mục không tồn tại.', 'The category does not exist.') }]);
   }
 }
 
@@ -286,11 +304,11 @@ async function createSession(body, user) {
   return runInTransaction(async function (tx) {
     const groupClass = await repository.findClass(tx, body.groupClassId);
     if (!groupClass) {
-      throw validation([{ field: 'groupClassId', code: 'NOT_FOUND', message: 'The group class does not exist.' }]);
+      throw validation([{ field: 'groupClassId', code: 'NOT_FOUND', message: msg('Lớp nhóm không tồn tại.', 'The group class does not exist.') }]);
     }
     const timeSlot = await repository.findTimeSlotOn(tx, body.timeSlotId, body.sessionDate);
     if (!timeSlot) {
-      throw validation([{ field: 'timeSlotId', code: 'NOT_FOUND', message: 'The time slot does not exist.' }]);
+      throw validation([{ field: 'timeSlotId', code: 'NOT_FOUND', message: msg('Khung giờ không tồn tại.', 'The time slot does not exist.') }]);
     }
     if (timeSlot.HasStarted) {
       throw groupError('SLOT_ALREADY_STARTED');
@@ -433,8 +451,9 @@ async function register(groupSessionId, body, user) {
     if (session.freePlaces <= 0) {
       throw groupError('SESSION_FULL');
     }
-    if (await repository.memberHasOverlap(tx, user.personId, session.sessionDate, session.timeSlot.timeSlotId, groupSessionId)) {
-      throw groupError('MEMBER_SLOT_OVERLAP');
+    const overlap = await repository.findMemberOverlap(tx, user.personId, session.sessionDate, session.timeSlot.timeSlotId, groupSessionId);
+    if (overlap) {
+      throw overlapError(overlap);
     }
     await repository.register(tx, groupSessionId, body.purchasedPackageId);
     const updated = await repository.findSession(tx, groupSessionId, false, user.personId);

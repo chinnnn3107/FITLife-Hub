@@ -23,15 +23,16 @@ ES modules do **not** work from `file://`, so serve the folder over HTTP.
 
 On `localhost` the login page shows a **Developer preview** panel: click a role to open its portal with a mock user (no backend needed). The component gallery is at `pages/dev/components.html`.
 
-### Integrated Assistant demo (SCRUM-70 / S3-08)
+### AI assistant chat (UC 2.38, 2.39)
 
-From the repository root, run `python src/server/assistant/server.py` and open [http://127.0.0.1:8080](http://127.0.0.1:8080). This serves the shared frontend and the synthetic Assistant API on the same origin. Use the regular login form with `an@fitlife.demo` or `binh@fitlife.demo`, password `demo123`; Developer preview uses local sample answers instead of the Assistant API.
+The floating widget (`js/components/chatWidget.js`, every Member page) and the page **AI assistant** (`js/pages/member/assistant.js`) call the Express API through `js/components/chatMessage.js`:
 
-The existing Member shell mounts the widget without a shell change. The widget now supports source/refusal labels, loading, safe answer rendering, conversation continuation and deletion. Its API calls still go through ApiClient; labels use the shared VI/EN dictionaries. This demo uses opaque server-session tokens, while the production contract targets JWTs.
+- `POST /ai/chat` with `message`, `language` (current UI language) and `conversationId`; an expired conversation (404) is restarted once.
+- Each answer shows the mode (AI or fallback), the sources, a refusal label and a link to the suggested screen (`OPEN_BOOKINGS` opens *My schedule*).
+- 422, 429 (with the Retry-After wait), 503 and network errors are shown in the chat; the question goes back to the input.
+- *Clear conversation* calls `DELETE /ai/conversations/{id}` and starts a new one.
 
-If a previous backend URL override is set on this origin, remove it with `localStorage.removeItem('fitlife.apiBaseUrl')` and reload. The Python demo does not support a separately hosted frontend through CORS, nor every endpoint referenced by the other portal pages.
-
-See the [Assistant guide](../server/assistant/README.md) for supported endpoints and fixture behavior, and [test instructions](../server/assistant/TESTING.md) for automated coverage and the browser checks still outstanding.
+Developer preview (mock session) answers with a local sample text and calls no API. See the [Assistant guide](../server/assistant/README.md) and [TESTING.md](../server/assistant/TESTING.md).
 
 > `pages/dev/components.html` is a **developer-only** page (not part of the product, not linked from any portal), so it stays in English and does not use i18n.
 

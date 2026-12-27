@@ -464,9 +464,10 @@ async function memberIsRegistered(tx, groupSessionId, memberId) {
   return result.recordset[0].N > 0;
 }
 
-// Another activity of the member on the same date and time slot: a non-cancelled PT appointment or a Registered
-// place in another group session (PT-03, GRP-10).
-async function memberHasOverlap(
+// The activity the member already has on the date and time slot (UC 2.42 AF3), or null:
+// { type: 'PT_APPOINTMENT', appointmentId, ptName } or { type: 'GROUP_SESSION', groupSessionId, className },
+// with the date and the time slot. A PT appointment is listed before a group session.
+async function findMemberOverlap(
   tx,
   memberId,
   onDate,
@@ -475,11 +476,24 @@ async function memberHasOverlap(
 ) {
   const result = await query(
     tx,
-    `SELECT (SELECT COUNT(*) FROM dbo.vw_Member_PTSlot s WITH (NOEXPAND)
-              WHERE s.MemberID = @memberId AND s.WorkDate = CAST(@d AS DATE) AND s.TimeSlotID = @slot)
-          + (SELECT COUNT(*) FROM dbo.vw_Member_GroupSlot g WITH (NOEXPAND)
-              WHERE g.MemberID = @memberId AND g.SessionDate = CAST(@d AS DATE) AND g.TimeSlotID = @slot
-                AND (@except IS NULL OR g.GroupSessionID <> @except)) AS N`,
+    `SELECT TOP 1 x.Kind, x.ActivityID, x.Name, t.TimeSlotID, t.StartTime, t.EndTime
+       FROM (
+         SELECT 1 AS Ord, 'PT_APPOINTMENT' AS Kind, s.AppointmentID AS ActivityID, e.FullName AS Name, s.TimeSlotID
+           FROM dbo.vw_Member_PTSlot s WITH (NOEXPAND)
+           JOIN dbo.PT_APPOINTMENT a ON a.AppointmentID = s.AppointmentID
+           JOIN dbo.WORK_SCHEDULE ws ON ws.WorkScheduleID = a.WorkScheduleID
+           JOIN dbo.EMPLOYEE e ON e.EmployeeID = ws.EmployeeID
+          WHERE s.MemberID = @memberId AND s.WorkDate = CAST(@d AS DATE) AND s.TimeSlotID = @slot
+         UNION ALL
+         SELECT 2, 'GROUP_SESSION', g.GroupSessionID, c.ClassName, g.TimeSlotID
+           FROM dbo.vw_Member_GroupSlot g WITH (NOEXPAND)
+           JOIN dbo.GROUP_SESSION gs ON gs.GroupSessionID = g.GroupSessionID
+           JOIN dbo.GROUP_CLASS c ON c.GroupClassID = gs.GroupClassID
+          WHERE g.MemberID = @memberId AND g.SessionDate = CAST(@d AS DATE) AND g.TimeSlotID = @slot
+            AND (@except IS NULL OR g.GroupSessionID <> @except)
+       ) x
+       JOIN dbo.TIME_SLOT t ON t.TimeSlotID = x.TimeSlotID
+      ORDER BY x.Ord`,
     {
       memberId: int(memberId),
       d: date(onDate),
@@ -487,7 +501,15 @@ async function memberHasOverlap(
       except: int(exceptSessionId),
     },
   );
-  return result.recordset[0].N > 0;
+  const row = result.recordset[0];
+  if (!row) return null;
+  const when = {
+    date: onDate,
+    timeSlot: { timeSlotId: row.TimeSlotID, startTime: toTime(row.StartTime), endTime: toTime(row.EndTime) },
+  };
+  return row.Kind === "PT_APPOINTMENT"
+    ? { type: "PT_APPOINTMENT", appointmentId: row.ActivityID, ptName: row.Name, ...when }
+    : { type: "GROUP_SESSION", groupSessionId: row.ActivityID, className: row.Name, ...when };
 }
 
 // Registers a package for a session: a cancelled registration goes back to Registered (GRP-11), else a new row.
@@ -542,7 +564,7 @@ module.exports = {
   cancelSession,
   completeSession,
   memberIsRegistered,
-  memberHasOverlap,
+  findMemberOverlap,
   register,
   cancelRegistration,
 };

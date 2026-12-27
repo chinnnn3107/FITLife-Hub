@@ -7,6 +7,7 @@
  */
 import { mountShell } from '../../layout/shell.js';
 import { api } from '../../api/apiClient.js';
+import { ptBooking } from '../../api/ptBooking.js';
 import { el, replaceChildren } from '../../utils/dom.js';
 import { formatCurrency, formatDate, formatNumber } from '../../utils/format.js';
 import { statusBadge } from '../../components/badge.js';
@@ -20,7 +21,7 @@ const tx = (key, values) => t(`member.membership.${key}`, values);
 const MOCK = {
   packages: [
     { purchasedPackageId: 502, invoiceId: 502, pricePaid: 2400000, package: { packageName: 'Group Class Unlimited · 90 ngày', packageType: 'GROUP_CLASS' }, startDate: '2026-10-05', endDate: '2027-01-02', totalSessions: null, remainingSessions: null, state: 'VALID' },
-    { purchasedPackageId: 501, invoiceId: 501, pricePaid: 4800000, package: { packageName: 'PT Foundation · 12 buổi', packageType: 'PT' }, startDate: '2026-10-02', endDate: '2026-12-30', totalSessions: 12, remainingSessions: 6, state: 'VALID' },
+    { purchasedPackageId: 501, invoiceId: 501, pricePaid: 4800000, package: { packageName: 'PT Foundation · 12 buổi', packageType: 'PT' }, startDate: '2026-10-02', endDate: '2026-12-30', totalSessions: 12, remainingSessions: 6, state: 'VALID', hasTrainingPlan: true },
     { purchasedPackageId: 499, invoiceId: 499, pricePaid: 300000, package: { packageName: 'Vé Spa · 1 ngày', packageType: 'SPA' }, startDate: '2026-10-10', endDate: '2026-10-10', totalSessions: 1, remainingSessions: 0, state: 'EXPIRED' },
   ],
   loyalty: { tier: { tierName: 'GOLD' }, discountPercent: 5, loyaltyPoints: 112, pointsYear: 2026, nextTier: { tierName: 'PLATINUM' }, pointsToNextTier: 188 },
@@ -61,9 +62,22 @@ function renderPackages(packages) {
           p.totalSessions != null ? fact(tx(type === 'SPA' ? 'spaSessions' : 'ptSessions'), `${formatNumber(p.totalSessions)} / ${formatNumber(p.remainingSessions)}`) : null,
           fact(tx('invoice'), p.invoiceId ? `#${p.invoiceId}` : '—'),
         ),
+        // UC 2.8 step 4 (B001): a PT package with an uploaded plan links to it.
+        type === 'PT' && p.hasTrainingPlan
+          ? el('button', { type: 'button', class: 'btn btn--outline btn--sm', onClick: () => openPlan(p.purchasedPackageId) }, tx('openPlan'))
+          : null,
       );
     }),
   );
+}
+
+async function openPlan(purchasedPackageId) {
+  try {
+    const plan = await ptBooking.trainingPlan(purchasedPackageId);
+    await ptBooking.openTrainingPlan(plan.planUrl);
+  } catch (err) {
+    showError(err);
+  }
 }
 
 if (ctx) {
