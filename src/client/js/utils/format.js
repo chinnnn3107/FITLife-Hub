@@ -18,6 +18,12 @@ export function formatNumber(value) {
   return num.format(Number(value));
 }
 
+/** Bytes -> "820 KB" or "1,4 MB" */
+export function formatFileSize(bytes) {
+  if (bytes < 1024 * 1024) return `${formatNumber(Math.max(1, Math.round(bytes / 1024)))} KB`;
+  return `${formatNumber(Math.round((bytes / 1024 / 1024) * 10) / 10)} MB`;
+}
+
 function toDate(value) {
   if (!value) return null;
   const d = value instanceof Date ? value : new Date(value);
