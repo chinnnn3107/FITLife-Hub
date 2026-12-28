@@ -223,13 +223,24 @@ async function openPlan(pkg) {
 
 async function uploadPlan(pkg) {
   let current = t('staff.sessions.planCurrentNone');
+  let info = null;
+  let onOpen = null;
   if (pkg.hasTrainingPlan) {
     current = t('staff.sessions.planCurrentReady');
+    onOpen = () => openPlan(pkg);
+    try {
+      const plan = await ptBooking.trainingPlan(pkg.purchasedPackageId);
+      info = await ptBooking.trainingPlanInfo(plan.planUrl);
+    } catch (err) {
+      showError(err); // the plan can still be replaced
+    }
   }
   const file = await planDialog({
     title: t('staff.sessions.planDialogTitle'),
     text: pkg.member.fullName + ' · ' + pkg.package.packageName,
     current: current,
+    info: info,
+    onOpen: onOpen,
   });
   if (!file) {
     return;
