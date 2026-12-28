@@ -17,8 +17,8 @@ LEFT JOIN dbo.EMPLOYEE e ON e.AccountID = a.AccountID
 OUTER APPLY (
     SELECT TOP (1) x.BranchID FROM dbo.BRANCH_ASSIGNMENT x
     WHERE x.EmployeeID = e.EmployeeID
-      AND x.StartDate <= CAST(GETDATE() AS DATE)
-      AND (x.EndDate IS NULL OR CAST(GETDATE() AS DATE) < x.EndDate)
+      AND x.StartDate <= CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE)
+      AND (x.EndDate IS NULL OR CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE) < x.EndDate)
     ORDER BY x.StartDate DESC
 ) ba
 LEFT JOIN dbo.BRANCH b ON b.BranchID = ba.BranchID`;
@@ -73,7 +73,7 @@ async function cancelUpcomingAppointmentsOfMember(tx, memberId) {
     tx,
     // OUTPUT ... INTO: PT_APPOINTMENT has a trigger, and SQL Server refuses a plain OUTPUT on such a table.
     `DECLARE @cancelled TABLE (AppointmentID INT);
-     UPDATE a SET Status = 'Cancelled', CancelledBy = 'System', CancelledAt = GETDATE()
+     UPDATE a SET Status = 'Cancelled', CancelledBy = 'System', CancelledAt = DATEADD(HOUR, 7, GETUTCDATE())
      OUTPUT inserted.AppointmentID INTO @cancelled
        FROM dbo.PT_APPOINTMENT a
        JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = a.PurchasedPackageID
@@ -81,7 +81,7 @@ async function cancelUpcomingAppointmentsOfMember(tx, memberId) {
        JOIN dbo.WORK_SCHEDULE ws     ON ws.WorkScheduleID = a.WorkScheduleID
        JOIN dbo.TIME_SLOT t          ON t.TimeSlotID = a.TimeSlotID
       WHERE v.MemberID = @memberId AND a.Status = 'Booked'
-        AND CAST(ws.WorkDate AS DATETIME) + CAST(t.StartTime AS DATETIME) > GETDATE();
+        AND CAST(ws.WorkDate AS DATETIME) + CAST(t.StartTime AS DATETIME) > DATEADD(HOUR, 7, GETUTCDATE());
      SELECT d.WorkDate, d.TimeSlotID, d.BranchID, d.TrainerName, d.BranchName
        FROM @cancelled c
        JOIN dbo.vw_PTAppointment_Detail d ON d.AppointmentID = c.AppointmentID`,

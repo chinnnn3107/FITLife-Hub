@@ -38,7 +38,7 @@ BEGIN TRANSACTION;
 DECLARE @hash VARCHAR(255) = '$2b$10$HAaphinr/9Cd73QtcHX08uVy9dutdEfba2253uzR0p0IEoPCn9K/u';
 
 -- @D = hom nay (DATE), @T0 = 00:00 hom nay (DATETIME). Mot thoi diem = DATEADD(DAY, -n, @T0) + 'gio:phut'.
-DECLARE @D DATE = CAST(GETDATE() AS DATE);
+DECLARE @D DATE = CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE);
 DECLARE @T0 DATETIME = CAST(@D AS DATETIME);
 DECLARE @at DATETIME, @inv INT, @appt INT;
 
@@ -486,10 +486,10 @@ INSERT INTO dbo.CHECK_IN (MemberID, BranchID, CheckInTime, CheckOutTime) VALUES
 (4, 2, DATEADD(DAY,   -3, @T0) + '18:10', DATEADD(DAY,   -3, @T0) + '19:40');
 
 -- Luot dang mo hom nay (chi nhanh co nguoi dang tap): chi khi seed chay trong gio mo cua
-IF CAST(GETDATE() AS TIME) >= '06:30' AND CAST(GETDATE() AS TIME) < '21:30'
+IF CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS TIME) >= '06:30' AND CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS TIME) < '21:30'
     INSERT INTO dbo.CHECK_IN (MemberID, BranchID, CheckInTime, CheckOutTime) VALUES
-    (1, 1, DATEADD(MINUTE, -25, GETDATE()), NULL),
-    (4, 2, DATEADD(MINUTE, -15, GETDATE()), NULL);
+    (1, 1, DATEADD(MINUTE, -25, DATEADD(HOUR, 7, GETUTCDATE())), NULL),
+    (4, 2, DATEADD(MINUTE, -15, DATEADD(HOUR, 7, GETUTCDATE())), NULL);
 
 -- -------------------------------------------------------------------------
 -- 12. HOA DON KHACH VANG LAI GAN DAY (doanh thu hom nay va tuan nay khong trong)
@@ -504,7 +504,7 @@ EXEC dbo.sp_CreateInvoice @BranchID = 2, @EmployeeID = 10, @MemberID = NULL, @Pa
      @Products = N'[{"variantId":1,"quantity":1}]',
      @IssuedAt = @at, @InvoiceID = @inv OUTPUT;                                         -- HD10 (D-1)
 
-SET @at = DATEADD(MINUTE, -10, GETDATE());
+SET @at = DATEADD(MINUTE, -10, DATEADD(HOUR, 7, GETUTCDATE()));
 EXEC dbo.sp_CreateInvoice @BranchID = 1, @EmployeeID = 2, @MemberID = NULL, @PaymentMethod = 'Cash',
      @Products = N'[{"variantId":5,"quantity":2}]',
      @IssuedAt = @at, @InvoiceID = @inv OUTPUT;                                         -- HD11 (hom nay)
@@ -563,12 +563,12 @@ FROM dbo.vw_PT_MonthlyCommission GROUP BY TrainerID, BranchID ORDER BY TrainerID
 
 -- Doanh thu hom nay: CN1 300.000 (HD11)
 SELECT BranchID, RevenueDate, TotalRevenue, InvoiceCount FROM dbo.vw_Revenue_ByDay
-WHERE RevenueDate = CAST(GETDATE() AS DATE) ORDER BY BranchID;
+WHERE RevenueDate = CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE) ORDER BY BranchID;
 
 -- Lich lam D-7..D+14 (muc 13): Lan, Huy, Ha, Linh moi nguoi 22 dong Scheduled
 SELECT EmployeeID, COUNT(*) AS Shifts FROM dbo.WORK_SCHEDULE
 WHERE EmployeeID IN (2, 3, 4, 7) AND Status = 'Scheduled'
-  AND WorkDate >= DATEADD(DAY, -7, CAST(GETDATE() AS DATE)) AND WorkDate <= DATEADD(DAY, 14, CAST(GETDATE() AS DATE))
+  AND WorkDate >= DATEADD(DAY, -7, CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE)) AND WorkDate <= DATEADD(DAY, 14, CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE))
 GROUP BY EmployeeID ORDER BY EmployeeID;
 
 -- Quan ly: CN1 Tran Quoc Bao, CN2 Nguyen Minh Anh. Phan cong: Huy 3 (dong D-30) + 12 (CN2), Tung 8 dong D-17

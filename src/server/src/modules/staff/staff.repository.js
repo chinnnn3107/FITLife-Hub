@@ -41,7 +41,7 @@ const SELECT_EMPLOYEES = `
       SELECT TOP (1) x.BranchAssignmentID, x.BranchID, x.StartDate, x.EndDate
         FROM dbo.BRANCH_ASSIGNMENT x
        WHERE x.EmployeeID = e.EmployeeID
-         AND (x.EndDate IS NULL OR CAST(GETDATE() AS DATE) < x.EndDate)
+         AND (x.EndDate IS NULL OR CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE) < x.EndDate)
        ORDER BY x.StartDate
     ) ba
     LEFT JOIN dbo.BRANCH b ON b.BranchID = ba.BranchID`;

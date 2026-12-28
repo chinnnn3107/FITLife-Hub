@@ -5,7 +5,7 @@
 --
 -- Moi procedure: SET XACT_ABORT ON + TRY/CATCH; loi -> ROLLBACK va THROW lai (ma goc giu nguyen).
 -- Goi duoc ben trong transaction cua service (vd ACC-04: sp_CreateMember roi sp_CreateInvoice).
--- Tham so @Now chi de seed / test du lieu qua khu; API de NULL (= GETDATE()).
+-- Tham so @Now chi de seed / test du lieu qua khu; API de NULL (= gio Viet Nam hien tai).
 --
 -- Ma loi 50100-50199 (backend doi thanh 409 BUSINESS_RULE_VIOLATION):
 --  50100 hoa don khong co dong nao        50101 goi tren hoa don khach vang lai   50102 goi / bien the khong ban
@@ -85,11 +85,11 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @RegisteredDate = ISNULL(@RegisteredDate, CAST(GETDATE() AS DATE));
+        SET @RegisteredDate = ISNULL(@RegisteredDate, CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE));
         BEGIN TRANSACTION;
 
         INSERT INTO dbo.ACCOUNT (Email, PasswordHash, Role, CreatedAt, Status)
-        VALUES (@Email, @PasswordHash, 'Member', GETDATE(), 'Active');
+        VALUES (@Email, @PasswordHash, 'Member', DATEADD(HOUR, 7, GETUTCDATE()), 'Active');
         DECLARE @AccountID INT = SCOPE_IDENTITY();
 
         INSERT INTO dbo.MEMBER (FullName, PhoneNumber, NationalID, Gender, DateOfBirth, RegisteredDate,
@@ -131,7 +131,7 @@ BEGIN
         BEGIN TRANSACTION;
 
         INSERT INTO dbo.ACCOUNT (Email, PasswordHash, Role, CreatedAt, Status)
-        VALUES (@Email, @PasswordHash, @Role, GETDATE(), 'Active');
+        VALUES (@Email, @PasswordHash, @Role, DATEADD(HOUR, 7, GETUTCDATE()), 'Active');
         DECLARE @AccountID INT = SCOPE_IDENTITY();
 
         INSERT INTO dbo.EMPLOYEE (FullName, PhoneNumber, Role, BaseSalary, SessionCommission, HireDate, Status, AccountID)
@@ -172,7 +172,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @IssuedAt       = ISNULL(@IssuedAt, GETDATE());
+        SET @IssuedAt       = ISNULL(@IssuedAt, DATEADD(HOUR, 7, GETUTCDATE()));
         SET @DiscountAmount = ISNULL(@DiscountAmount, 0);
 
         IF (@Products IS NOT NULL AND ISJSON(@Products) = 0) OR (@Packages IS NOT NULL AND ISJSON(@Packages) = 0)
@@ -294,7 +294,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
 
         IF NOT EXISTS (SELECT 1 FROM dbo.PURCHASED_PACKAGE pp JOIN dbo.INVOICE v ON v.InvoiceID = pp.InvoiceID
                        WHERE pp.PurchasedPackageID = @PurchasedPackageID AND v.MemberID = @MemberID)
@@ -338,7 +338,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         BEGIN TRANSACTION;
 
         DECLARE @Status VARCHAR(20), @StartsAt DATETIME;
@@ -376,7 +376,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         BEGIN TRANSACTION;
 
         DECLARE @Status VARCHAR(20), @StartsAt DATETIME;
@@ -416,7 +416,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         BEGIN TRANSACTION;
 
         DECLARE @Status VARCHAR(20), @EndsAt DATETIME, @PT INT;
@@ -535,7 +535,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         BEGIN TRANSACTION;
 
         DECLARE @AssignmentID INT, @OldBranchID INT, @StartDate DATE;
@@ -580,7 +580,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         BEGIN TRANSACTION;
 
         IF NOT EXISTS (SELECT 1 FROM dbo.EMPLOYEE WITH (UPDLOCK) WHERE EmployeeID = @EmployeeID AND Status = 'Working')
@@ -624,7 +624,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         BEGIN TRANSACTION;
 
         UPDATE c
@@ -663,7 +663,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
 
         IF NOT EXISTS (SELECT 1 FROM dbo.PURCHASED_PACKAGE pp JOIN dbo.INVOICE v ON v.InvoiceID = pp.InvoiceID
                        WHERE pp.PurchasedPackageID = @PurchasedPackageID AND v.MemberID = @MemberID)
@@ -733,7 +733,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
 
         IF NOT EXISTS (SELECT 1 FROM dbo.PURCHASED_PACKAGE pp JOIN dbo.INVOICE v ON v.InvoiceID = pp.InvoiceID
                        WHERE pp.PurchasedPackageID = @PurchasedPackageID AND v.MemberID = @MemberID)
@@ -776,7 +776,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         BEGIN TRANSACTION;
 
         IF EXISTS (SELECT 1 FROM dbo.GROUP_SESSION gs JOIN dbo.TIME_SLOT t ON t.TimeSlotID = gs.TimeSlotID
@@ -811,7 +811,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         BEGIN TRANSACTION;
 
         UPDATE gs SET Status = 'Completed'
@@ -845,7 +845,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        SET @Now = ISNULL(@Now, GETDATE());
+        SET @Now = ISNULL(@Now, DATEADD(HOUR, 7, GETUTCDATE()));
         DECLARE @Today DATE = CAST(@Now AS DATE);
         BEGIN TRANSACTION;
 

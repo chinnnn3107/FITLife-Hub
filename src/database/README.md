@@ -46,6 +46,7 @@ Related design documents in `docs/analysis and design/`: *FITLife Conceptual And
 | Server | `localhost`, `localhost,1433`, `MYPC\SQLEXPRESS`, `DESKTOP-DFPJBGJ\MSSQL2025` | A named instance (`PC\NAME`) needs the SQL Browser service running |
 | Authentication | SQL login (user + password) | `sa` is fine locally; see below for a dedicated login |
 | Database | `FITLifeDB` | **Must be exactly this name**: the scripts contain `USE FITLifeDB` |
+| Current time | `DATEADD(HOUR, 7, GETUTCDATE())` | Always Vietnam time. **Do not use `GETDATE()`** in scripts or repositories: on Azure SQL it returns UTC, 7 hours behind |
 
 `sqlcmd` (ODBC Driver 18) encrypts by default, so it needs `-C` (trust the local certificate). `run-all.ps1` already passes it. Never commit passwords.
 
@@ -86,6 +87,42 @@ GRANT EXECUTE TO fitlife_app;   -- stored procedures in procedures/
 
 The AI assistant will get its own SELECT-only login on approved views (created with the AI module). Table and column names follow *FITLife Conceptual and Logical Design v1.2*, Table 25 (UPPER_SNAKE tables, PascalCase columns).
 
+### 3.4 Azure SQL Database (deployed application)
+
+Create the database once in the [Azure portal](https://portal.azure.com):
+
+1. **Create a resource → SQL Database**, name `FITLifeDB`, and create a new server with *SQL authentication* (the server admin). Region: the closest one the subscription allows. FITLife uses **East Asia** (Southeast Asia is not available to our student subscription).
+2. Choose the plan. FITLife uses **Basic** (4.90 USD a month in December 2026). Check the price shown by the portal before creating:
+
+   | Plan | Cost | Limits |
+   |---|---|---|
+   | Basic (5 DTU) | About 5 USD a month, paid from the Azure for Students credit (100 USD) | 2 GB; can run all day |
+   | Free offer (serverless) | 0 USD with *Auto-pause until next month* | 100,000 vCore seconds a month, about 55 hours at 0.5 vCore. The jobs of the API run every minute and keep the database awake: stop the API when it is not used |
+
+3. **Additional settings → Collation**: `Vietnamese_CI_AS`. It cannot be changed later.
+4. **Server → Networking**: add only the IP addresses of the API host and of the team. Do not open `0.0.0.0 - 255.255.255.255`.
+5. Load the schema and the demo data from `src/database`. This is also the way to **reset the demo data**; stop the API first. It deletes all data:
+
+   ```powershell
+   .\run-all.ps1 -Azure -Server "<server>.database.windows.net" -User <admin>
+   ```
+
+   `-Azure` skips `schema/00` (the portal created the database), connects directly to `FITLifeDB` and checks the server certificate.
+6. Create the login of the API. Connect to `FITLifeDB` (not `master`) as the server admin and run once; a reset keeps this user:
+
+   ```sql
+   CREATE USER fitlife_app WITH PASSWORD = '<password>';
+   ALTER ROLE db_datareader ADD MEMBER fitlife_app;
+   ALTER ROLE db_datawriter ADD MEMBER fitlife_app;
+   GRANT EXECUTE TO fitlife_app;
+   ```
+7. Turn off snapshot reads (Azure turns them on, a local SQL Server does not), so that checks such as class capacity and stock wait for other transactions as they do locally. Stop the API first and run once; a reset keeps this setting:
+
+   ```sql
+   ALTER DATABASE FITLifeDB SET READ_COMMITTED_SNAPSHOT OFF WITH ROLLBACK IMMEDIATE;
+   ```
+8. Settings of the API (`.env`, never committed): `DB_SERVER=<server>.database.windows.net`, `DB_INSTANCE=` (empty), `DB_PORT=1433`, `DB_NAME=FITLifeDB`, `DB_USER=fitlife_app`, `DB_PASSWORD=<password>`, `DB_ENCRYPT=true`, `DB_TRUST_SERVER_CERT=false`. `GET /health` must report the database as `up`.
+
 ## 4. Build or rebuild the database
 
 > **Every run deletes all data** in `FITLifeDB`: `schema/01-create-tables.sql` drops every table first.
@@ -100,7 +137,7 @@ Open PowerShell in `src/database`:
 
 - It lists the scripts, asks you to type `YES`, then asks for the password (hidden, not stored).
 - Order: `schema/` → `triggers/` → `views/` → `procedures/` → `seed/`, by file name inside each folder. It stops at the first error.
-- Options: `-NoSeed` (empty database), `-WindowsAuth` (use your Windows login instead of a SQL login), `-Force` (no confirmation).
+- Options: `-NoSeed` (empty database), `-WindowsAuth` (use your Windows login instead of a SQL login), `-Azure` (Azure SQL Database, see 3.4), `-Force` (no confirmation).
 - If PowerShell says running scripts is disabled, run it once with:
   `powershell -ExecutionPolicy Bypass -File .\run-all.ps1 -Server "localhost" -User sa`
 
@@ -161,7 +198,7 @@ Check-ins: 22 closed visits in the last months; when the seed runs between 06:30
 ## 6. Changing the schema
 
 - **During development** (before the first deployment): edit the files in `schema/`, `triggers/` or `views/` directly and rebuild with `run-all.ps1`. Tell the team, because everyone has to rebuild.
-- **After deployment** (Azure SQL with real data): never rebuild. Add a script to `migrations/` named `NNN-short-description.sql` (`001-add-member-photo-url.sql`) that changes the existing database without losing data, and update the files in `schema/` too so a fresh build gives the same result.
+- **After deployment** (Azure SQL with real data): never rebuild (demo data can be reset, see 3.4). Add a script to `migrations/` named `NNN-short-description.sql` (`001-add-member-photo-url.sql`) that changes the existing database without losing data, and update the files in `schema/` too so a fresh build gives the same result.
 - New stored procedures go to `procedures/` (files run in name order); `run-all.ps1` always runs `procedures/` before `seed/`.
 
 ## 7. Demo accounts and data

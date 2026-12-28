@@ -30,8 +30,8 @@ const SELECT_APPOINTMENTS = `
          d.WorkScheduleID, d.WorkDate, d.TimeSlotID, d.StartTime, d.EndTime, d.StartsAt, d.EndsAt,
          d.BranchID, d.BranchName, d.Status, d.Rating, d.CancelledBy, d.CancelledAt, d.CommissionAmount, d.Note,
          pp.RemainingSessions,
-         CAST(CASE WHEN d.StartsAt <= GETDATE() THEN 1 ELSE 0 END AS BIT) AS HasStarted,
-         CAST(CASE WHEN d.EndsAt   <= GETDATE() THEN 1 ELSE 0 END AS BIT) AS HasEnded,
+         CAST(CASE WHEN d.StartsAt <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END AS BIT) AS HasStarted,
+         CAST(CASE WHEN d.EndsAt   <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END AS BIT) AS HasEnded,
          COUNT(*) OVER () AS TotalItems
     FROM dbo.vw_PTAppointment_Detail d
     JOIN dbo.PURCHASED_PACKAGE pp ON pp.PurchasedPackageID = d.PurchasedPackageID`;
@@ -108,7 +108,7 @@ async function findScheduleSlot(executor, workScheduleId, timeSlotId) {
     `SELECT ws.WorkScheduleID, ws.EmployeeID, e.Role, e.Status AS EmployeeStatus, ws.WorkDate, ws.Status,
             wd.BranchID, wd.BranchName, t.TimeSlotID, t.StartTime, t.EndTime,
             CAST(CASE WHEN t.StartTime >= s.StartTime AND t.EndTime <= s.EndTime THEN 1 ELSE 0 END AS BIT) AS InsideShift,
-            CAST(CASE WHEN CAST(ws.WorkDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= GETDATE() THEN 1 ELSE 0 END AS BIT) AS HasStarted
+            CAST(CASE WHEN CAST(ws.WorkDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END AS BIT) AS HasStarted
        FROM dbo.WORK_SCHEDULE ws WITH (UPDLOCK, ROWLOCK)
        JOIN dbo.EMPLOYEE e                ON e.EmployeeID = ws.EmployeeID
        JOIN dbo.WORK_SHIFT s              ON s.ShiftID = ws.ShiftID
@@ -191,7 +191,7 @@ async function insertAppointment(tx, appointment) {
 async function cancelAppointment(tx, appointmentId, cancelledBy) {
   const result = await query(
     tx,
-    `UPDATE dbo.PT_APPOINTMENT SET Status = 'Cancelled', CancelledBy = @by, CancelledAt = GETDATE()
+    `UPDATE dbo.PT_APPOINTMENT SET Status = 'Cancelled', CancelledBy = @by, CancelledAt = DATEADD(HOUR, 7, GETUTCDATE())
       WHERE AppointmentID = @id AND Status = 'Booked'`,
     { id: int(appointmentId), by: [sql.VarChar(20), CancelledBy.toDb(cancelledBy)] },
   );
@@ -262,7 +262,7 @@ async function findFreeSlots(executor, filters) {
        FROM dbo.vw_PT_FreeSlot f
        JOIN dbo.EMPLOYEE e    ON e.EmployeeID = f.TrainerID
        LEFT JOIN dbo.BRANCH b ON b.BranchID = f.BranchID
-      WHERE f.WorkDate = CAST(@workDate AS DATE) AND f.StartsAt > GETDATE()
+      WHERE f.WorkDate = CAST(@workDate AS DATE) AND f.StartsAt > DATEADD(HOUR, 7, GETUTCDATE())
         AND (@branchId IS NULL OR f.BranchID = @branchId)
         AND (@trainerId IS NULL OR f.TrainerID = @trainerId)
       ORDER BY f.StartTime, e.FullName`,
@@ -330,7 +330,7 @@ async function findTimeSlot(executor, timeSlotId, onDate) {
   const result = await query(
     executor,
     `SELECT t.TimeSlotID, t.StartTime, t.EndTime,
-            CAST(CASE WHEN CAST(CAST(@d AS DATE) AS DATETIME) + CAST(t.StartTime AS DATETIME) <= GETDATE() THEN 1 ELSE 0 END AS BIT) AS HasStarted
+            CAST(CASE WHEN CAST(CAST(@d AS DATE) AS DATETIME) + CAST(t.StartTime AS DATETIME) <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END AS BIT) AS HasStarted
        FROM dbo.TIME_SLOT t WHERE t.TimeSlotID = @id`,
     { id: int(timeSlotId), d: date(onDate) },
   );
@@ -342,7 +342,7 @@ async function findTimeSlot(executor, timeSlotId, onDate) {
 const SELECT_REQUESTS = `
   SELECT r.RequestID, r.PurchasedPackageID, r.RequestedDate, r.TimeSlotID, t.StartTime, t.EndTime,
          r.BranchID, b.BranchName, r.CreatedAt, r.Status, v.MemberID, m.FullName AS MemberName,
-         CAST(CASE WHEN CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= GETDATE() THEN 1 ELSE 0 END AS BIT) AS IsExpired,
+         CAST(CASE WHEN CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END AS BIT) AS IsExpired,
          COUNT(*) OVER () AS TotalItems
     FROM dbo.BOOKING_REQUEST r
     JOIN dbo.TIME_SLOT t          ON t.TimeSlotID = r.TimeSlotID
@@ -462,7 +462,7 @@ async function findRequestsToNotify(executor, freedSlot) {
        JOIN dbo.ACCOUNT a            ON a.AccountID = m.AccountID
       WHERE r.Status = 'Pending' AND r.RequestedDate = CAST(@d AS DATE) AND r.TimeSlotID = @slot
         AND (r.BranchID IS NULL OR r.BranchID = @branchId)
-        AND CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) > GETDATE()`,
+        AND CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) > DATEADD(HOUR, 7, GETUTCDATE())`,
     { d: date(freedSlot.date), slot: int(freedSlot.timeSlotId), branchId: int(freedSlot.branchId) },
   );
   return result.recordset.map(function (row) {

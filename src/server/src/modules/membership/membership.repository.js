@@ -15,7 +15,7 @@ const SELECT_PACKAGES = `
          CAST(CASE WHEN s.PlanURL IS NULL THEN 0 ELSE 1 END AS BIT) AS HasTrainingPlan,
          ISNULL(c.Booked, 0) AS BookedSessions, ISNULL(c.Completed, 0) AS CompletedSessions,
          COUNT(*) OVER () AS TotalItems
-    FROM dbo.fn_PurchasedPackage_State(ISNULL(CAST(@asOf AS DATE), CAST(GETDATE() AS DATE))) s
+    FROM dbo.fn_PurchasedPackage_State(ISNULL(CAST(@asOf AS DATE), CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE))) s
     JOIN dbo.MEMBER m ON m.MemberID = s.MemberID
     OUTER APPLY (SELECT SUM(CASE WHEN a.Status = 'Booked' THEN 1 ELSE 0 END)    AS Booked,
                         SUM(CASE WHEN a.Status = 'Completed' THEN 1 ELSE 0 END) AS Completed
@@ -103,7 +103,7 @@ async function trainerActivity(executor, purchasedPackageId, trainerId) {
     executor,
     `SELECT ISNULL(SUM(CASE WHEN d.Status = 'Completed' THEN 1 ELSE 0 END), 0) AS Taught,
             ISNULL(SUM(CASE WHEN d.Status = 'Booked' THEN 1 ELSE 0 END), 0) AS Booked,
-            ISNULL(SUM(CASE WHEN d.Status = 'Booked' AND d.StartsAt <= GETDATE() THEN 1 ELSE 0 END), 0) AS Started
+            ISNULL(SUM(CASE WHEN d.Status = 'Booked' AND d.StartsAt <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END), 0) AS Started
        FROM dbo.vw_PTAppointment_Detail d
       WHERE d.PurchasedPackageID = @pp AND d.TrainerID = @trainerId`,
     { pp: [sql.Int, purchasedPackageId], trainerId: [sql.Int, trainerId] },

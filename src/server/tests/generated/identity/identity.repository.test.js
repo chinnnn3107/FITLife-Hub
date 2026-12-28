@@ -90,8 +90,8 @@ describe('findAccountByEmail', () => {
     await repo.findAccountByEmail('staff@example.test');
 
     // Half-open interval [StartDate, EndDate): today must be strictly before EndDate.
-    assert.match(calls[0].text, /x\.StartDate <= CAST\(GETDATE\(\) AS DATE\)/);
-    assert.match(calls[0].text, /x\.EndDate IS NULL OR CAST\(GETDATE\(\) AS DATE\) < x\.EndDate/);
+    assert.match(calls[0].text, /x\.StartDate <= CAST\(DATEADD\(HOUR, 7, GETUTCDATE\(\)\) AS DATE\)/);
+    assert.match(calls[0].text, /x\.EndDate IS NULL OR CAST\(DATEADD\(HOUR, 7, GETUTCDATE\(\)\) AS DATE\) < x\.EndDate/);
   });
 
   it('UC 2.2: findAccountByEmail passes a SQL error on unchanged', async () => {
@@ -247,7 +247,7 @@ describe('cancelUpcomingAppointmentsOfMember', () => {
     assert.match(text, /a\.Status = 'Booked'/);
     assert.match(text, /v\.MemberID = @memberId/);
     // Appointments that have already started stay Booked: start must be strictly in the future.
-    assert.match(text, /CAST\(t\.StartTime AS DATETIME\) > GETDATE\(\)/);
+    assert.match(text, /CAST\(t\.StartTime AS DATETIME\) > DATEADD\(HOUR, 7, GETUTCDATE\(\)\)/);
   });
 
   it('UC 2.5, 2.25: cancelUpcomingAppointmentsOfMember returns an empty list when nothing was cancelled', async () => {
