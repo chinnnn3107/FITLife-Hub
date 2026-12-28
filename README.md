@@ -190,7 +190,7 @@ npm install
 npm start
 ```
 
-The API is ready when the log shows `FITLife web login http://localhost:3000/`. Check it with **http://localhost:3000/health**: it must return `"status":"ok"` and `"database":{"status":"up","name":"FITLifeDB"}` (HTTP 503 with `"degraded"` means the API cannot reach SQL Server). Outside production it also serves the frontend from `src/client`. If it stops at once, read the message: `Invalid environment configuration` names the missing or wrong variable (for example `JWT_SECRET`), and `ELOGIN` means the SQL login or password is wrong (see [backend README, Troubleshooting](src/server/README.md#9-troubleshooting)). Use `npm run dev` to restart automatically on changes.
+The API is ready when the log shows `FITLife web login http://localhost:3000/`. Check it with **http://localhost:3000/health**: it must return `"status":"ok"` and `"database":{"status":"up","name":"FITLifeDB"}` (HTTP 503 with `"degraded"` means the API cannot reach SQL Server). It also serves the frontend from `src/client`. If it stops at once, read the message: `Invalid environment configuration` names the missing or wrong variable (for example `JWT_SECRET`), and `ELOGIN` means the SQL login or password is wrong (see [backend README, Troubleshooting](src/server/README.md#9-troubleshooting)). Use `npm run dev` to restart automatically on changes.
 
 ### 5. Open the application
 
@@ -429,9 +429,9 @@ The demo, the rehearsals and the presentation run on a **local demo machine** se
 
 ## 🚢 Deployment
 
-The application runs locally (API, frontend and SQL Server on one machine), as described in [Quick Start](#-quick-start). Outside production the API serves the frontend itself.
+The application runs locally (API, frontend and SQL Server on one machine), as described in [Quick Start](#-quick-start). The API serves the frontend itself, also in production.
 
-The target hosting is Render for the web client and the API, and Azure SQL Database for the database. The move to Azure SQL and the deployment are in progress. A production deployment needs `NODE_ENV=production` (the API then stops serving the frontend and the default upload folder), persistent folders for `IMAGE_UPLOAD_DIR` and `PLAN_UPLOAD_DIR`, SMTP configured, and `SCHEDULER_ENABLED=true` on one instance only.
+The target hosting is Render for the web client and the API, and Azure SQL Database for the database. The move to Azure SQL and the deployment are in progress. A production deployment needs `NODE_ENV=production` (the API then stops serving the default upload folder), persistent folders for `IMAGE_UPLOAD_DIR` and `PLAN_UPLOAD_DIR`, SMTP configured, and `SCHEDULER_ENABLED=true` on one instance only.
 
 Each sprint build is published on the [Releases page](https://github.com/chinnnn3107/FITLife-Hub/releases):
 

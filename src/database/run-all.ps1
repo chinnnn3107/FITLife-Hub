@@ -12,11 +12,13 @@
   .\run-all.ps1 -Server "DESKTOP-DFPJBGJ\MSSQL2025" -User sa
   .\run-all.ps1 -Server localhost -User sa -NoSeed
   .\run-all.ps1 -Server localhost -WindowsAuth
+  .\run-all.ps1 -Azure -Server "<server>.database.windows.net" -User <admin>
 #>
 param(
     [Parameter(Mandatory = $true)] [string] $Server,
     [string] $User = "sa",
     [switch] $WindowsAuth,
+    [switch] $Azure,
     [switch] $NoSeed,
     [switch] $Force
 )
@@ -38,6 +40,15 @@ foreach ($folder in $folders) {
     if (Test-Path $dir) {
         $files += Get-ChildItem -Path $dir -Filter *.sql | Sort-Object Name
     }
+}
+
+# Azure SQL: FITLifeDB is created in the portal, and a connection cannot switch databases.
+# -N -d: check the server certificate and connect to FITLifeDB directly. -C: trust the local certificate.
+if ($Azure) {
+    $files = $files | Where-Object { $_.Name -ne "00-create-database.sql" }
+    $connection = @("-N", "-d", "FITLifeDB")
+} else {
+    $connection = @("-C")
 }
 
 Write-Host "Server : $Server"
@@ -67,8 +78,8 @@ if ($WindowsAuth) {
 try {
     foreach ($f in $files) {
         Write-Host ("==> " + $f.Directory.Name + "/" + $f.Name) -ForegroundColor Cyan
-        # -C trust server certificate, -f 65001 read as UTF-8, -b stop on error
-        & sqlcmd -S $Server @auth -C -f 65001 -b -i $f.FullName
+        # -f 65001 read as UTF-8, -b stop on error
+        & sqlcmd -S $Server @auth @connection -f 65001 -b -i $f.FullName
         if ($LASTEXITCODE -ne 0) {
             Write-Host ("Error in " + $f.Name + ", stopped.") -ForegroundColor Red
             exit 1

@@ -5,10 +5,10 @@
  *   sessionItem(appointment, { title, lines: [...], actions: [...] })   one row of the timeline
  *   choiceDialog({ title, text, label, options: [{ value, label }], confirmText })  -> value | null
  *   completeDialog({ title, text, plan, needsPlan, confirmText, onOpenPlan })        -> { note, file } | null
- *   planDialog({ title, text, current })                                            -> file | null
+ *   planDialog({ title, text, current, info, onOpen })                                      -> file | null
  */
 import { el } from '../utils/dom.js';
-import { formatDate, formatDateTime } from '../utils/format.js';
+import { formatDate, formatDateTime, formatFileSize } from '../utils/format.js';
 import { statusBadge } from './badge.js';
 import { icon } from './icons.js';
 import { t } from '../i18n/index.js';
@@ -98,6 +98,45 @@ export function choiceDialog({ title, text, label, options, confirmText }) {
 }
 
 /**
+ * PDF picker: a drop area that shows the name and size of the chosen file.
+ * The native input lies transparent over the whole area, so click, keyboard, drag and drop and `required` all work.
+ */
+function pdfPicker({ id, required }) {
+  const input = el('input', { class: 'file-drop__input', id, type: 'file', accept: 'application/pdf', required });
+  const iconBox = el('span', { class: 'file-tile__icon' });
+  const title = el('span', { class: 'file-tile__title' });
+  const meta = el('span', { class: 'file-tile__meta' });
+  const node = el('div', { class: 'file-tile file-drop' }, iconBox, el('div', { class: 'file-tile__text' }, title, meta), input);
+
+  function render() {
+    const file = input.files[0];
+    node.classList.toggle('has-file', Boolean(file));
+    iconBox.replaceChildren(icon(file ? 'file' : 'upload'));
+    title.textContent = file ? file.name : t('staff.sessions.fileChoose');
+    meta.textContent = file ? `${formatFileSize(file.size)} · ${t('staff.sessions.fileChange')}` : t('staff.sessions.fileLimit');
+  }
+  input.addEventListener('change', render);
+  input.addEventListener('dragenter', () => node.classList.add('is-dragover'));
+  ['dragleave', 'drop'].forEach((type) => input.addEventListener(type, () => node.classList.remove('is-dragover')));
+  render();
+  return { node, input };
+}
+
+/** The plan the package has now: size, upload time and an "Open" button. */
+function currentPlanTile({ current, info, onOpen }) {
+  const meta = info
+    ? t('staff.sessions.planFileInfo', { size: formatFileSize(info.size), at: formatDateTime(info.uploadedAt) })
+    : t('staff.sessions.planFileUnknown');
+  return el(
+    'div',
+    { class: 'file-tile' },
+    el('span', { class: 'file-tile__icon' }, icon('file')),
+    el('div', { class: 'file-tile__text' }, el('span', { class: 'file-tile__title' }, current), el('span', { class: 'file-tile__meta' }, meta)),
+    el('button', { class: 'btn btn--outline btn--sm', type: 'button', onClick: onOpen }, t('staff.sessions.planOpen')),
+  );
+}
+
+/**
  * Confirm a PT session as completed (UC 2.17, PT-07): shows the plan and the notes of earlier sessions (PT-10),
  * asks for an optional note, and for the training plan PDF when the package has none yet (PLN-03).
  * plan: { planUrl, sessionNotes: [{ date, trainer, note }] }. Resolves { note, file } or null.
@@ -106,7 +145,7 @@ export function completeDialog({ title, text, plan, needsPlan, confirmText, onOp
   return new Promise((done) => {
     const id = `complete-${Date.now()}`;
     const note = el('textarea', { class: 'field__textarea', id: `${id}-note`, name: 'note', maxlength: 1000, rows: 3, placeholder: t('staff.sessions.notePlaceholder') });
-    const file = el('input', { class: 'field__input', id: `${id}-file`, type: 'file', accept: 'application/pdf', required: needsPlan });
+    const { node: picker, input: file } = pdfPicker({ id: `${id}-file`, required: needsPlan });
 
     const notes = plan.sessionNotes.filter((n) => n.note);
     const notesList = notes.length
@@ -135,7 +174,7 @@ export function completeDialog({ title, text, plan, needsPlan, confirmText, onOp
           el('strong', {}, t('staff.sessions.notes')),
           notesList,
           needsPlan ? el('p', { class: 'alert alert--warning' }, t('staff.sessions.planNeeded')) : null,
-          needsPlan ? el('div', { class: 'field' }, el('label', { class: 'field__label', for: `${id}-file` }, t('staff.sessions.uploadPlan')), file) : null,
+          needsPlan ? el('div', { class: 'field' }, el('label', { class: 'field__label', for: `${id}-file` }, t('staff.sessions.uploadPlan')), picker) : null,
           el('div', { class: 'field' }, el('label', { class: 'field__label', for: `${id}-note` }, t('staff.sessions.note')), note),
         ),
         el(
@@ -161,12 +200,13 @@ export function completeDialog({ title, text, plan, needsPlan, confirmText, onOp
 
 /**
  * Upload or replace the training plan of a PT package (UC 2.49, PLN-01, PLN-04): one PDF file.
- * text: "member · package", current: "Giáo án hiện tại: ...". Resolves the chosen file, or null when cancelled.
+ * text: "member · package", current: "Giáo án hiện tại: ...".
+ * onOpen: opens the current plan (left out when there is none), info: its { size, uploadedAt } or null. Resolves the chosen file, or null when cancelled.
  */
-export function planDialog({ title, text, current }) {
+export function planDialog({ title, text, current, info, onOpen }) {
   return new Promise((done) => {
     const id = `plan-${Date.now()}`;
-    const file = el('input', { class: 'field__input', id: `${id}-file`, type: 'file', accept: 'application/pdf', required: true });
+    const { node: picker, input: file } = pdfPicker({ id: `${id}-file`, required: true });
     const dialog = el(
       'dialog',
       { class: 'modal', 'aria-labelledby': `${id}-title` },
@@ -183,8 +223,8 @@ export function planDialog({ title, text, current }) {
           'div',
           { class: 'modal__body u-stack' },
           el('p', {}, el('b', {}, text)),
-          el('p', { class: 'u-muted u-small' }, current),
-          el('div', { class: 'field' }, el('label', { class: 'field__label', for: `${id}-file` }, t('staff.sessions.planFile')), file),
+          onOpen ? currentPlanTile({ current, info, onOpen }) : el('p', { class: 'u-muted u-small' }, current),
+          el('div', { class: 'field' }, el('label', { class: 'field__label', for: `${id}-file` }, t('staff.sessions.planFile')), picker),
           el('p', { class: 'alert alert--info' }, t('staff.sessions.planVersionNote')),
         ),
         el(

@@ -7,6 +7,10 @@ import { api } from './apiClient.js';
 import { API_BASE_URL } from '../config.js';
 import { getToken } from '../core/session.js';
 
+function planFileUrl(planUrl) {
+  return API_BASE_URL.replace(/\/+$/, '') + planUrl.replace(/^\/api\/v1/, '');
+}
+
 export const ptBooking = {
   /** The member's PT packages (all states). */
   myPtPackages: () => api.get('/members/me/purchased-packages', { query: { packageType: 'PT', pageSize: 100 } }),
@@ -43,10 +47,20 @@ export const ptBooking = {
     return api.put(`/purchased-packages/${purchasedPackageId}/training-plan`, { body });
   },
 
+  /** { size, uploadedAt } of the stored plan PDF, read from the response headers; null when it cannot be read. */
+  async trainingPlanInfo(planUrl) {
+    try {
+      const response = await fetch(planFileUrl(planUrl), { method: 'HEAD', headers: { Authorization: `Bearer ${getToken()}` } });
+      if (!response.ok) return null;
+      return { size: Number(response.headers.get('Content-Length')), uploadedAt: response.headers.get('Last-Modified') };
+    } catch {
+      return null;
+    }
+  },
+
   /** Opens the plan PDF in a new tab. The file is private, so it is fetched with the login token. */
   async openTrainingPlan(planUrl) {
-    const path = planUrl.replace(/^\/api\/v1/, '');
-    const response = await fetch(API_BASE_URL.replace(/\/+$/, '') + path, { headers: { Authorization: `Bearer ${getToken()}` } });
+    const response = await fetch(planFileUrl(planUrl), { headers: { Authorization: `Bearer ${getToken()}` } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const url = URL.createObjectURL(await response.blob());
     window.open(url, '_blank', 'noopener');

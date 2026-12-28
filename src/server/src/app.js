@@ -41,9 +41,8 @@ app.use("/api/v1", require("./middleware/auth").attachUser);
 if (env.devAuth) app.use("/api/v1", require("./middleware/devAuth"));
 app.use("/api/v1", apiLimiter, routes);
 
-// Development convenience only. Production serves the frontend separately.
-if (!env.isProd)
-  app.use(express.static(path.resolve(__dirname, "../../client")));
+// The web client is served by the API in every environment: same origin, so no CORS or API URL setup.
+app.use(express.static(path.resolve(__dirname, "../../client")));
 
 // Never serve an ephemeral default upload directory in production.
 if (!env.isProd || process.env.IMAGE_UPLOAD_DIR) {

@@ -87,8 +87,8 @@ async function isActiveManagerOfBranch(tx, employeeId, branchId) {
     JOIN dbo.ACCOUNT a WITH (HOLDLOCK) ON a.AccountID = e.AccountID
     WHERE ba.EmployeeID = @employeeId AND ba.BranchID = @branchId
       AND e.Role = 'BranchManager' AND e.Status = 'Working' AND a.Status = 'Active'
-      AND ba.StartDate <= CAST(GETDATE() AS date)
-      AND (ba.EndDate IS NULL OR CAST(GETDATE() AS date) < ba.EndDate)`;
+      AND ba.StartDate <= CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS date)
+      AND (ba.EndDate IS NULL OR CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS date) < ba.EndDate)`;
   const result = await query(tx, sql, { employeeId: employeeId, branchId: branchId });
   return result.recordset.length > 0;
 }
