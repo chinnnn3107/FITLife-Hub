@@ -199,8 +199,8 @@ const SELECT_SESSIONS = `
   SELECT d.GroupSessionID, d.SessionDate, d.TimeSlotID, d.StartTime, d.EndTime, d.StartsAt, d.EndsAt,
          d.GroupClassID, d.ClassName, d.GroupClassCategoryID, d.CategoryName, d.InstructorID, d.InstructorName,
          d.BranchID, d.BranchName, d.Capacity, d.RegisteredCount, d.FreePlaces, d.Status,
-         CAST(CASE WHEN d.StartsAt <= GETDATE() THEN 1 ELSE 0 END AS BIT) AS HasStarted,
-         CAST(CASE WHEN d.EndsAt   <= GETDATE() THEN 1 ELSE 0 END AS BIT) AS HasEnded,
+         CAST(CASE WHEN d.StartsAt <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END AS BIT) AS HasStarted,
+         CAST(CASE WHEN d.EndsAt   <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END AS BIT) AS HasEnded,
          mine.Status AS MyStatus, mine.PurchasedPackageID AS MyPurchasedPackageID,
          COUNT(*) OVER () AS TotalItems
     FROM dbo.vw_GroupSession_Detail d
@@ -369,7 +369,7 @@ async function findTimeSlotOn(executor, timeSlotId, onDate) {
   const result = await query(
     executor,
     `SELECT t.TimeSlotID, t.StartTime, t.EndTime,
-            CAST(CASE WHEN CAST(CAST(@d AS DATE) AS DATETIME) + CAST(t.StartTime AS DATETIME) <= GETDATE() THEN 1 ELSE 0 END AS BIT) AS HasStarted
+            CAST(CASE WHEN CAST(CAST(@d AS DATE) AS DATETIME) + CAST(t.StartTime AS DATETIME) <= DATEADD(HOUR, 7, GETUTCDATE()) THEN 1 ELSE 0 END AS BIT) AS HasStarted
        FROM dbo.TIME_SLOT t WHERE t.TimeSlotID = @id`,
     { id: int(timeSlotId), d: date(onDate) },
   );
@@ -445,7 +445,7 @@ async function completeSession(tx, groupSessionId) {
        FROM dbo.GROUP_SESSION gs
        JOIN dbo.TIME_SLOT t ON t.TimeSlotID = gs.TimeSlotID
       WHERE gs.GroupSessionID = @id AND gs.Status = 'Scheduled'
-        AND CAST(gs.SessionDate AS DATETIME) + CAST(t.EndTime AS DATETIME) <= GETDATE()`,
+        AND CAST(gs.SessionDate AS DATETIME) + CAST(t.EndTime AS DATETIME) <= DATEADD(HOUR, 7, GETUTCDATE())`,
     { id: int(groupSessionId) },
   );
   return result.rowsAffected[0] === 1;

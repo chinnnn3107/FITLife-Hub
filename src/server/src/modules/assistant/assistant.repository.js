@@ -50,7 +50,7 @@ async function listUpcomingClasses() {
     `SELECT ClassName, CONVERT(VARCHAR(10), SessionDate, 23) AS SessionDate, CONVERT(VARCHAR(5), StartTime, 108) AS StartTime,
             CONVERT(VARCHAR(5), EndTime, 108) AS EndTime, BranchName, InstructorName
        FROM dbo.vw_GroupSession_Detail
-      WHERE Status = 'Scheduled' AND StartsAt > GETDATE() AND SessionDate <= DATEADD(DAY, 14, CAST(GETDATE() AS DATE))
+      WHERE Status = 'Scheduled' AND StartsAt > DATEADD(HOUR, 7, GETUTCDATE()) AND SessionDate <= DATEADD(DAY, 14, CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE))
       ORDER BY StartsAt, BranchName`,
   );
   return r.recordset;
@@ -95,7 +95,7 @@ async function listUpcomingAppointments(memberId) {
     `SELECT CONVERT(VARCHAR(10), WorkDate, 23) AS WorkDate, CONVERT(VARCHAR(5), StartTime, 108) AS StartTime,
             TrainerName, BranchName
        FROM dbo.vw_PTAppointment_Detail
-      WHERE MemberID = @memberId AND Status = 'Booked' AND WorkDate >= CAST(GETDATE() AS DATE)
+      WHERE MemberID = @memberId AND Status = 'Booked' AND WorkDate >= CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE)
       ORDER BY WorkDate, StartTime`,
     { memberId: [sql.Int, memberId] },
   );

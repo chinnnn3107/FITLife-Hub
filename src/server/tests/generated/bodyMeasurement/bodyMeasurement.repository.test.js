@@ -225,7 +225,7 @@ describe('findTodayMeasurement', () => {
     assert.equal(calls[0].ex, TX);
     // Today comes from the database, never from a JavaScript date parameter.
     assert.deepEqual(calls[0].params, { id: [sql.Int, 7] });
-    assert.match(calls[0].text, /b\.MeasureDate = CAST\(GETDATE\(\) AS DATE\)/);
+    assert.match(calls[0].text, /b\.MeasureDate = CAST\(DATEADD\(HOUR, 7, GETUTCDATE\(\)\) AS DATE\)/);
   });
 
   it('UC 2.50: findTodayMeasurement returns null when the member has not been measured today', async () => {
@@ -285,7 +285,7 @@ describe('insertTodayMeasurement', () => {
     reply(rows([measurementRow('2026-12-20')]));
     await repo.insertTodayMeasurement(null, 7, { weight: 70 });
     assert.match(calls[0].text, /INSERT INTO dbo\.BODY_MEASUREMENT/);
-    assert.match(calls[0].text, /VALUES \(@id, CAST\(GETDATE\(\) AS DATE\)/);
+    assert.match(calls[0].text, /VALUES \(@id, CAST\(DATEADD\(HOUR, 7, GETUTCDATE\(\)\) AS DATE\)/);
     assert.equal(calls[0].params.date, undefined);
   });
 

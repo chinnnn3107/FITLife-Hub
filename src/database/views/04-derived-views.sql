@@ -6,7 +6,7 @@
 -- Quy uoc tinh toan (INV-08, LOY-02):
 --  * Moi so tien la VND, khong co phan thap phan; giam theo hang = ROUND(Subtotal x % / 100) (half away from zero).
 --  * Diem cua 1 hoa don hoi vien = FLOOR(TotalAmount / 100,000); hoa don khach vang lai = 0 diem.
---  * GETDATE() la gio may chu: neu dung Docker, dat TZ=Asia/Ho_Chi_Minh cho container.
+--  * Gio hien tai luon la gio Viet Nam: DATEADD(HOUR, 7, GETUTCDATE()). Khong dung GETDATE(): Azure SQL chay gio UTC.
 -- =========================================================================
 USE FITLifeDB;
 GO
@@ -75,7 +75,7 @@ WHERE x.StartDate <= @AsOfDate;
 GO
 
 CREATE OR ALTER VIEW dbo.vw_PurchasedPackage_Today AS
-SELECT * FROM dbo.fn_PurchasedPackage_State(CAST(GETDATE() AS DATE));
+SELECT * FROM dbo.fn_PurchasedPackage_State(CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE));
 GO
 
 -- -------------------------------------------------------------------------
@@ -334,7 +334,7 @@ SELECT b.BranchID, b.BranchName, b.MaxCapacity,
 FROM dbo.BRANCH b
 OUTER APPLY (
     SELECT COUNT(*) AS PresentCount FROM dbo.CHECK_IN c
-    WHERE c.BranchID = b.BranchID AND c.CheckOutTime IS NULL AND c.CheckInTime <= GETDATE()
+    WHERE c.BranchID = b.BranchID AND c.CheckOutTime IS NULL AND c.CheckInTime <= DATEADD(HOUR, 7, GETUTCDATE())
 ) p;
 GO
 
@@ -394,7 +394,7 @@ SELECT r.RequestID, r.PurchasedPackageID, v.MemberID, m.FullName AS MemberName,
        CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) AS StartsAt,
        r.BranchID, b.BranchName, r.CreatedAt, r.Status,
        CASE WHEN r.Status = 'Pending'
-             AND CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= GETDATE()
+             AND CAST(r.RequestedDate AS DATETIME) + CAST(t.StartTime AS DATETIME) <= DATEADD(HOUR, 7, GETUTCDATE())
             THEN 1 ELSE 0 END AS IsExpired
 FROM dbo.BOOKING_REQUEST r
 JOIN dbo.TIME_SLOT t          ON t.TimeSlotID = r.TimeSlotID

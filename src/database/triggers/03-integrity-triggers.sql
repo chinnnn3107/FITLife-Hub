@@ -321,7 +321,7 @@ BEGIN
     -- Huy lich: huy truoc cac lich hen Booked cua lich do (CancelledBy = System); trigger cua
     -- PT_APPOINTMENT tra lai buoi (ASG-03). Procedure nen tu huy truoc de ghi dung CancelledAt.
     UPDATE a
-       SET Status = 'Cancelled', CancelledBy = 'System', CancelledAt = GETDATE()
+       SET Status = 'Cancelled', CancelledBy = 'System', CancelledAt = DATEADD(HOUR, 7, GETUTCDATE())
     FROM dbo.PT_APPOINTMENT a
     JOIN inserted i ON i.WorkScheduleID = a.WorkScheduleID
     JOIN deleted d  ON d.WorkScheduleID = i.WorkScheduleID

@@ -7,7 +7,7 @@ const { query } = require('../../db/unitOfWork');
  * `ex` is a Transaction from withTransaction() or null for the pool.
  * The primary key is (MemberID, MeasureDate): a member has at most one measurement a day (BOD-01).
  * Dates are returned as 'yyyy-MM-dd' strings and the numbers as JavaScript numbers.
- * "Today" is always the database date, CAST(GETDATE() AS DATE), the same date as the check CK_BM_Date (BOD-02).
+ * "Today" is always the Vietnam date of the database clock, the same date as the check CK_BM_Date (BOD-02).
  */
 
 const SELECT = `
@@ -68,7 +68,7 @@ async function findMeasurement(ex, memberId, measureDate) {
 }
 
 async function findTodayMeasurement(ex, memberId) {
-  const r = await query(ex, `${SELECT} WHERE b.MemberID = @id AND b.MeasureDate = CAST(GETDATE() AS DATE)`, {
+  const r = await query(ex, `${SELECT} WHERE b.MemberID = @id AND b.MeasureDate = CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE)`, {
     id: [sql.Int, memberId],
   });
   return r.recordset[0] || null;
@@ -79,8 +79,8 @@ async function insertTodayMeasurement(ex, memberId, v) {
   const r = await query(
     ex,
     `INSERT INTO dbo.BODY_MEASUREMENT (MemberID, MeasureDate, Weight, Height, WaistSize, BodyFatPercent, MuscleMass)
-     VALUES (@id, CAST(GETDATE() AS DATE), @weight, @height, @waist, @fat, @muscle);
-     ${SELECT} WHERE b.MemberID = @id AND b.MeasureDate = CAST(GETDATE() AS DATE);`,
+     VALUES (@id, CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE), @weight, @height, @waist, @fat, @muscle);
+     ${SELECT} WHERE b.MemberID = @id AND b.MeasureDate = CAST(DATEADD(HOUR, 7, GETUTCDATE()) AS DATE);`,
     {
       id: [sql.Int, memberId],
       weight: decimal(v.weight),
