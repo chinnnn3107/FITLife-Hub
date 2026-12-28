@@ -11,7 +11,7 @@ Visual direction follows the approved UI prototype (FITLife PA1 Wireframes): gre
 
 ES modules do **not** work from `file://`, so serve the folder over HTTP.
 
-**Recommended: through the API.** Outside production the Express API serves this folder, so start the backend ([backend README](../server/README.md)) and open http://localhost:3000. Then run `localStorage.setItem('fitlife.apiBaseUrl', '/api/v1')` once in the browser console so the public pages also use the real API (see below).
+**Recommended: through the API.** The Express API serves this folder, so start the backend ([backend README](../server/README.md)) and open http://localhost:3000. Then run `localStorage.setItem('fitlife.apiBaseUrl', '/api/v1')` once in the browser console so the public pages also use the real API (see below).
 
 **Frontend only** (UI work with mock data). Pick one:
 

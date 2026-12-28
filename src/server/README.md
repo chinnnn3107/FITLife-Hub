@@ -302,7 +302,7 @@ If the first command fails, the problem is the SQL Server settings or the login,
 ### 10.3 Images and production notes
 
 - Image uploads accept PNG, JPEG and WebP up to 3 MB. In development they are stored in a local folder and served at `/uploads`; in production `IMAGE_UPLOAD_DIR` must point to a persistent folder (the default folder is neither written nor served).
-- In production the API does not serve `src/client`: host the frontend separately and add its origin to `CORS_ORIGINS`.
+- The API serves `src/client` in every environment, so deploy both folders together. Only a frontend hosted on another origin must be added to `CORS_ORIGINS`.
 - A database built before the Spa change needs the current `sp_ConfirmSpaVisit` from `src/database/procedures/05-business-procedures.sql` (run that definition in SSMS), or a rebuild with `run-all.ps1`.
 
 Tests of this part: `npm run test:unit` and `npm run test:api`; the real SQL checkout, concurrency and rollback suite runs with `SQL_TEST_ENABLED=1` (see [tests/README.md](tests/README.md)).
